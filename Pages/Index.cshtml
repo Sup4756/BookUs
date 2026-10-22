@@ -1,10 +1,86 @@
-﻿@page
+@page
 @model IndexModel
 @{
-    ViewData["Title"] = "Home page";
+    ViewData["Title"] = "Trang chủ";
+    ViewData["MetaDescription"] = "BookUs – Mua sách online, đọc review cộng đồng và theo dõi hành trình đọc sách của bạn.";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+<!-- ===== HERO ===== -->
+<section class="hero" aria-label="Banner trang chủ">
+    <!-- Sidebar danh mục -->
+    <nav class="hero__categories" aria-label="Danh mục nổi bật">
+        <p class="hero__categories-title">Danh mục</p>
+        @foreach (var cat in Model.RootCategories)
+        {
+            <a asp-page="/Books/Index" asp-route-categoryId="@cat.Id" class="hero__cat-link">
+                @cat.Name
+                <span>›</span>
+            </a>
+        }
+    </nav>
+
+    <!-- Banner chính -->
+    <div class="hero__banner">
+        <div class="hero__banner-content">
+            <p class="hero__banner-label">Tháng 10 · Mã BOOKUS20</p>
+            <h1 class="hero__banner-title">Tuần lễ sách mới</h1>
+            <p class="hero__banner-desc">Giảm đến 30% cho hơn 500 đầu sách văn học và kỹ năng sống.</p>
+            <a asp-page="/Books/Index" class="btn btn-secondary">Mua ngay →</a>
+        </div>
+        <div class="hero__banner-deco" aria-hidden="true">📚</div>
+    </div>
+
+    <!-- Banner phụ -->
+    <div class="hero__side">
+        <div class="hero__side-banner">
+            🎁 Quà tặng sách<br>
+            <small>Dành cho người thân</small>
+        </div>
+        <div class="hero__side-banner">
+            ✨ Sách kỹ năng<br>
+            <small>Phát triển bản thân</small>
+        </div>
+    </div>
+</section>
+
+<!-- ===== PERKS ===== -->
+<div class="perks" aria-label="Ưu đãi">
+    <div class="perk"><span class="perk__icon">🚚</span><div><div class="perk__title">Giao hàng toàn quốc</div><div class="perk__desc">Miễn phí đơn từ 250.000đ</div></div></div>
+    <div class="perk"><span class="perk__icon">💳</span><div><div class="perk__title">Thanh toán</div><div class="perk__desc">VNPAY hoặc COD</div></div></div>
+    <div class="perk"><span class="perk__icon">⭐</span><div><div class="perk__title">Tích điểm F-Point</div><div class="perk__desc">Nâng hạng thành viên</div></div></div>
+    <div class="perk"><span class="perk__icon">🔄</span><div><div class="perk__title">Đổi trả 7 ngày</div><div class="perk__desc">Sách lỗi in ấn</div></div></div>
 </div>
+
+<!-- ===== SHELF: Sách bán chạy ===== -->
+@if (Model.BestSellers.Any())
+{
+    <section class="shelf" aria-label="Sách bán chạy">
+        <div class="shelf__header">
+            <h2 class="shelf__title">🔥 Sách bán chạy</h2>
+            <a asp-page="/Books/Index" asp-route-sort="popular" class="shelf__link">Xem tất cả →</a>
+        </div>
+        <div class="books-grid">
+            @foreach (var book in Model.BestSellers)
+            {
+                <partial name="_BookCard" model="book" />
+            }
+        </div>
+    </section>
+}
+
+<!-- ===== SHELF: Mới phát hành ===== -->
+@if (Model.Newest.Any())
+{
+    <section class="shelf" aria-label="Mới phát hành">
+        <div class="shelf__header">
+            <h2 class="shelf__title">✨ Mới phát hành</h2>
+            <a asp-page="/Books/Index" asp-route-sort="newest" class="shelf__link">Xem tất cả →</a>
+        </div>
+        <div class="books-grid">
+            @foreach (var book in Model.Newest)
+            {
+                <partial name="_BookCard" model="book" />
+            }
+        </div>
+    </section>
+}

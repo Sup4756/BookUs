@@ -1,0 +1,254 @@
+@page
+@model BookUs.Pages.Books.IndexModel
+@{
+    ViewData["Title"] = Model.TotalCount > 0
+        ? $"{ViewData["Title"]} ({Model.TotalCount} đầu sách)"
+        : ViewData["Title"];
+    ViewData["MetaDescription"] = $"Danh sách sách tại BookUs. Tìm kiếm, lọc và mua sách trực tuyến.";
+
+    string pageUrl(int p) => Url.Page("/Books/Index", new {
+        q          = Model.Q,
+        categoryId = Model.CategoryId,
+        authorId   = Model.AuthorId,
+        publisherId= Model.PublisherId,
+        minPrice   = Model.MinPrice,
+        maxPrice   = Model.MaxPrice,
+        minRating  = Model.MinRating,
+        sort       = Model.Sort,
+        inStock    = Model.InStock,
+        pageIndex  = p
+    })!;
+}
+
+<!-- Breadcrumb -->
+<nav class="breadcrumb" aria-label="Đường dẫn">
+    <a asp-page="/Index">Trang chủ</a>
+    <span class="breadcrumb__sep">/</span>
+    @if (Model.SelectedCategory != null)
+    {
+        <a asp-page="/Books/Index">Sách</a>
+        <span class="breadcrumb__sep">/</span>
+        <span class="breadcrumb__current">@Model.SelectedCategory.Name</span>
+    }
+    else if (!string.IsNullOrEmpty(Model.Q))
+    {
+        <a asp-page="/Books/Index">Sách</a>
+        <span class="breadcrumb__sep">/</span>
+        <span class="breadcrumb__current">Kết quả: "@Model.Q"</span>
+    }
+    else
+    {
+        <span class="breadcrumb__current">Tất cả sách</span>
+    }
+</nav>
+
+<div class="page-layout">
+    <!-- ===== SIDEBAR FILTERS ===== -->
+    <aside>
+        <form method="get" id="filter-form">
+            <!-- Giữ q nếu có -->
+            @if (!string.IsNullOrEmpty(Model.Q))
+            {
+                <input type="hidden" name="q" value="@Model.Q" />
+            }
+
+            <div class="filters">
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.75rem">
+                    <h2 class="filters__title" style="margin:0">Bộ lọc</h2>
+                    <a asp-page="/Books/Index" asp-route-q="@Model.Q" class="filters__reset">Xóa lọc</a>
+                </div>
+
+                <!-- Danh mục -->
+                <div class="filters__section">
+                    <h3 class="filters__section-title">Danh mục</h3>
+                    @foreach (var root in Model.RootCategories)
+                    {
+                        <label class="filters__label">
+                            <input type="radio" name="categoryId" value="@root.Id"
+                                   @(Model.CategoryId == root.Id ? "checked" : "")
+                                   onchange="this.form.submit()" />
+                            @root.Name
+                        </label>
+                        @if (root.Children?.Any() == true)
+                        {
+                            <div style="margin-left:1.25rem;margin-top:.25rem">
+                                @foreach (var child in root.Children)
+                                {
+                                    <label class="filters__label">
+                                        <input type="radio" name="categoryId" value="@child.Id"
+                                               @(Model.CategoryId == child.Id ? "checked" : "")
+                                               onchange="this.form.submit()" />
+                                        <span style="color:#666">@child.Name</span>
+                                    </label>
+                                }
+                            </div>
+                        }
+                    }
+                </div>
+
+                <!-- Khoảng giá -->
+                <div class="filters__section">
+                    <h3 class="filters__section-title">Khoảng giá (đ)</h3>
+                    <div class="filters__price">
+                        <input type="number" name="minPrice" min="0" step="1000"
+                               value="@Model.MinPrice" placeholder="Từ"
+                               aria-label="Giá từ" />
+                        <input type="number" name="maxPrice" min="0" step="1000"
+                               value="@Model.MaxPrice" placeholder="Đến"
+                               aria-label="Giá đến" />
+                    </div>
+                    <p class="text-mono" style="font-size:.65rem;color:#aaa;margin-top:.25rem">Lọc theo SalePrice</p>
+                </div>
+
+                <!-- Đánh giá sao -->
+                <div class="filters__section">
+                    <h3 class="filters__section-title">Đánh giá</h3>
+                    @foreach (var (val, label) in new[] { ("", "Tất cả"), ("4.5", "Từ 4.5★"), ("4", "Từ 4★"), ("3", "Từ 3★") })
+                    {
+                        <label class="filters__label">
+                            <input type="radio" name="minRating" value="@val"
+                                   @(Model.MinRating?.ToString() == val || (val == "" && !Model.MinRating.HasValue) ? "checked" : "")
+                                   onchange="this.form.submit()" />
+                            @label
+                        </label>
+                    }
+                </div>
+
+                <!-- Tác giả -->
+                <div class="filters__section">
+                    <h3 class="filters__section-title">Tác giả</h3>
+                    @foreach (var author in Model.Authors)
+                    {
+                        <label class="filters__label">
+                            <input type="radio" name="authorId" value="@author.Id"
+                                   @(Model.AuthorId == author.Id ? "checked" : "")
+                                   onchange="this.form.submit()" />
+                            @author.FullName
+                        </label>
+                    }
+                </div>
+
+                <!-- Nhà xuất bản -->
+                <div class="filters__section">
+                    <h3 class="filters__section-title">Nhà xuất bản</h3>
+                    @foreach (var pub in Model.Publishers)
+                    {
+                        <label class="filters__label">
+                            <input type="radio" name="publisherId" value="@pub.Id"
+                                   @(Model.PublisherId == pub.Id ? "checked" : "")
+                                   onchange="this.form.submit()" />
+                            @pub.Name
+                        </label>
+                    }
+                </div>
+
+                <!-- Chỉ còn hàng -->
+                <div class="filters__section" style="border:none;padding-bottom:0">
+                    <label class="filters__label">
+                        <input type="checkbox" name="inStock" value="true"
+                               @(Model.InStock ? "checked" : "")
+                               onchange="this.form.submit()" />
+                        Chỉ hiện sách còn hàng
+                    </label>
+                </div>
+
+                <div style="margin-top:1rem">
+                    <button type="submit" class="btn btn-primary" style="width:100%">Áp dụng bộ lọc</button>
+                </div>
+            </div>
+        </form>
+    </aside>
+
+    <!-- ===== BOOK LIST ===== -->
+    <section aria-labelledby="results-title">
+        <!-- Sort bar -->
+        <div class="sort-bar">
+            <div>
+                <h1 id="results-title" class="sort-bar__title">
+                    @(string.IsNullOrEmpty(Model.Q)
+                        ? (Model.SelectedCategory != null ? Model.SelectedCategory.Name : "Tất cả sách")
+                        : $"Kết quả: \"{Model.Q}\"")
+                </h1>
+                <p class="sort-bar__count">@Model.TotalCount đầu sách</p>
+            </div>
+            <form method="get" id="sort-form" style="display:flex;align-items:center;gap:.5rem">
+                <!-- Giữ tất cả filter params -->
+                @if (!string.IsNullOrEmpty(Model.Q)) { <input type="hidden" name="q"          value="@Model.Q" /> }
+                @if (Model.CategoryId.HasValue)       { <input type="hidden" name="categoryId" value="@Model.CategoryId" /> }
+                @if (Model.AuthorId.HasValue)         { <input type="hidden" name="authorId"   value="@Model.AuthorId" /> }
+                @if (Model.PublisherId.HasValue)      { <input type="hidden" name="publisherId" value="@Model.PublisherId" /> }
+                @if (Model.MinPrice.HasValue)         { <input type="hidden" name="minPrice"   value="@Model.MinPrice" /> }
+                @if (Model.MaxPrice.HasValue)         { <input type="hidden" name="maxPrice"   value="@Model.MaxPrice" /> }
+                @if (Model.MinRating.HasValue)        { <input type="hidden" name="minRating"  value="@Model.MinRating" /> }
+                @if (Model.InStock)                   { <input type="hidden" name="inStock"    value="true" /> }
+
+                <label for="sort-select" class="text-mono" style="font-size:.75rem;color:#888">Sắp xếp:</label>
+                <select asp-for="Sort" name="sort" id="sort-select" onchange="this.form.submit()">
+                    <option value="popular">Phổ biến nhất</option>
+                    <option value="newest">Mới nhất</option>
+                    <option value="priceAsc">Giá tăng dần</option>
+                    <option value="priceDesc">Giá giảm dần</option>
+                    <option value="rating">Đánh giá cao</option>
+                </select>
+            </form>
+        </div>
+
+        <!-- Không có kết quả -->
+        @if (!Model.Books.Any())
+        {
+            <div class="empty-state">
+                <div class="empty-state__icon">🔍</div>
+                <p class="empty-state__title">Không tìm thấy sách phù hợp</p>
+                <p class="empty-state__desc">Thử bỏ bớt bộ lọc hoặc đổi từ khóa tìm kiếm</p>
+                <a asp-page="/Books/Index" class="btn btn-secondary btn-sm" style="margin-top:1rem">
+                    Xóa tất cả bộ lọc
+                </a>
+            </div>
+        }
+        else
+        {
+            <div class="books-grid--4col">
+                @foreach (var book in Model.Books)
+                {
+                    <partial name="_BookCard" model="book" />
+                }
+            </div>
+
+            <!-- Pagination -->
+            @if (Model.TotalPages > 1)
+            {
+                <nav class="pagination" aria-label="Phân trang">
+                    @if (Model.PageIndex > 1)
+                    {
+                        <a href="@pageUrl(Model.PageIndex - 1)" aria-label="Trang trước">‹</a>
+                    }
+                    else
+                    {
+                        <span class="disabled" aria-disabled="true">‹</span>
+                    }
+
+                    @for (int p = Math.Max(1, Model.PageIndex - 2); p <= Math.Min(Model.TotalPages, Model.PageIndex + 2); p++)
+                    {
+                        if (p == Model.PageIndex)
+                        {
+                            <span class="active" aria-current="page">@p</span>
+                        }
+                        else
+                        {
+                            <a href="@pageUrl(p)">@p</a>
+                        }
+                    }
+
+                    @if (Model.PageIndex < Model.TotalPages)
+                    {
+                        <a href="@pageUrl(Model.PageIndex + 1)" aria-label="Trang sau">›</a>
+                    }
+                    else
+                    {
+                        <span class="disabled" aria-disabled="true">›</span>
+                    }
+                </nav>
+            }
+        }
+    </section>
+</div>
