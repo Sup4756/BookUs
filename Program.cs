@@ -16,6 +16,9 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
         options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection"));
 });
 
+// Business Services (Module 2)
+builder.Services.AddScoped<BookUs.Services.IBookService, BookUs.Services.BookService>();
+
 var app = builder.Build();
 
 // ===== Seed Database =====
