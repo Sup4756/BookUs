@@ -1,52 +1,111 @@
-﻿<!DOCTYPE html>
-<html lang="en">
+<!DOCTYPE html>
+<html lang="vi">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - BookUs</title>
-    <script type="importmap"></script>
-    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <title>@(ViewData["Title"] != null ? ViewData["Title"] + " – BookUs" : "BookUs – Nền tảng bán sách & cộng đồng đọc sách")</title>
+    <meta name="description" content="@(ViewData["MetaDescription"] ?? "BookUs – Mua sách trực tuyến, đánh giá và kết nối cộng đồng đọc sách Việt Nam.")" />
+    <link rel="icon" href="~/favicon.ico" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/BookUs.styles.css" asp-append-version="true" />
 </head>
 <body>
-    <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
-            <div class="container">
-                <a class="navbar-brand" asp-area="" asp-page="/Index">BookUs</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                        aria-expanded="false" aria-label="Toggle navigation">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-page="/Index">Home</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-page="/Privacy">Privacy</a>
-                        </li>
-                    </ul>
-                </div>
-            </div>
-        </nav>
-    </header>
-    <div class="container">
-        <main role="main" class="pb-3">
-            @RenderBody()
-        </main>
-    </div>
 
-    <footer class="border-top footer text-muted">
-        <div class="container">
-            &copy; 2026 - BookUs - <a asp-area="" asp-page="/Privacy">Privacy</a>
+    <!-- ===== HEADER ===== -->
+    <header class="site-header">
+        <div class="site-header__top">
+            <!-- Logo -->
+            <a class="site-header__brand" asp-page="/Index">
+                <span class="site-header__brand-icon">📚</span>
+                BookUs
+            </a>
+
+            <!-- Search -->
+            <div class="site-header__search">
+                <form method="get" asp-page="/Books/Index" role="search">
+                    <input type="search"
+                           name="q"
+                           value="@(ViewData["SearchQuery"])"
+                           placeholder="Tìm theo tên sách, tác giả, ISBN..."
+                           aria-label="Tìm kiếm sách" />
+                    <button type="submit" aria-label="Tìm kiếm">🔍</button>
+                </form>
+            </div>
+
+            <!-- Nav icons -->
+            <nav class="site-header__nav" aria-label="Tài khoản">
+                <a asp-page="/Index" title="Trang chủ">🏠 <span>Trang chủ</span></a>
+                <a asp-page="/Categories/Index" title="Danh mục">🗂️ <span>Danh mục</span></a>
+                <a asp-page="/Admin/Books/Index" title="Quản trị">⚙️ <span>Quản trị</span></a>
+                <a href="#" title="Giỏ hàng">🛒 <span>Giỏ hàng</span></a>
+                <a href="#" title="Đăng nhập">👤 <span>Đăng nhập</span></a>
+            </nav>
+        </div>
+
+        <!-- Category Nav -->
+        <div class="site-header__categories" id="site-category-nav">
+            <a asp-page="/Books/Index" class="@(ViewData["ActivePage"] as string == "Books" ? "active" : "")">
+                Tất cả sách
+            </a>
+            @if (ViewData["RootCategories"] is IEnumerable<BookUs.Models.Category> cats)
+            {
+                foreach (var cat in cats)
+                {
+                    <a asp-page="/Books/Index" asp-route-categoryId="@cat.Id"
+                       class="@(ViewData["ActiveCategoryId"]?.ToString() == cat.Id.ToString() ? "active" : "")">
+                        @cat.Name
+                    </a>
+                }
+            }
+        </div>
+    </header>
+
+    <!-- ===== MAIN ===== -->
+    <main class="site-main" role="main">
+        @RenderBody()
+    </main>
+
+    <!-- ===== FOOTER ===== -->
+    <footer class="site-footer">
+        <div>
+            &copy; 2026 BookUs – Nền tảng bán sách &amp; mạng xã hội đọc sách
+            &nbsp;·&nbsp;
+            <a asp-page="/Privacy" style="color:#888;">Chính sách bảo mật</a>
         </div>
     </footer>
 
-    <script src="~/lib/jquery/dist/jquery.min.js"></script>
-    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="~/js/site.js" asp-append-version="true"></script>
-
     @await RenderSectionAsync("Scripts", required: false)
+
+    <!-- Tab switching script -->
+    <script>
+        document.querySelectorAll('.tabs__btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const tabId = btn.dataset.tab;
+                const container = btn.closest('.tabs');
+                container.querySelectorAll('.tabs__btn').forEach(b => b.classList.remove('active'));
+                container.querySelectorAll('.tabs__panel').forEach(p => p.classList.remove('active'));
+                btn.classList.add('active');
+                container.querySelector('#' + tabId)?.classList.add('active');
+            });
+        });
+
+        // Qty stepper
+        document.querySelectorAll('.book-detail__qty-ctrl').forEach(ctrl => {
+            const minusBtn = ctrl.querySelector('[data-qty="minus"]');
+            const plusBtn  = ctrl.querySelector('[data-qty="plus"]');
+            const display  = ctrl.querySelector('[data-qty="display"]');
+            const input    = ctrl.querySelector('input[name="qty"]');
+            const max = parseInt(ctrl.dataset.max || '99');
+            let qty = 1;
+            const update = () => {
+                display.textContent = qty;
+                if (input) input.value = qty;
+                minusBtn.disabled = qty <= 1;
+                plusBtn.disabled  = qty >= max;
+            };
+            minusBtn?.addEventListener('click', () => { if (qty > 1) { qty--; update(); } });
+            plusBtn?.addEventListener('click',  () => { if (qty < max) { qty++; update(); } });
+            update();
+        });
+    </script>
 </body>
 </html>

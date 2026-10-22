@@ -1,0 +1,67 @@
+@page
+@model BookUs.Pages.Categories.IndexModel
+@{
+    ViewData["Title"]           = "Danh mục sách";
+    ViewData["MetaDescription"] = "Khám phá các danh mục sách tại BookUs: Văn học, Kinh tế, Kỹ năng sống, Thiếu nhi và hơn thế nữa.";
+
+    var catIcons = new Dictionary<string, string>
+    {
+        ["Văn học"]        = "📚",
+        ["Kinh tế"]        = "💼",
+        ["Kỹ năng sống"]   = "🌟",
+        ["Thiếu nhi"]      = "🎈",
+        ["Công nghệ"]      = "💻",
+        ["Tâm lý học"]     = "🧠",
+        ["Lịch sử"]        = "🏛️",
+        ["Khoa học"]       = "🔬"
+    };
+    string GetIcon(string name) =>
+        catIcons.TryGetValue(name, out var icon) ? icon : "📖";
+}
+
+<!-- Breadcrumb -->
+<nav class="breadcrumb" aria-label="Đường dẫn">
+    <a asp-page="/Index">Trang chủ</a>
+    <span class="breadcrumb__sep">/</span>
+    <span class="breadcrumb__current">Danh mục sách</span>
+</nav>
+
+<h1 style="font-size:1.5rem;font-weight:800;margin:0 0 1.5rem">🗂️ Danh mục sách</h1>
+
+<div class="cat-grid">
+    @foreach (var cat in Model.RootCategories)
+    {
+        var bookCount = Model.BookCounts.TryGetValue(cat.Id, out var n) ? n : 0;
+        // Cộng thêm sách từ danh mục con
+        var childCount = cat.Children?.Sum(c =>
+            Model.BookCounts.TryGetValue(c.Id, out var cn) ? cn : 0) ?? 0;
+        var totalCount = bookCount + childCount;
+
+        <a asp-page="/Books/Index" asp-route-categoryId="@cat.Id" class="cat-card">
+            <span class="cat-card__icon">@GetIcon(cat.Name)</span>
+            <span class="cat-card__name">@cat.Name</span>
+            <span class="cat-card__count">@totalCount đầu sách</span>
+
+            @if (cat.Children?.Any() == true)
+            {
+                <div class="cat-card__children">
+                    @foreach (var child in cat.Children.Take(4))
+                    {
+                        <span class="cat-card__child">@child.Name</span>
+                    }
+                    @if (cat.Children.Count > 4)
+                    {
+                        <span class="cat-card__child">+@(cat.Children.Count - 4) khác</span>
+                    }
+                </div>
+            }
+        </a>
+    }
+</div>
+
+<!-- Tất cả sách -->
+<div style="margin-top:2rem;text-align:center">
+    <a asp-page="/Books/Index" class="btn btn-secondary">
+        📋 Xem tất cả sách
+    </a>
+</div>
