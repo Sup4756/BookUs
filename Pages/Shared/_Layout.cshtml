@@ -1,3 +1,19 @@
+@inject BookUs.Services.ICartService CartSvc
+@inject BookUs.Services.ICustomerTokenProvider CustomerTokens
+@{
+    // Số cuốn trong giỏ (badge trên header). Lỗi đọc giỏ không được làm hỏng cả trang.
+    int cartCount = 0;
+    try
+    {
+        var customerId = CustomerTokens.Peek();
+        if (customerId != null)
+            cartCount = await CartSvc.GetItemCountAsync(customerId);
+    }
+    catch
+    {
+        cartCount = 0;
+    }
+}
 <!DOCTYPE html>
 <html lang="vi">
 <head>
@@ -36,7 +52,14 @@
                 <a asp-page="/Index" title="Trang chủ">🏠 <span>Trang chủ</span></a>
                 <a asp-page="/Categories/Index" title="Danh mục">🗂️ <span>Danh mục</span></a>
                 <a asp-page="/Admin/Books/Index" title="Quản trị">⚙️ <span>Quản trị</span></a>
-                <a href="#" title="Giỏ hàng">🛒 <span>Giỏ hàng</span></a>
+                <a asp-page="/Cart/Index" title="Giỏ hàng" class="@(ViewData["ActivePage"] as string == "Cart" ? "active" : "")">
+                    🛒 <span>Giỏ hàng</span>
+                    @if (cartCount > 0)
+                    {
+                        <span class="cart-badge" aria-label="@cartCount sản phẩm trong giỏ">@cartCount</span>
+                    }
+                </a>
+                <a asp-page="/Orders/Index" title="Đơn hàng của tôi" class="@(ViewData["ActivePage"] as string == "Orders" ? "active" : "")">📦 <span>Đơn hàng</span></a>
                 <a href="#" title="Đăng nhập">👤 <span>Đăng nhập</span></a>
             </nav>
         </div>
@@ -61,6 +84,15 @@
 
     <!-- ===== MAIN ===== -->
     <main class="site-main" role="main">
+        @* Thông báo sau thao tác giỏ hàng / đặt hàng (CommercePageModel.Flash) *@
+        @if (TempData["CartMsg"] is string cartMsg)
+        {
+            <div class="flash flash--success" role="status">✅ @cartMsg</div>
+        }
+        @if (TempData["CartError"] is string cartError)
+        {
+            <div class="flash flash--error" role="alert">⚠️ @cartError</div>
+        }
         @RenderBody()
     </main>
 
@@ -94,11 +126,13 @@
             const plusBtn  = ctrl.querySelector('[data-qty="plus"]');
             const display  = ctrl.querySelector('[data-qty="display"]');
             const input    = ctrl.querySelector('input[name="qty"]');
-            const max = parseInt(ctrl.dataset.max || '99');
+            const max = Math.min(parseInt(ctrl.dataset.max || '99'), 99);
             let qty = 1;
             const update = () => {
                 display.textContent = qty;
                 if (input) input.value = qty;
+                // Các form "Thêm vào giỏ" / "Mua ngay" gửi đúng số lượng đã chọn
+                document.querySelectorAll('input.js-qty').forEach(i => { i.value = qty; });
                 minusBtn.disabled = qty <= 1;
                 plusBtn.disabled  = qty >= max;
             };

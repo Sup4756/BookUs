@@ -1,3 +1,4 @@
 <Solution>
   <Project Path="BookUs.csproj" />
+  <Project Path="BookUs.Tests/BookUs.Tests.csproj" />
 </Solution>

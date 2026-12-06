@@ -5,6 +5,7 @@ namespace BookUs.Data;
 
 /// <summary>
 /// Seed dữ liệu mẫu Module 2: Danh mục, Tác giả, NXB, Sách
+/// Seed dữ liệu mẫu Module 3: Voucher (xem <see cref="SeedVouchersAsync"/>)
 /// Dữ liệu dựa theo DemoGiaoDien/src/data/books.ts & catalog.ts
 /// </summary>
 public static class SeedData
@@ -14,9 +15,15 @@ public static class SeedData
         // Đảm bảo DB và các bảng đã được tạo
         await context.Database.EnsureCreatedAsync();
 
-        // Không seed nếu đã có dữ liệu
-        if (await context.Categories.AnyAsync()) return;
+        // Danh mục/sách chỉ seed một lần; voucher seed riêng để CSDL cũ (đã có sách) vẫn có voucher mẫu.
+        if (!await context.Categories.AnyAsync())
+            await SeedCatalogAsync(context);
 
+        await SeedVouchersAsync(context);
+    }
+
+    private static async Task SeedCatalogAsync(ApplicationDbContext context)
+    {
         // ===== 1. Danh mục (Categories) =====
         var catVanHoc    = new Category { Id = 1, Name = "Văn học" };
         var catTieuThuyet= new Category { Id = 2, Name = "Tiểu thuyết",      ParentCategoryId = 1 };
@@ -187,6 +194,51 @@ public static class SeedData
             new BookCategory { BookId = 9, CategoryId = 5 }
         };
         context.BookCategories.AddRange(bookCategories);
+
+        await context.SaveChangesAsync();
+    }
+
+    /// <summary>
+    /// Voucher mẫu để demo/kiểm thử đủ các tình huống (hợp lệ, chưa đủ đơn tối thiểu, hết hạn, hết lượt, ...).
+    /// Chỉ thêm nếu bảng Vouchers còn trống.
+    /// </summary>
+    private static async Task SeedVouchersAsync(ApplicationDbContext context)
+    {
+        if (await context.Vouchers.AnyAsync()) return;
+
+        context.Vouchers.AddRange(
+            // Giảm 10%, tối đa 50.000đ, không yêu cầu đơn tối thiểu → mã "chào bạn mới"
+            new Voucher
+            {
+                Code = "WELCOME10", Description = "Giảm 10% (tối đa 50.000đ) cho mọi đơn hàng",
+                Type = DiscountType.Percent, Value = 10, MaxDiscount = 50000, MinOrderAmount = 0
+            },
+            // Giảm thẳng 20.000đ cho đơn từ 150.000đ
+            new Voucher
+            {
+                Code = "GIAM20K", Description = "Giảm 20.000đ cho đơn từ 150.000đ",
+                Type = DiscountType.Fixed, Value = 20000, MinOrderAmount = 150000
+            },
+            // Giảm 50.000đ cho đơn lớn từ 400.000đ
+            new Voucher
+            {
+                Code = "BOOKUS50K", Description = "Giảm 50.000đ cho đơn từ 400.000đ",
+                Type = DiscountType.Fixed, Value = 50000, MinOrderAmount = 400000
+            },
+            // Mã đã hết hạn (dùng để demo thông báo lỗi)
+            new Voucher
+            {
+                Code = "HETHAN", Description = "Mã đã hết hạn (dùng để demo)",
+                Type = DiscountType.Percent, Value = 15, MinOrderAmount = 0,
+                ExpiresAt = new DateTime(2026, 1, 31, 0, 0, 0, DateTimeKind.Utc)
+            },
+            // Mã đã hết lượt dùng (dùng để demo thông báo lỗi)
+            new Voucher
+            {
+                Code = "HETLUOT", Description = "Mã đã hết lượt sử dụng (dùng để demo)",
+                Type = DiscountType.Percent, Value = 20, MinOrderAmount = 0,
+                UsageLimit = 100, UsedCount = 100
+            });
 
         await context.SaveChangesAsync();
     }

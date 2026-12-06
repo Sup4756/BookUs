@@ -1,0 +1,45 @@
+@* Partial: tiến trình đơn hàng. Model: BookUs.Models.Order *@
+@model BookUs.Models.Order
+@{
+    var cancelled = Model.Status == OrderStatus.Cancelled;
+    var rank = Model.Status switch
+    {
+        OrderStatus.Pending   => 0,
+        OrderStatus.Confirmed => 1,
+        OrderStatus.Shipping  => 2,
+        OrderStatus.Delivered => 3,
+        _ => 0
+    };
+    var steps = new (string Label, DateTime? At)[]
+    {
+        ("Đặt hàng",       Model.CreatedAt),
+        ("Đã xác nhận",    Model.ConfirmedAt),
+        ("Đang giao",      Model.ShippedAt),
+        ("Đã giao & thu tiền COD", Model.DeliveredAt)
+    };
+}
+
+<ol class="timeline @(cancelled ? "timeline--cancelled" : "")" aria-label="Tiến trình đơn hàng">
+    @for (int i = 0; i < steps.Length; i++)
+    {
+        var done = !cancelled && i <= rank;
+        var reached = steps[i].At.HasValue;
+        <li class="@(done ? "timeline__done" : (cancelled && reached ? "timeline__done" : ""))">
+            <span class="timeline__dot"></span>
+            <span class="timeline__label">@steps[i].Label</span>
+            <span class="timeline__time">@(reached ? steps[i].At.ToVnString() : "")</span>
+        </li>
+    }
+    @if (cancelled)
+    {
+        <li class="timeline__cancel">
+            <span class="timeline__dot"></span>
+            <span class="timeline__label">Đã hủy @(Model.CancelledBy == "Admin" ? "bởi cửa hàng" : "bởi khách hàng")</span>
+            <span class="timeline__time">@Model.CancelledAt.ToVnString()</span>
+        </li>
+    }
+</ol>
+@if (cancelled && !string.IsNullOrEmpty(Model.CancelReason))
+{
+    <p class="timeline__reason">Lý do: @Model.CancelReason</p>
+}

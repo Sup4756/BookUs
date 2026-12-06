@@ -1,0 +1,185 @@
+@page
+@model BookUs.Pages.Cart.IndexModel
+@{
+    var cart = Model.CartData;
+}
+
+<nav class="breadcrumb" aria-label="Đường dẫn">
+    <a asp-page="/Index">Trang chủ</a>
+    <span class="breadcrumb__sep">/</span>
+    <span class="breadcrumb__current">Giỏ hàng</span>
+</nav>
+
+<h1 class="page-title">🛒 Giỏ hàng <small>@(cart.IsEmpty ? "" : $"({cart.TotalQuantity} cuốn)")</small></h1>
+
+@if (cart.IsEmpty)
+{
+    <div class="empty-state">
+        <div class="empty-state__icon">🛒</div>
+        <p class="empty-state__title">Giỏ hàng của bạn đang trống</p>
+        <p class="empty-state__desc">Hãy chọn vài cuốn sách yêu thích rồi quay lại đây nhé.</p>
+        <a asp-page="/Books/Index" class="btn btn-primary" style="margin-top:1rem">📚 Xem sách ngay</a>
+    </div>
+}
+else
+{
+    if (cart.HasIssues)
+    {
+        <div class="flash flash--error" role="alert">
+            <strong>Giỏ hàng có sản phẩm cần xử lý trước khi đặt hàng:</strong>
+            <ul class="flash__list">
+                @foreach (var issue in cart.Issues)
+                {
+                    <li>@issue</li>
+                }
+            </ul>
+        </div>
+    }
+
+    <div class="cart-layout">
+        <!-- ===== Danh sách sản phẩm ===== -->
+        <section class="card cart-list" aria-label="Sản phẩm trong giỏ">
+            @foreach (var line in cart.Lines)
+            {
+                <article class="cart-item @(line.HasIssue ? "cart-item--issue" : "")">
+                    <a asp-page="/Books/Details" asp-route-id="@line.BookId" class="cart-item__cover">
+                        @if (!string.IsNullOrEmpty(line.CoverImageUrl))
+                        {
+                            <img src="@line.CoverImageUrl" alt="@line.Title" loading="lazy"
+                                 onerror="this.style.display='none';this.nextElementSibling.style.display='flex'" />
+                            <span class="cart-item__cover-ph" style="display:none">📖</span>
+                        }
+                        else
+                        {
+                            <span class="cart-item__cover-ph">📖</span>
+                        }
+                    </a>
+
+                    <div class="cart-item__info">
+                        <a asp-page="/Books/Details" asp-route-id="@line.BookId" class="cart-item__title">@line.Title</a>
+                        <div class="cart-item__price">
+                            <span>@line.UnitPrice.Vnd()</span>
+                            @if (line.OriginalPrice > line.UnitPrice)
+                            {
+                                <s>@line.OriginalPrice.Vnd()</s>
+                            }
+                        </div>
+                        @if (line.HasIssue)
+                        {
+                            <div class="cart-item__issue">⚠️ @line.IssueText</div>
+                        }
+                        else if (line.Stock <= 5)
+                        {
+                            <div class="cart-item__hint">Chỉ còn @line.Stock cuốn</div>
+                        }
+                    </div>
+
+                    <div class="cart-item__controls">
+                        @if (!line.IsUnavailable)
+                        {
+                            <form method="post" asp-page-handler="Update" class="qty-form">
+                                <input type="hidden" name="bookId" value="@line.BookId" />
+                                @* Nút mặc định (ẩn) để phím Enter trong ô số lượng = "cập nhật", không phải "−" *@
+                                <button type="submit" name="delta" value="0" class="sr-only" tabindex="-1" aria-hidden="true">Cập nhật</button>
+                                <div class="qty-stepper">
+                                    <button type="submit" name="delta" value="-1" aria-label="Giảm số lượng" @(line.Quantity <= 1 ? "disabled" : "")>−</button>
+                                    <input type="number" name="qty" value="@line.Quantity" min="1" max="99"
+                                           aria-label="Số lượng @line.Title" onchange="this.form.requestSubmit()" />
+                                    <button type="submit" name="delta" value="1" aria-label="Tăng số lượng" @(line.Quantity >= line.Stock || line.Quantity >= 99 ? "disabled" : "")>+</button>
+                                </div>
+                            </form>
+                        }
+
+                        <div class="cart-item__total">@line.LineTotal.Vnd()</div>
+
+                        <form method="post" asp-page-handler="Remove">
+                            <input type="hidden" name="bookId" value="@line.BookId" />
+                            <button type="submit" class="link-danger" aria-label="Xóa @line.Title khỏi giỏ">🗑 Xóa</button>
+                        </form>
+                    </div>
+                </article>
+            }
+
+            <div class="cart-list__footer">
+                <a asp-page="/Books/Index" class="btn btn-secondary btn-sm">← Tiếp tục mua sắm</a>
+                <form method="post" asp-page-handler="Clear"
+                      onsubmit="return confirm('Xóa toàn bộ sản phẩm trong giỏ hàng?');">
+                    <button type="submit" class="link-danger">Xóa toàn bộ giỏ hàng</button>
+                </form>
+            </div>
+        </section>
+
+        <!-- ===== Tóm tắt + voucher ===== -->
+        <aside class="summary card" aria-label="Tóm tắt đơn hàng">
+            <h2 class="summary__title">Tóm tắt đơn hàng</h2>
+
+            @if (Model.VoucherEnabled)
+            {
+                <div class="voucher-box">
+                    <div class="voucher-box__label">Mã giảm giá</div>
+
+                    @if (cart.VoucherApplied)
+                    {
+                        <div class="voucher-chip voucher-chip--ok">
+                            <span>🏷️ <strong>@cart.VoucherCode</strong> · −@cart.Discount.Vnd()</span>
+                            <form method="post" asp-page-handler="RemoveVoucher">
+                                <button type="submit" class="link-danger">Bỏ mã</button>
+                            </form>
+                        </div>
+                    }
+                    else
+                    {
+                        if (!string.IsNullOrEmpty(cart.VoucherCode))
+                        {
+                            <div class="voucher-chip voucher-chip--warn">
+                                <span>⚠️ Mã <strong>@cart.VoucherCode</strong> không còn áp dụng được: @cart.VoucherMessage</span>
+                                <form method="post" asp-page-handler="RemoveVoucher">
+                                    <button type="submit" class="link-danger">Bỏ mã</button>
+                                </form>
+                            </div>
+                        }
+                        <form method="post" asp-page-handler="ApplyVoucher" class="voucher-form">
+                            <input type="text" name="code" placeholder="Nhập mã (VD: WELCOME10)" maxlength="30"
+                                   autocomplete="off" aria-label="Mã giảm giá" />
+                            <button type="submit" class="btn btn-secondary btn-sm">Áp dụng</button>
+                        </form>
+                    }
+                </div>
+            }
+
+            <dl class="summary__rows">
+                <div><dt>Tạm tính (@cart.TotalQuantity cuốn)</dt><dd>@cart.Subtotal.Vnd()</dd></div>
+                @if (cart.Discount > 0)
+                {
+                    <div class="summary__discount"><dt>Giảm giá (@cart.VoucherCode)</dt><dd>−@cart.Discount.Vnd()</dd></div>
+                }
+                <div>
+                    <dt>Phí giao hàng</dt>
+                    <dd>@(cart.ShippingFee == 0 ? "Miễn phí" : cart.ShippingFee.Vnd())</dd>
+                </div>
+            </dl>
+
+            @if (cart.FreeShipRemaining > 0)
+            {
+                <p class="summary__hint">🚚 Mua thêm <strong>@cart.FreeShipRemaining.Vnd()</strong> để được miễn phí giao hàng.</p>
+            }
+
+            <div class="summary__total">
+                <span>Tổng cộng</span>
+                <strong>@cart.Total.Vnd()</strong>
+            </div>
+
+            <p class="summary__cod">💵 Thanh toán khi nhận hàng (COD)</p>
+
+            @if (cart.CanCheckout)
+            {
+                <a asp-page="/Checkout/Index" class="btn btn-primary btn-lg summary__cta">Tiến hành đặt hàng →</a>
+            }
+            else
+            {
+                <button type="button" class="btn btn-primary btn-lg summary__cta" disabled>Tiến hành đặt hàng →</button>
+                <p class="summary__hint summary__hint--error">Vui lòng xử lý các sản phẩm được cảnh báo ở trên.</p>
+            }
+        </aside>
+    </div>
+}

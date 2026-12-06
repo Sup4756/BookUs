@@ -1,0 +1,80 @@
+@page "{code}"
+@model BookUs.Pages.Orders.DetailsModel
+@{
+    var order = Model.Order;
+}
+
+<nav class="breadcrumb" aria-label="Đường dẫn">
+    <a asp-page="/Index">Trang chủ</a>
+    <span class="breadcrumb__sep">/</span>
+    <a asp-page="/Orders/Index">Đơn hàng của tôi</a>
+    <span class="breadcrumb__sep">/</span>
+    <span class="breadcrumb__current">@order.Code</span>
+</nav>
+
+<div class="order-head">
+    <div>
+        <h1 class="page-title" style="margin-bottom:.25rem">Đơn hàng <span class="text-mono">@order.Code</span></h1>
+        <span class="text-mono order-head__date">Đặt lúc @order.CreatedAt.ToVnString()</span>
+    </div>
+    <span class="badge badge--lg @order.Status.BadgeClass()">@order.Status.ToDisplay()</span>
+</div>
+
+<section class="card form-card" aria-label="Tiến trình đơn hàng">
+    <partial name="_OrderTimeline" model="order" />
+</section>
+
+<partial name="_OrderBody" model="order" />
+
+<!-- ===== Hủy đơn theo đúng trạng thái ===== -->
+<section class="card form-card cancel-box" aria-label="Hủy đơn hàng">
+    @if (order.CanCustomerCancel)
+    {
+        <h2 class="form-card__title">Hủy đơn hàng</h2>
+        <p class="cancel-box__desc">
+            Bạn có thể hủy đơn khi đơn còn <strong>“Chờ xác nhận”</strong>. Sách sẽ được hoàn lại kho và mã giảm giá (nếu có) được hoàn lượt dùng.
+        </p>
+        <form method="post" asp-page-handler="Cancel" asp-route-code="@order.Code"
+              onsubmit="return confirm('Bạn chắc chắn muốn hủy đơn @order.Code?');">
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="cancel-reason">Lý do hủy</label>
+                    <select id="cancel-reason" name="reason" class="form-control">
+                        @foreach (var r in BookUs.Pages.Orders.DetailsModel.CancelReasons)
+                        {
+                            <option value="@r">@r</option>
+                        }
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="cancel-note">Ghi chú thêm <small>(không bắt buộc)</small></label>
+                    <input id="cancel-note" name="note" class="form-control" maxlength="300" />
+                </div>
+            </div>
+            <button type="submit" class="btn btn-danger">Hủy đơn hàng</button>
+        </form>
+    }
+    else if (order.Status == OrderStatus.Cancelled)
+    {
+        <h2 class="form-card__title">Đơn hàng đã hủy</h2>
+        <p class="cancel-box__desc">Đơn này đã được hủy @(order.CancelledBy == "Admin" ? "bởi cửa hàng" : "theo yêu cầu của bạn"). Tồn kho đã được hoàn lại.</p>
+    }
+    else if (order.Status == OrderStatus.Delivered)
+    {
+        <h2 class="form-card__title">Đơn hàng đã hoàn tất</h2>
+        <p class="cancel-box__desc">Đơn đã giao thành công và đã thanh toán, nên không thể hủy.</p>
+    }
+    else
+    {
+        <h2 class="form-card__title">Không thể tự hủy đơn</h2>
+        <p class="cancel-box__desc">
+            Đơn đang ở trạng thái <strong>“@order.Status.ToDisplay()”</strong> nên bạn không thể tự hủy trên website.
+            Vui lòng liên hệ cửa hàng để được hỗ trợ.
+        </p>
+    }
+</section>
+
+<div style="margin-top:1rem;display:flex;gap:.75rem;flex-wrap:wrap">
+    <a asp-page="/Orders/Index" class="btn btn-secondary">← Quay lại danh sách đơn</a>
+    <a asp-page="/Books/Index" class="btn btn-secondary">📚 Tiếp tục mua sắm</a>
+</div>

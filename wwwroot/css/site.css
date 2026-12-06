@@ -798,3 +798,315 @@ main.site-main {
 /* ===== Utility ===== */
 .text-mono { font-family: 'Courier New', monospace; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); }
+
+/* =====================================================
+   MODULE 3 – Giỏ hàng · Đặt hàng COD · Lịch sử đơn · Voucher
+   Cùng ngôn ngữ thiết kế: xám thanh lịch, nút đen, font mono cho số/nhãn.
+   ===================================================== */
+
+/* ----- Tiêu đề trang, thông báo (flash) ----- */
+.page-title { font-size: 1.5rem; font-weight: 800; letter-spacing: -0.02em; margin: 0 0 1rem; }
+.page-title small { font-size: 0.85rem; font-weight: 500; color: #888; font-family: 'Courier New', monospace; }
+
+.flash {
+    padding: 0.75rem 1rem;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    font-size: 0.875rem;
+    margin-bottom: 1rem;
+}
+.flash--success { background: #dcfce7; color: #166534; border-color: #bbf7d0; }
+.flash--error   { background: #fee2e2; color: #991b1b; border-color: #fecaca; }
+.flash__list, .flash ul { margin: 0.4rem 0 0; padding-left: 1.25rem; }
+.validation-summary-valid { display: none; }   /* ValidationSummary rỗng không chiếm chỗ */
+
+/* ----- Header: biểu tượng giỏ hàng ----- */
+.site-header__nav a.active { background: #f0f0f0; color: #111; font-weight: 600; }
+.cart-badge {
+    min-width: 1.15rem; height: 1.15rem;
+    padding: 0 0.3rem;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: #dc2626; color: #fff;
+    border-radius: 999px;
+    font-size: 0.65rem; font-weight: 700; font-family: 'Courier New', monospace;
+    line-height: 1;
+}
+
+/* ----- Nút / liên kết nguy hiểm ----- */
+.btn-danger { background: #dc2626; color: #fff; border-color: #dc2626; }
+.btn-danger:hover:not(:disabled) { background: #b91c1c; border-color: #b91c1c; }
+.link-danger {
+    background: none; border: 0; padding: 0;
+    color: #b91c1c; font: inherit; font-size: 0.8rem;
+    cursor: pointer; text-decoration: underline; text-underline-offset: 2px;
+}
+.link-danger:hover { color: #7f1d1d; }
+.badge--lg { font-size: 0.8rem; padding: 0.35rem 0.8rem; }
+
+/* ----- Các bước: Giỏ hàng → Thông tin & thanh toán → Hoàn tất ----- */
+.steps {
+    list-style: none; margin: 0 0 1.25rem; padding: 0;
+    display: flex; gap: 0.5rem; flex-wrap: wrap;
+    font-size: 0.75rem; font-family: 'Courier New', monospace; color: #999;
+}
+.steps li {
+    padding: 0.4rem 0.8rem;
+    border: 1px solid #e0e0e0; border-radius: 999px; background: #fff;
+}
+.steps__done    { color: #166534; border-color: #bbf7d0 !important; background: #f0fdf4 !important; }
+.steps__current { color: #fff; background: #111 !important; border-color: #111 !important; font-weight: 700; }
+
+/* ----- Giỏ hàng ----- */
+.cart-layout, .checkout-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 340px;
+    gap: 1.5rem;
+    align-items: start;
+}
+.checkout-main { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
+
+.cart-item {
+    display: grid;
+    grid-template-columns: 72px minmax(0, 1fr) auto;
+    gap: 1rem;
+    padding: 1rem 1.25rem;
+    border-bottom: 1px solid #ececec;
+}
+.cart-item--issue { background: #fffbeb; }
+.cart-item__info { min-width: 0; }
+.cart-item__cover {
+    width: 72px; aspect-ratio: 3/4;
+    background: #f3f3f3; border-radius: 5px; overflow: hidden;
+    display: flex; align-items: center; justify-content: center;
+}
+.cart-item__cover img { width: 100%; height: 100%; object-fit: cover; }
+.cart-item__cover-ph { font-size: 1.6rem; display: flex; align-items: center; justify-content: center; }
+.cart-item__title {
+    font-weight: 600; font-size: 0.95rem; color: #111; text-decoration: none;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.cart-item__title:hover { text-decoration: underline; }
+.cart-item__price { margin-top: 0.3rem; font-size: 0.85rem; font-family: 'Courier New', monospace; }
+.cart-item__price s { color: #aaa; margin-left: 0.4rem; font-size: 0.75rem; }
+.cart-item__issue { margin-top: 0.5rem; font-size: 0.8rem; color: #b45309; font-weight: 600; }
+.cart-item__hint  { margin-top: 0.4rem; font-size: 0.75rem; color: #d97706; font-family: 'Courier New', monospace; }
+.cart-item__controls { display: flex; flex-direction: column; align-items: flex-end; gap: 0.5rem; }
+.cart-item__total { font-weight: 700; font-family: 'Courier New', monospace; }
+
+.qty-form { margin: 0; }
+.qty-stepper {
+    display: inline-flex; align-items: center;
+    border: 1px solid #ddd; border-radius: 6px; overflow: hidden; background: #fff;
+}
+.qty-stepper button {
+    width: 32px; height: 32px; border: 0; background: #f7f7f7;
+    font-size: 1rem; cursor: pointer; font-family: inherit;
+}
+.qty-stepper button:hover:not(:disabled) { background: #ececec; }
+.qty-stepper button:disabled { opacity: .35; cursor: not-allowed; }
+.qty-stepper input {
+    width: 48px; height: 32px; border: 0; text-align: center;
+    font-family: 'Courier New', monospace; font-size: 0.9rem;
+    border-left: 1px solid #ddd; border-right: 1px solid #ddd;
+    -moz-appearance: textfield;
+}
+.qty-stepper input::-webkit-outer-spin-button,
+.qty-stepper input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+.cart-list__footer {
+    display: flex; justify-content: space-between; align-items: center; gap: 1rem;
+    padding: 0.9rem 1.25rem; background: #fafafa;
+}
+
+/* ----- Khung tóm tắt đơn (giỏ hàng + đặt hàng) ----- */
+.summary { padding: 1.25rem; position: sticky; top: 8.5rem; }
+.summary__title { font-size: 1rem; font-weight: 700; margin: 0 0 1rem; }
+.summary__rows { margin: 0; }
+.summary__rows > div {
+    display: flex; justify-content: space-between; gap: 1rem;
+    padding: 0.35rem 0; font-size: 0.875rem;
+}
+.summary__rows dt { color: #666; }
+.summary__rows dd { margin: 0; font-family: 'Courier New', monospace; }
+.summary__discount dd, .summary__discount dt { color: #166534 !important; }
+.summary__total {
+    display: flex; justify-content: space-between; align-items: baseline;
+    margin-top: 0.75rem; padding-top: 0.9rem; border-top: 1px dashed #d0d0d0;
+}
+.summary__total span { font-weight: 600; }
+.summary__total strong { font-size: 1.35rem; font-family: 'Courier New', monospace; }
+.summary__hint { margin: 0.6rem 0 0; font-size: 0.78rem; color: #666; }
+.summary__hint--error { color: #b91c1c; font-weight: 600; }
+.summary__cod {
+    margin: 0.9rem 0; padding: 0.6rem 0.75rem;
+    background: #f5f5f5; border-radius: 6px; font-size: 0.8rem; color: #444;
+}
+.summary__cta { width: 100%; }
+.summary__back { display: block; margin-top: 0.75rem; text-align: center; font-size: 0.8rem; color: #666; }
+
+.mini-items { list-style: none; margin: 0 0 1rem; padding: 0 0 0.75rem; border-bottom: 1px solid #ececec; }
+.mini-items li { display: flex; justify-content: space-between; gap: 0.75rem; padding: 0.3rem 0; font-size: 0.8rem; }
+.mini-items__name em { font-style: normal; color: #888; font-family: 'Courier New', monospace; }
+
+/* ----- Voucher ----- */
+.voucher-box { margin-bottom: 1rem; padding-bottom: 1rem; border-bottom: 1px solid #ececec; }
+.voucher-box__label { font-size: 0.7rem; font-family: 'Courier New', monospace; color: #888; text-transform: uppercase; letter-spacing: .05em; margin-bottom: 0.4rem; }
+.voucher-form { display: flex; gap: 0.5rem; }
+.voucher-form input {
+    flex: 1; min-width: 0; padding: 0.45rem 0.6rem;
+    border: 1px solid #ccc; border-radius: 6px;
+    font-family: 'Courier New', monospace; font-size: 0.85rem; text-transform: uppercase;
+}
+.voucher-form input::placeholder { text-transform: none; }
+.voucher-form input:focus { outline: none; border-color: #555; }
+.voucher-chip {
+    display: flex; justify-content: space-between; align-items: center; gap: 0.75rem;
+    padding: 0.5rem 0.75rem; margin-bottom: 0.5rem;
+    border: 1px solid; border-radius: 6px; font-size: 0.8rem;
+}
+.voucher-chip--ok   { background: #f0fdf4; border-color: #bbf7d0; color: #166534; }
+.voucher-chip--warn { background: #fffbeb; border-color: #fde68a; color: #92400e; }
+
+/* ----- Biểu mẫu đặt hàng ----- */
+.form-card { padding: 1.25rem 1.5rem; }
+.form-card__title { font-size: 1rem; font-weight: 700; margin: 0 0 1rem; }
+.form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.form-group { display: flex; flex-direction: column; gap: 0.3rem; min-width: 0; }
+.form-group--full { grid-column: 1 / -1; }
+.form-group label { font-size: 0.8rem; font-weight: 600; color: #333; }
+.form-group label small { font-weight: 400; color: #888; }
+.req { color: #dc2626; }
+.form-control {
+    width: 100%; padding: 0.55rem 0.7rem;
+    border: 1px solid #ccc; border-radius: 6px;
+    font-family: inherit; font-size: 0.9rem; background: #fff; color: #111;
+}
+.form-control:focus { outline: none; border-color: #555; box-shadow: 0 0 0 3px rgba(0,0,0,.06); }
+textarea.form-control { resize: vertical; }
+.input-validation-error { border-color: #dc2626 !important; background: #fff7f7; }
+.form-error { color: #dc2626; font-size: 0.75rem; min-height: 0; }
+
+.payment-option {
+    display: flex; gap: 0.75rem; align-items: flex-start;
+    padding: 0.9rem 1rem; margin-bottom: 0.6rem;
+    border: 1px solid #ddd; border-radius: 8px; cursor: pointer;
+}
+.payment-option--selected { border-color: #111; background: #fafafa; }
+.payment-option--disabled { opacity: .5; cursor: not-allowed; }
+.payment-option input { margin-top: 0.25rem; }
+.payment-option__body { display: flex; flex-direction: column; gap: 0.2rem; }
+.payment-option__body small { color: #666; font-size: 0.78rem; }
+
+/* ----- Đặt hàng thành công ----- */
+.success-hero { padding: 2rem 1.5rem; text-align: center; }
+.success-hero__icon { font-size: 2.75rem; }
+.success-hero__title { font-size: 1.5rem; font-weight: 800; margin: 0.5rem 0 0.25rem; }
+.success-hero__sub { color: #666; margin: 0 0 1.25rem; font-size: 0.9rem; }
+.success-hero__code {
+    display: inline-flex; flex-direction: column; gap: 0.2rem;
+    padding: 0.75rem 1.5rem; margin-bottom: 1.25rem;
+    background: #f5f5f5; border: 1px dashed #bbb; border-radius: 8px;
+}
+.success-hero__code span { font-size: 0.7rem; color: #888; font-family: 'Courier New', monospace; text-transform: uppercase; }
+.success-hero__code strong { font-size: 1.3rem; letter-spacing: .04em; }
+.success-hero__points { list-style: none; margin: 0 auto 1.5rem; padding: 0; max-width: 520px; text-align: left; font-size: 0.875rem; }
+.success-hero__points li { padding: 0.35rem 0; }
+.success-hero__actions { display: flex; justify-content: center; gap: 0.75rem; flex-wrap: wrap; }
+
+/* ----- Lịch sử đơn ----- */
+.status-tabs { display: flex; gap: 0.25rem; flex-wrap: wrap; margin-bottom: 1.25rem; border-bottom: 1px solid #e0e0e0; }
+.status-tabs a {
+    padding: 0.55rem 0.9rem; font-size: 0.85rem; color: #666; text-decoration: none;
+    border-bottom: 2px solid transparent; margin-bottom: -1px;
+}
+.status-tabs a:hover { color: #111; }
+.status-tabs a.active { color: #111; font-weight: 700; border-bottom-color: #111; }
+
+.order-count { font-size: 0.8rem; color: #888; margin: 0 0 0.75rem; }
+.order-list { display: flex; flex-direction: column; gap: 1rem; }
+.order-card { padding: 1rem 1.25rem; }
+.order-card__head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 0.6rem; }
+.order-card__code { font-family: 'Courier New', monospace; font-weight: 700; color: #111; text-decoration: none; }
+.order-card__code:hover { text-decoration: underline; }
+.order-card__date { margin-left: 0.75rem; font-size: 0.75rem; color: #888; font-family: 'Courier New', monospace; }
+.order-card__items { list-style: none; margin: 0; padding: 0.6rem 0; border-top: 1px solid #f0f0f0; border-bottom: 1px solid #f0f0f0; font-size: 0.875rem; }
+.order-card__items li { display: flex; justify-content: space-between; gap: 1rem; padding: 0.2rem 0; }
+.order-card__more { color: #888; font-size: 0.8rem; }
+.order-card__foot { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; margin-top: 0.75rem; }
+.order-card__pay { font-size: 0.75rem; color: #888; font-family: 'Courier New', monospace; }
+.order-card__total { margin-top: 0.2rem; font-size: 0.9rem; }
+.order-card__total strong { font-family: 'Courier New', monospace; font-size: 1.05rem; }
+.pagination .disabled { opacity: .35; }
+
+/* ----- Chi tiết đơn ----- */
+.order-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem; }
+.order-head__date { font-size: 0.8rem; color: #888; }
+
+.order-info-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin: 1rem 0; }
+.info-card { padding: 1rem 1.25rem; font-size: 0.875rem; }
+.info-card p { margin: 0.25rem 0; }
+.info-card__title { font-size: 0.7rem; font-family: 'Courier New', monospace; text-transform: uppercase; letter-spacing: .05em; color: #888; margin: 0 0 0.5rem; }
+.info-card__note { color: #666; font-size: 0.8rem; }
+
+.order-items { margin-bottom: 1rem; }
+.order-table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+.order-table th { text-align: left; padding: 0.7rem 1.25rem; background: #fafafa; border-bottom: 1px solid #e0e0e0; font-size: 0.7rem; font-family: 'Courier New', monospace; text-transform: uppercase; color: #888; }
+.order-table td { padding: 0.8rem 1.25rem; border-bottom: 1px solid #f0f0f0; vertical-align: middle; }
+.order-table .num { text-align: right; font-family: 'Courier New', monospace; white-space: nowrap; }
+.order-table__product { display: flex; align-items: center; gap: 0.75rem; }
+.order-table__product a { color: #111; font-weight: 600; text-decoration: none; display: block; }
+.order-table__product a:hover { text-decoration: underline; }
+.order-table__product small { color: #999; font-size: 0.7rem; }
+.order-table__thumb { width: 40px; height: 52px; flex: none; background: #f3f3f3; border-radius: 4px; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+.order-table__thumb img { width: 100%; height: 100%; object-fit: cover; }
+
+.order-totals { margin: 0; padding: 1rem 1.25rem; max-width: 360px; margin-left: auto; }
+.order-totals > div { display: flex; justify-content: space-between; gap: 1rem; padding: 0.3rem 0; font-size: 0.875rem; }
+.order-totals dt { color: #666; }
+.order-totals dd { margin: 0; font-family: 'Courier New', monospace; }
+.order-totals__grand { margin-top: 0.4rem; padding-top: 0.7rem !important; border-top: 1px dashed #ccc; }
+.order-totals__grand dt { color: #111; font-weight: 700; }
+.order-totals__grand dd { font-size: 1.15rem; font-weight: 800; }
+
+/* ----- Tiến trình đơn hàng ----- */
+.timeline { list-style: none; margin: 0; padding: 0; display: flex; }
+.timeline li { flex: 1; position: relative; display: flex; flex-direction: column; align-items: center; gap: 0.3rem; text-align: center; font-size: 0.8rem; color: #aaa; }
+.timeline li::before { content: ""; position: absolute; top: 7px; right: 50%; width: 100%; height: 2px; background: #e0e0e0; }
+.timeline li:first-child::before { display: none; }
+.timeline__dot { position: relative; z-index: 1; width: 16px; height: 16px; border-radius: 50%; background: #fff; border: 2px solid #d0d0d0; }
+.timeline__label { font-weight: 600; }
+.timeline__time { font-size: 0.7rem; font-family: 'Courier New', monospace; min-height: 1em; }
+.timeline .timeline__done { color: #111; }
+.timeline .timeline__done::before { background: #111; }
+.timeline .timeline__done .timeline__dot { background: #111; border-color: #111; }
+.timeline--cancelled .timeline__done { color: #888; }
+.timeline--cancelled .timeline__done::before { background: #bbb; }
+.timeline--cancelled .timeline__done .timeline__dot { background: #bbb; border-color: #bbb; }
+.timeline .timeline__cancel { color: #b91c1c; }
+.timeline .timeline__cancel::before { background: #fca5a5; }
+.timeline .timeline__cancel .timeline__dot { background: #dc2626; border-color: #dc2626; }
+.timeline__reason { margin: 1rem 0 0; padding: 0.6rem 0.8rem; background: #fef2f2; border-radius: 6px; font-size: 0.8rem; color: #991b1b; }
+
+/* ----- Hủy đơn / thao tác quản trị ----- */
+.cancel-box { margin-top: 1rem; }
+.cancel-box__desc { margin: 0 0 1rem; font-size: 0.875rem; color: #555; }
+.admin-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+.admin-actions form { margin: 0; }
+
+/* ----- Responsive ----- */
+@media (max-width: 900px) {
+    .cart-layout, .checkout-layout { grid-template-columns: minmax(0, 1fr); }
+    .summary { position: static; }
+    .order-info-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 640px) {
+    .form-grid { grid-template-columns: minmax(0, 1fr); }
+    .cart-item { grid-template-columns: 56px minmax(0, 1fr); }
+    .cart-item__cover { width: 56px; }
+    .cart-item__controls { grid-column: 1 / -1; flex-direction: row; justify-content: space-between; align-items: center; }
+    .timeline { flex-direction: column; gap: 0.9rem; }
+    .timeline li { flex-direction: row; justify-content: flex-start; text-align: left; gap: 0.6rem; }
+    .timeline li::before { display: none; }
+    .order-table th:nth-child(2), .order-table td:nth-child(2) { display: none; }
+    .order-card__foot { flex-direction: column; align-items: stretch; }
+}

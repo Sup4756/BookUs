@@ -1,4 +1,6 @@
 using BookUs.Data;
+using BookUs.Options;
+using BookUs.Services;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -17,7 +19,15 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
 });
 
 // Business Services (Module 2)
-builder.Services.AddScoped<BookUs.Services.IBookService, BookUs.Services.BookService>();
+builder.Services.AddScoped<IBookService, BookService>();
+
+// Business Services (Module 3: Giỏ hàng, Đặt hàng COD, Voucher)
+// Cấu hình cửa hàng (phí ship, ngưỡng miễn phí ship, bật/tắt voucher) đọc từ appsettings.json mục "Shop".
+builder.Services.Configure<ShopOptions>(builder.Configuration.GetSection(ShopOptions.SectionName));
+builder.Services.AddHttpContextAccessor();                       // để CustomerTokenProvider đọc/ghi cookie
+builder.Services.AddScoped<ICustomerTokenProvider, CustomerTokenProvider>();
+builder.Services.AddScoped<ICartService, CartService>();
+builder.Services.AddScoped<IOrderService, OrderService>();
 
 var app = builder.Build();
 
@@ -33,7 +43,9 @@ using (var scope = app.Services.CreateScope())
     catch (Exception ex)
     {
         var logger = services.GetRequiredService<ILogger<Program>>();
-        logger.LogError(ex, "Lỗi khi seed dữ liệu.");
+        logger.LogError(ex,
+            "Lỗi khi khởi tạo/seed dữ liệu. Nếu bạn đang dùng file bookus.db tạo từ phiên bản cũ " +
+            "(chưa có bảng giỏ hàng/đơn hàng), hãy xóa file bookus.db rồi chạy lại để tạo CSDL mới.");
     }
 }
 
@@ -51,3 +63,6 @@ app.MapStaticAssets();
 app.MapRazorPages().WithStaticAssets();
 
 app.Run();
+
+// Cho phép dự án test (WebApplicationFactory<Program>) khởi chạy ứng dụng thật.
+public partial class Program { }

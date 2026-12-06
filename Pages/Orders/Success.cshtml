@@ -1,0 +1,37 @@
+@page "{code}"
+@model BookUs.Pages.Orders.SuccessModel
+@{
+    var order = Model.Order;
+}
+
+<ol class="steps" aria-label="Các bước">
+    <li class="steps__done">1. Giỏ hàng</li>
+    <li class="steps__done">2. Thông tin &amp; thanh toán</li>
+    <li class="steps__current">3. Hoàn tất</li>
+</ol>
+
+<section class="card success-hero">
+    <div class="success-hero__icon">✅</div>
+    <h1 class="success-hero__title">Đặt hàng thành công!</h1>
+    <p class="success-hero__sub">Cảm ơn bạn đã mua sách tại BookUs. Cửa hàng sẽ sớm xác nhận đơn của bạn.</p>
+
+    <div class="success-hero__code">
+        <span>Mã đơn hàng</span>
+        <strong class="text-mono">@order.Code</strong>
+    </div>
+
+    <ul class="success-hero__points">
+        <li>💵 Thanh toán <strong>@order.Total.Vnd()</strong> bằng tiền mặt khi nhận hàng (COD).</li>
+        <li>📞 Nhân viên có thể gọi tới số <strong>@order.ReceiverPhone</strong> để xác nhận.</li>
+        <li>📦 Bạn có thể xem trạng thái và hủy đơn (khi còn “Chờ xác nhận”) tại mục <em>Đơn hàng</em>.</li>
+    </ul>
+
+    <div class="success-hero__actions">
+        <a asp-page="/Orders/Details" asp-route-code="@order.Code" class="btn btn-primary">Xem chi tiết đơn</a>
+        <a asp-page="/Orders/Index" class="btn btn-secondary">Lịch sử đơn hàng</a>
+        <a asp-page="/Books/Index" class="btn btn-secondary">Tiếp tục mua sắm</a>
+    </div>
+</section>
+
+<h2 class="shelf__title" style="margin:1.5rem 0 .75rem">Chi tiết đơn hàng</h2>
+<partial name="_OrderBody" model="order" />

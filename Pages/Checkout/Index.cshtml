@@ -1,0 +1,172 @@
+@page
+@model BookUs.Pages.Checkout.IndexModel
+@{
+    var cart = Model.CartData;
+}
+
+<nav class="breadcrumb" aria-label="Đường dẫn">
+    <a asp-page="/Index">Trang chủ</a>
+    <span class="breadcrumb__sep">/</span>
+    <a asp-page="/Cart/Index">Giỏ hàng</a>
+    <span class="breadcrumb__sep">/</span>
+    <span class="breadcrumb__current">Đặt hàng</span>
+</nav>
+
+<h1 class="page-title">Đặt hàng</h1>
+
+<ol class="steps" aria-label="Các bước">
+    <li class="steps__done">1. Giỏ hàng</li>
+    <li class="steps__current">2. Thông tin &amp; thanh toán</li>
+    <li>3. Hoàn tất</li>
+</ol>
+
+<div asp-validation-summary="ModelOnly" class="flash flash--error" role="alert"></div>
+
+<form method="post" id="checkout-form" asp-antiforgery="true" novalidate>
+    <input type="hidden" name="Input.ExpectedTotal" value="@Model.ExpectedTotalValue" />
+
+    <div class="checkout-layout">
+        <div class="checkout-main">
+
+            <!-- ===== 1. Người nhận ===== -->
+            <section class="card form-card">
+                <h2 class="form-card__title">Thông tin người nhận</h2>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label asp-for="Input.ReceiverName">Họ tên người nhận <span class="req">*</span></label>
+                        <input asp-for="Input.ReceiverName" class="form-control" autocomplete="name" placeholder="VD: Nguyễn Văn An" />
+                        <span asp-validation-for="Input.ReceiverName" class="form-error"></span>
+                    </div>
+                    <div class="form-group">
+                        <label asp-for="Input.ReceiverPhone">Số điện thoại <span class="req">*</span></label>
+                        <input asp-for="Input.ReceiverPhone" class="form-control" type="tel" inputmode="tel" autocomplete="tel" placeholder="VD: 0912345678" />
+                        <span asp-validation-for="Input.ReceiverPhone" class="form-error"></span>
+                    </div>
+                    <div class="form-group form-group--full">
+                        <label asp-for="Input.ReceiverEmail">Email <small>(không bắt buộc – để nhận thông báo đơn hàng)</small></label>
+                        <input asp-for="Input.ReceiverEmail" class="form-control" type="email" autocomplete="email" placeholder="VD: an@example.com" />
+                        <span asp-validation-for="Input.ReceiverEmail" class="form-error"></span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ===== 2. Địa chỉ ===== -->
+            <section class="card form-card">
+                <h2 class="form-card__title">Địa chỉ giao hàng</h2>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label asp-for="Input.Province">Tỉnh / Thành phố <span class="req">*</span></label>
+                        <input asp-for="Input.Province" class="form-control" list="province-list" autocomplete="address-level1" placeholder="VD: TP. Hồ Chí Minh" />
+                        <datalist id="province-list">
+                            <option value="TP. Hồ Chí Minh"></option>
+                            <option value="Hà Nội"></option>
+                            <option value="Đà Nẵng"></option>
+                            <option value="Hải Phòng"></option>
+                            <option value="Cần Thơ"></option>
+                            <option value="Huế"></option>
+                        </datalist>
+                        <span asp-validation-for="Input.Province" class="form-error"></span>
+                    </div>
+                    <div class="form-group">
+                        <label asp-for="Input.District">Quận / Huyện <span class="req">*</span></label>
+                        <input asp-for="Input.District" class="form-control" autocomplete="address-level2" placeholder="VD: Quận 1" />
+                        <span asp-validation-for="Input.District" class="form-error"></span>
+                    </div>
+                    <div class="form-group">
+                        <label asp-for="Input.Ward">Phường / Xã <span class="req">*</span></label>
+                        <input asp-for="Input.Ward" class="form-control" autocomplete="address-level3" placeholder="VD: Phường Bến Nghé" />
+                        <span asp-validation-for="Input.Ward" class="form-error"></span>
+                    </div>
+                    <div class="form-group">
+                        <label asp-for="Input.AddressLine">Số nhà, tên đường <span class="req">*</span></label>
+                        <input asp-for="Input.AddressLine" class="form-control" autocomplete="address-line1" placeholder="VD: 12 Nguyễn Huệ" />
+                        <span asp-validation-for="Input.AddressLine" class="form-error"></span>
+                    </div>
+                    <div class="form-group form-group--full">
+                        <label asp-for="Input.Note">Ghi chú cho người giao hàng <small>(không bắt buộc)</small></label>
+                        <textarea asp-for="Input.Note" class="form-control" rows="2" maxlength="500" placeholder="VD: Giao giờ hành chính, gọi trước khi đến"></textarea>
+                        <span asp-validation-for="Input.Note" class="form-error"></span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ===== 3. Thanh toán ===== -->
+            <section class="card form-card">
+                <h2 class="form-card__title">Phương thức thanh toán</h2>
+
+                <label class="payment-option payment-option--selected">
+                    <input type="radio" name="Input.PaymentMethod" value="COD" checked />
+                    <span class="payment-option__body">
+                        <strong>💵 Thanh toán khi nhận hàng (COD)</strong>
+                        <small>Bạn trả tiền mặt cho nhân viên giao hàng khi nhận sách. Kiểm tra hàng rồi mới thanh toán.</small>
+                    </span>
+                </label>
+
+                <label class="payment-option payment-option--disabled" aria-disabled="true">
+                    <input type="radio" disabled />
+                    <span class="payment-option__body">
+                        <strong>🏦 Chuyển khoản / Ví điện tử</strong>
+                        <small>Sắp ra mắt.</small>
+                    </span>
+                </label>
+                <span asp-validation-for="Input.PaymentMethod" class="form-error"></span>
+            </section>
+        </div>
+
+        <!-- ===== Tóm tắt đơn ===== -->
+        <aside class="summary card" aria-label="Tóm tắt đơn hàng">
+            <h2 class="summary__title">Đơn hàng của bạn</h2>
+
+            <ul class="mini-items">
+                @foreach (var line in cart.Lines)
+                {
+                    <li>
+                        <span class="mini-items__name">@line.Title <em>× @line.Quantity</em></span>
+                        <span>@line.LineTotal.Vnd()</span>
+                    </li>
+                }
+            </ul>
+
+            <dl class="summary__rows">
+                <div><dt>Tạm tính</dt><dd>@cart.Subtotal.Vnd()</dd></div>
+                @if (cart.Discount > 0)
+                {
+                    <div class="summary__discount"><dt>Giảm giá (@cart.VoucherCode)</dt><dd>−@cart.Discount.Vnd()</dd></div>
+                }
+                <div><dt>Phí giao hàng</dt><dd>@(cart.ShippingFee == 0 ? "Miễn phí" : cart.ShippingFee.Vnd())</dd></div>
+            </dl>
+
+            @if (!string.IsNullOrEmpty(cart.VoucherCode) && !cart.VoucherApplied)
+            {
+                <p class="summary__hint summary__hint--error">⚠️ Mã @cart.VoucherCode không còn áp dụng được: @cart.VoucherMessage</p>
+            }
+
+            <div class="summary__total">
+                <span>Tổng thanh toán</span>
+                <strong>@cart.Total.Vnd()</strong>
+            </div>
+
+            <p class="summary__cod">💵 Bạn sẽ thanh toán <strong>@cart.Total.Vnd()</strong> khi nhận hàng.</p>
+
+            <button type="submit" class="btn btn-primary btn-lg summary__cta" id="place-order-btn">Đặt hàng (COD)</button>
+            <a asp-page="/Cart/Index" class="summary__back">← Quay lại giỏ hàng</a>
+        </aside>
+    </div>
+</form>
+
+@section Scripts {
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        // Chặn bấm "Đặt hàng" nhiều lần (tránh tạo trùng đơn)
+        (function () {
+            var form = document.getElementById('checkout-form');
+            var btn = document.getElementById('place-order-btn');
+            form.addEventListener('submit', function () {
+                if (window.jQuery && jQuery.fn.valid && !jQuery(form).valid()) return;
+                btn.disabled = true;
+                btn.textContent = 'Đang xử lý…';
+            });
+        })();
+    </script>
+}

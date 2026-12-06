@@ -130,6 +130,17 @@ public class IndexModel : PageModel
             return RedirectToPage();
         }
 
+        // Sách đã nằm trong đơn hàng (lịch sử) hoặc giỏ hàng của khách thì không được xóa cứng: dùng Xóa mềm.
+        bool inOrders = await _db.OrderItems.AnyAsync(i => i.BookId == id);
+        bool inCarts  = await _db.CartItems.AnyAsync(i => i.BookId == id);
+        if (inOrders || inCarts)
+        {
+            ErrorMessage = $"Không thể xóa vĩnh viễn \"{book.Title}\" vì sách đã nằm trong " +
+                           (inOrders ? "đơn hàng" : "giỏ hàng") +
+                           " của khách. Hãy dùng \"Xóa mềm\" để ẩn sách khỏi cửa hàng.";
+            return RedirectToPage(new { Q, CategoryId, Status });
+        }
+
         _db.Books.Remove(book);
         await _db.SaveChangesAsync();
         SuccessMessage = $"Đã xóa vĩnh viễn cuốn sách \"{book.Title}\".";

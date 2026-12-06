@@ -30,13 +30,6 @@
     <span class="breadcrumb__current">@book.Title</span>
 </nav>
 
-@if (TempData["CartMsg"] is string msg)
-{
-    <div class="badge badge-success" style="margin-bottom:1rem;font-size:.875rem;padding:.5rem 1rem">
-        ✅ @msg
-    </div>
-}
-
 <!-- ===== MAIN DETAIL ===== -->
 <section class="card" style="padding:1.5rem;margin-bottom:1.5rem">
     <div class="book-detail">
@@ -99,10 +92,10 @@
 
             <!-- Giá -->
             <div class="book-detail__price-box">
-                <span class="book-detail__price-sale">@book.SalePrice.ToString("N0")đ</span>
+                <span class="book-detail__price-sale">@book.SalePrice.Vnd()</span>
                 @if (discount > 0)
                 {
-                    <span class="book-detail__price-orig">@book.OriginalPrice.ToString("N0")đ</span>
+                    <span class="book-detail__price-orig">@book.OriginalPrice.Vnd()</span>
                     <span class="book-detail__price-badge">-@discount%</span>
                 }
             </div>
@@ -120,15 +113,16 @@
 
             <!-- Action buttons -->
             <div class="book-detail__actions">
+                @* Ô js-qty được script ở _Layout cập nhật theo bộ chọn số lượng bên trên *@
                 <form method="post" asp-page-handler="AddToCart" asp-route-id="@book.Id">
-                    <input type="hidden" name="qty" value="1" />
+                    <input type="hidden" name="qty" value="1" class="js-qty" />
                     <button type="submit" class="btn btn-secondary btn-lg"
                             @(book.IsOutOfStock ? "disabled" : "")>
                         🛒 Thêm vào giỏ hàng
                     </button>
                 </form>
-                <form method="post" asp-page-handler="AddToCart" asp-route-id="@book.Id">
-                    <input type="hidden" name="qty" value="1" />
+                <form method="post" asp-page-handler="BuyNow" asp-route-id="@book.Id">
+                    <input type="hidden" name="qty" value="1" class="js-qty" />
                     <button type="submit" class="btn btn-primary btn-lg"
                             @(book.IsOutOfStock ? "disabled" : "")>
                         ⚡ Mua ngay

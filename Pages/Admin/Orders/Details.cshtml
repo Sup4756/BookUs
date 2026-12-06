@@ -1,0 +1,96 @@
+@page "{id:int}"
+@model BookUs.Pages.Admin.Orders.DetailsModel
+@{
+    var order = Model.Order;
+}
+
+<div class="site-container">
+    <div style="margin-top:1rem">
+        <div class="breadcrumb" style="margin-bottom:.25rem">
+            <a asp-page="/Index">Trang chủ</a>
+            <span>›</span>
+            <span style="color:#666">Quản trị</span>
+            <span>›</span>
+            <a asp-page="/Admin/Orders/Index">Quản lý đơn hàng</a>
+            <span>›</span>
+            <span>@order.Code</span>
+        </div>
+    </div>
+
+    <div class="order-head">
+        <div>
+            <h1 class="page-title" style="margin-bottom:.25rem">Đơn <span class="text-mono">@order.Code</span></h1>
+            <span class="text-mono order-head__date">Đặt lúc @order.CreatedAt.ToVnString()</span>
+        </div>
+        <span class="badge badge--lg @order.Status.BadgeClass()">@order.Status.ToDisplay()</span>
+    </div>
+
+    @if (TempData["AdminMsg"] is string ok)
+    {
+        <div class="flash flash--success">✅ @ok</div>
+    }
+    @if (TempData["AdminErr"] is string err)
+    {
+        <div class="flash flash--error">⚠️ @err</div>
+    }
+
+    <section class="card form-card">
+        <partial name="_OrderTimeline" model="order" />
+    </section>
+
+    <!-- ===== Thao tác theo trạng thái ===== -->
+    <section class="card form-card">
+        <h2 class="form-card__title">Xử lý đơn hàng</h2>
+
+        @if (order.Status == OrderStatus.Delivered)
+        {
+            <p class="cancel-box__desc">Đơn đã giao và đã thu tiền COD. Không còn thao tác nào.</p>
+        }
+        else if (order.Status == OrderStatus.Cancelled)
+        {
+            <p class="cancel-box__desc">Đơn đã hủy @(order.CancelledBy == "Admin" ? "bởi cửa hàng" : "bởi khách hàng"). Không còn thao tác nào.</p>
+        }
+        else
+        {
+            <div class="admin-actions">
+                @if (OrderStatusRules.CanTransition(order.Status, OrderStatus.Confirmed))
+                {
+                    <form method="post" asp-page-handler="ChangeStatus" asp-route-id="@order.Id">
+                        <input type="hidden" name="to" value="@OrderStatus.Confirmed" />
+                        <button type="submit" class="btn btn-primary">✔ Xác nhận đơn</button>
+                    </form>
+                }
+                @if (OrderStatusRules.CanTransition(order.Status, OrderStatus.Shipping))
+                {
+                    <form method="post" asp-page-handler="ChangeStatus" asp-route-id="@order.Id">
+                        <input type="hidden" name="to" value="@OrderStatus.Shipping" />
+                        <button type="submit" class="btn btn-primary">🚚 Giao cho đơn vị vận chuyển</button>
+                    </form>
+                }
+                @if (OrderStatusRules.CanTransition(order.Status, OrderStatus.Delivered))
+                {
+                    <form method="post" asp-page-handler="ChangeStatus" asp-route-id="@order.Id"
+                          onsubmit="return confirm('Xác nhận đã giao hàng và thu @order.Total.Vnd() tiền mặt?');">
+                        <input type="hidden" name="to" value="@OrderStatus.Delivered" />
+                        <button type="submit" class="btn btn-primary">✅ Đã giao &amp; thu tiền COD</button>
+                    </form>
+                }
+                @if (order.CanAdminCancel)
+                {
+                    <form method="post" asp-page-handler="ChangeStatus" asp-route-id="@order.Id"
+                          onsubmit="return confirm('Hủy đơn @order.Code? Tồn kho sẽ được hoàn lại.');">
+                        <input type="hidden" name="to" value="@OrderStatus.Cancelled" />
+                        <input type="hidden" name="reason" value="Cửa hàng hủy đơn" />
+                        <button type="submit" class="btn btn-danger">✖ Hủy đơn</button>
+                    </form>
+                }
+            </div>
+            @if (!order.CanAdminCancel)
+            {
+                <p class="cancel-box__desc" style="margin-top:.75rem">Đơn đã giao cho đơn vị vận chuyển nên không thể hủy.</p>
+            }
+        }
+    </section>
+
+    <partial name="_OrderBody" model="order" />
+</div>

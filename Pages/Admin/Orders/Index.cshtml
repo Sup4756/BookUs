@@ -1,0 +1,111 @@
+@page
+@model BookUs.Pages.Admin.Orders.IndexModel
+@{
+    ViewData["Title"] = "Quản lý đơn hàng";
+    var result = Model.Result;
+}
+
+<div class="site-container">
+    <div style="display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:1rem;margin-top:1rem;">
+        <div>
+            <div class="breadcrumb" style="margin-bottom:.25rem">
+                <a asp-page="/Index">Trang chủ</a>
+                <span>›</span>
+                <span style="color:#666">Quản trị</span>
+                <span>›</span>
+                <span>Quản lý đơn hàng</span>
+            </div>
+            <h1 style="font-size:1.75rem;font-weight:800;margin:0">Quản lý đơn hàng</h1>
+        </div>
+        <a asp-page="/Admin/Books/Index" class="btn btn-secondary btn-sm">📚 Quản lý sách</a>
+    </div>
+
+    @if (TempData["AdminMsg"] is string ok)
+    {
+        <div class="flash flash--success" style="margin-top:1rem">✅ @ok</div>
+    }
+    @if (TempData["AdminErr"] is string err)
+    {
+        <div class="flash flash--error" style="margin-top:1rem">⚠️ @err</div>
+    }
+
+    <div class="admin-stats-grid">
+        @foreach (var st in new[] { OrderStatus.Pending, OrderStatus.Confirmed, OrderStatus.Shipping, OrderStatus.Delivered })
+        {
+            <a asp-page="/Admin/Orders/Index" asp-route-status="@st" class="admin-stat-card" style="text-decoration:none;color:inherit">
+                <div class="admin-stat-card__label">@st.ToDisplay()</div>
+                <div class="admin-stat-card__value">@Model.CountOf(st)</div>
+            </a>
+        }
+    </div>
+
+    <div class="admin-card">
+        <form method="get" class="admin-card__header">
+            <div style="flex:1;min-width:240px">
+                <input type="search" name="q" value="@Model.Q" class="admin-form-control"
+                       placeholder="🔍 Tìm theo mã đơn, tên hoặc số điện thoại người nhận..." />
+            </div>
+            <select name="status" class="admin-form-control" style="width:auto">
+                <option value="" selected="@(Model.Status == null)">Tất cả trạng thái</option>
+                @foreach (var st in Enum.GetValues<OrderStatus>())
+                {
+                    <option value="@st" selected="@(Model.Status == st)">@st.ToDisplay() (@Model.CountOf(st))</option>
+                }
+            </select>
+            <button type="submit" class="btn btn-primary btn-sm">Lọc</button>
+        </form>
+
+        <div style="overflow-x:auto">
+            <table class="admin-table">
+                <thead>
+                    <tr>
+                        <th>Mã đơn</th>
+                        <th>Thời gian</th>
+                        <th>Người nhận</th>
+                        <th>SL</th>
+                        <th>Tổng tiền</th>
+                        <th>Thanh toán</th>
+                        <th>Trạng thái</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (result.Items.Count == 0)
+                    {
+                        <tr><td colspan="8" style="text-align:center;padding:2rem;color:#888">Không có đơn hàng nào.</td></tr>
+                    }
+                    @foreach (var o in result.Items)
+                    {
+                        <tr>
+                            <td class="text-mono"><strong>@o.Code</strong></td>
+                            <td>@o.CreatedAt.ToVnString()</td>
+                            <td>@o.ReceiverName<br /><span class="text-mono" style="font-size:.75rem;color:#888">@o.ReceiverPhone</span></td>
+                            <td>@o.TotalQuantity</td>
+                            <td><strong>@o.Total.Vnd()</strong></td>
+                            <td><span class="badge @(o.PaymentStatus == PaymentStatus.Paid ? "badge-success" : "badge-warning")">COD · @o.PaymentStatus.ToDisplay()</span></td>
+                            <td><span class="badge @o.Status.BadgeClass()">@o.Status.ToDisplay()</span></td>
+                            <td><a asp-page="/Admin/Orders/Details" asp-route-id="@o.Id" class="btn btn-secondary btn-sm">Xem</a></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    @if (result.TotalPages > 1)
+    {
+        <div class="pagination" role="navigation" aria-label="Phân trang">
+            @for (int p = 1; p <= result.TotalPages; p++)
+            {
+                if (p == result.Page)
+                {
+                    <span class="active">@p</span>
+                }
+                else
+                {
+                    <a asp-page="/Admin/Orders/Index" asp-route-status="@Model.Status" asp-route-q="@Model.Q" asp-route-PageIndex="@p">@p</a>
+                }
+            }
+        </div>
+    }
+</div>

@@ -1,0 +1,98 @@
+@* Partial: nội dung chi tiết một đơn hàng (người nhận, địa chỉ, thanh toán, sản phẩm, tiền).
+   Dùng chung cho: Orders/Details, Orders/Success, Admin/Orders/Details.
+   Model: BookUs.Models.Order *@
+@model BookUs.Models.Order
+
+<div class="order-info-grid">
+    <section class="card info-card">
+        <h3 class="info-card__title">Người nhận</h3>
+        <p><strong>@Model.ReceiverName</strong></p>
+        <p>📞 @Model.ReceiverPhone</p>
+        @if (!string.IsNullOrEmpty(Model.ReceiverEmail))
+        {
+            <p>✉️ @Model.ReceiverEmail</p>
+        }
+    </section>
+
+    <section class="card info-card">
+        <h3 class="info-card__title">Địa chỉ giao hàng</h3>
+        <p>@Model.AddressLine</p>
+        <p>@Model.Ward, @Model.District, @Model.Province</p>
+        @if (!string.IsNullOrEmpty(Model.Note))
+        {
+            <p class="info-card__note">📝 @Model.Note</p>
+        }
+    </section>
+
+    <section class="card info-card">
+        <h3 class="info-card__title">Thanh toán</h3>
+        <p><strong>@Model.PaymentMethod.ToDisplay()</strong></p>
+        <p>
+            <span class="badge @(Model.PaymentStatus == PaymentStatus.Paid ? "badge-success" : "badge-warning")">@Model.PaymentStatus.ToDisplay()</span>
+        </p>
+        @if (Model.PaidAt.HasValue)
+        {
+            <p class="info-card__note">Đã thu tiền lúc @Model.PaidAt.ToVnString()</p>
+        }
+        else if (Model.Status != OrderStatus.Cancelled)
+        {
+            <p class="info-card__note">Chuẩn bị <strong>@Model.Total.Vnd()</strong> khi nhận hàng.</p>
+        }
+    </section>
+</div>
+
+<section class="card order-items" aria-label="Sản phẩm trong đơn">
+    <table class="order-table">
+        <thead>
+            <tr>
+                <th>Sản phẩm</th>
+                <th class="num">Đơn giá</th>
+                <th class="num">SL</th>
+                <th class="num">Thành tiền</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var item in Model.Items)
+            {
+                <tr>
+                    <td>
+                        <div class="order-table__product">
+                            <span class="order-table__thumb">
+                                @if (!string.IsNullOrEmpty(item.CoverImageUrl))
+                                {
+                                    <img src="@item.CoverImageUrl" alt="" loading="lazy"
+                                         onerror="this.style.display='none';this.nextElementSibling.style.display='inline'" />
+                                    <span style="display:none">📖</span>
+                                }
+                                else
+                                {
+                                    <span>📖</span>
+                                }
+                            </span>
+                            <span>
+                                <a asp-page="/Books/Details" asp-route-id="@item.BookId">@item.Title</a>
+                                @if (!string.IsNullOrEmpty(item.Sku))
+                                {
+                                    <small class="text-mono">@item.Sku</small>
+                                }
+                            </span>
+                        </div>
+                    </td>
+                    <td class="num">@item.UnitPrice.Vnd()</td>
+                    <td class="num">@item.Quantity</td>
+                    <td class="num">@item.LineTotal.Vnd()</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    <dl class="order-totals">
+        <div><dt>Tạm tính</dt><dd>@Model.Subtotal.Vnd()</dd></div>
+        @if (Model.DiscountAmount > 0)
+        {
+            <div class="summary__discount"><dt>Giảm giá @(string.IsNullOrEmpty(Model.VoucherCode) ? "" : $"({Model.VoucherCode})")</dt><dd>−@Model.DiscountAmount.Vnd()</dd></div>
+        }
+        <div><dt>Phí giao hàng</dt><dd>@(Model.ShippingFee == 0 ? "Miễn phí" : Model.ShippingFee.Vnd())</dd></div>
+        <div class="order-totals__grand"><dt>Tổng cộng</dt><dd>@Model.Total.Vnd()</dd></div>
+    </dl>
+</section>

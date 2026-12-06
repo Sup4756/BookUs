@@ -1,16 +1,23 @@
 using BookUs.Data;
 using BookUs.Models;
+using BookUs.Services;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 
 namespace BookUs.Pages.Books;
 
-public class DetailsModel : PageModel
+public class DetailsModel : CommercePageModel
 {
     private readonly ApplicationDbContext _db;
+    private readonly ICartService _cart;
+    private readonly ICustomerTokenProvider _tokens;
 
-    public DetailsModel(ApplicationDbContext db) => _db = db;
+    public DetailsModel(ApplicationDbContext db, ICartService cart, ICustomerTokenProvider tokens)
+    {
+        _db = db;
+        _cart = cart;
+        _tokens = tokens;
+    }
 
     public Book Book { get; set; } = null!;
     public List<Book> RelatedBooks { get; set; } = new();
@@ -56,11 +63,33 @@ public class DetailsModel : PageModel
         return Page();
     }
 
-    // Handler thêm vào giỏ (Module 3 sẽ hoàn thiện)
-    public IActionResult OnPostAddToCart(int id)
+    /// <summary>
+    /// Thêm sách vào giỏ (cộng dồn nếu đã có). Dùng chung cho trang chi tiết và các thẻ sách ở danh sách:
+    /// thẻ sách gửi kèm returnUrl để quay lại đúng trang khách đang xem.
+    /// </summary>
+    public async Task<IActionResult> OnPostAddToCartAsync(int id, string? returnUrl)
     {
-        // TODO Module 3: Thêm CartItem
-        TempData["CartMsg"] = $"Đã thêm vào giỏ (SL: {Qty})";
+        var result = await _cart.AddAsync(_tokens.GetOrCreate(), id, Qty);
+        Flash(result);
+
+        if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
+            return LocalRedirect(returnUrl);
+
+        // Sách không tồn tại / đã ngừng kinh doanh: không có trang chi tiết để quay lại
+        if (!result.Success && !await _db.Books.AnyAsync(b => b.Id == id))
+            return RedirectToPage("/Books/Index");
+
+        return RedirectToPage(new { id });
+    }
+
+    /// <summary>"Mua ngay": thêm vào giỏ rồi chuyển thẳng sang bước đặt hàng.</summary>
+    public async Task<IActionResult> OnPostBuyNowAsync(int id)
+    {
+        var result = await _cart.AddAsync(_tokens.GetOrCreate(), id, Qty);
+        if (result.Success)
+            return RedirectToPage("/Checkout/Index");
+
+        Flash(result);
         return RedirectToPage(new { id });
     }
 }

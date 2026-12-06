@@ -18,6 +18,9 @@
             <h1 style="font-size:1.75rem;font-weight:800;margin:0">Quản lý sách</h1>
         </div>
         <div style="display:flex;gap:.5rem">
+            <a asp-page="/Admin/Orders/Index" class="btn btn-secondary btn-sm">
+                📦 Quản lý đơn hàng
+            </a>
             <a asp-page="/Admin/Categories/Index" class="btn btn-secondary btn-sm">
                 🗂️ Quản lý danh mục
             </a>
@@ -165,11 +168,11 @@
                                 <div style="color:#888">@(book.SKU ?? "—")</div>
                             </td>
                             <td style="text-align:right">
-                                <div style="font-weight:700">@book.SalePrice.ToString("N0")đ</div>
+                                <div style="font-weight:700">@book.SalePrice.Vnd()</div>
                                 @if (discount > 0)
                                 {
                                     <div class="text-mono" style="font-size:.7rem;color:#888;text-decoration:line-through">
-                                        @book.OriginalPrice.ToString("N0")đ (-@discount%)
+                                        @book.OriginalPrice.Vnd() (-@discount%)
                                     </div>
                                 }
                             </td>

@@ -1,0 +1,117 @@
+@page
+@model BookUs.Pages.Orders.IndexModel
+@{
+    var result = Model.Result;
+}
+
+<nav class="breadcrumb" aria-label="Đường dẫn">
+    <a asp-page="/Index">Trang chủ</a>
+    <span class="breadcrumb__sep">/</span>
+    <span class="breadcrumb__current">Đơn hàng của tôi</span>
+</nav>
+
+<h1 class="page-title">📦 Đơn hàng của tôi</h1>
+
+<!-- Lọc theo trạng thái -->
+<nav class="status-tabs" aria-label="Lọc theo trạng thái">
+    <a asp-page="/Orders/Index" class="@(Model.Status == null ? "active" : "")">Tất cả</a>
+    @foreach (var st in Enum.GetValues<OrderStatus>())
+    {
+        <a asp-page="/Orders/Index" asp-route-status="@st" class="@(Model.Status == st ? "active" : "")">@st.ToDisplay()</a>
+    }
+</nav>
+
+@if (result.TotalCount == 0)
+{
+    <div class="empty-state">
+        <div class="empty-state__icon">📦</div>
+        @if (Model.Status.HasValue)
+        {
+            <p class="empty-state__title">Không có đơn nào ở trạng thái “@Model.Status.Value.ToDisplay()”</p>
+            <p class="empty-state__desc">Thử chọn trạng thái khác hoặc xem tất cả đơn.</p>
+            <a asp-page="/Orders/Index" class="btn btn-secondary" style="margin-top:1rem">Xem tất cả đơn</a>
+        }
+        else
+        {
+            <p class="empty-state__title">Bạn chưa có đơn hàng nào</p>
+            <p class="empty-state__desc">Các đơn bạn đặt sẽ xuất hiện ở đây.</p>
+            <a asp-page="/Books/Index" class="btn btn-primary" style="margin-top:1rem">📚 Bắt đầu mua sắm</a>
+        }
+    </div>
+}
+else
+{
+    <p class="text-mono order-count">@result.TotalCount đơn hàng</p>
+
+    <div class="order-list">
+        @foreach (var order in result.Items)
+        {
+            var shown = order.Items.Take(2).ToList();
+            var more = order.Items.Count - shown.Count;
+            <article class="card order-card">
+                <header class="order-card__head">
+                    <div>
+                        <a asp-page="/Orders/Details" asp-route-code="@order.Code" class="order-card__code">@order.Code</a>
+                        <span class="order-card__date">@order.CreatedAt.ToVnString()</span>
+                    </div>
+                    <span class="badge @order.Status.BadgeClass()">@order.Status.ToDisplay()</span>
+                </header>
+
+                <ul class="order-card__items">
+                    @foreach (var it in shown)
+                    {
+                        <li>
+                            <span>@it.Title</span>
+                            <span class="text-mono">× @it.Quantity</span>
+                        </li>
+                    }
+                    @if (more > 0)
+                    {
+                        <li class="order-card__more">+ @more sản phẩm khác</li>
+                    }
+                </ul>
+
+                <footer class="order-card__foot">
+                    <div>
+                        <span class="order-card__pay">@order.PaymentMethod.ToDisplay() · @order.PaymentStatus.ToDisplay()</span>
+                        <div class="order-card__total">Tổng: <strong>@order.Total.Vnd()</strong></div>
+                    </div>
+                    <a asp-page="/Orders/Details" asp-route-code="@order.Code" class="btn btn-secondary btn-sm">Xem chi tiết</a>
+                </footer>
+            </article>
+        }
+    </div>
+
+    @if (result.TotalPages > 1)
+    {
+        <div class="pagination" role="navigation" aria-label="Phân trang">
+            @if (result.Page > 1)
+            {
+                <a asp-page="/Orders/Index" asp-route-status="@Model.Status" asp-route-PageIndex="@(result.Page - 1)">‹</a>
+            }
+            else
+            {
+                <span class="disabled">‹</span>
+            }
+            @for (int p = 1; p <= result.TotalPages; p++)
+            {
+                if (p == result.Page)
+                {
+                    <span class="active">@p</span>
+                }
+                else
+                {
+                    <a asp-page="/Orders/Index" asp-route-status="@Model.Status" asp-route-PageIndex="@p">@p</a>
+                }
+            }
+            @if (result.Page < result.TotalPages)
+            {
+                <a asp-page="/Orders/Index" asp-route-status="@Model.Status" asp-route-PageIndex="@(result.Page + 1)">›</a>
+            }
+            else
+            {
+                <span class="disabled">›</span>
+            }
+        </div>
+    }
+}

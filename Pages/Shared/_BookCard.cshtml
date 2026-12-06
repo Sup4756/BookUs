@@ -46,16 +46,17 @@
                 <span>(@Model.ReviewCount)</span>
             </div>
             <div class="book-card__price">
-                <span class="book-card__price-sale">@Model.SalePrice.ToString("N0")đ</span>
+                <span class="book-card__price-sale">@Model.SalePrice.Vnd()</span>
                 @if (discount > 0)
                 {
-                    <span class="book-card__price-original">@Model.OriginalPrice.ToString("N0")đ</span>
+                    <span class="book-card__price-original">@Model.OriginalPrice.Vnd()</span>
                 }
             </div>
         </div>
     </a>
 
     <form method="post" asp-page="/Books/Details" asp-route-id="@Model.Id" asp-page-handler="AddToCart">
+        <input type="hidden" name="returnUrl" value="@(Context.Request.Path.Value + Context.Request.QueryString.Value)" />
         <button type="submit"
                 class="book-card__btn @(!Model.IsOutOfStock ? "book-card__btn--primary" : "")"
                 @(Model.IsOutOfStock ? "disabled" : "")>
