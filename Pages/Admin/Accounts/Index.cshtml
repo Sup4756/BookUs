@@ -1,0 +1,16 @@
+@page
+@model BookUs.Pages.Admin.Accounts.IndexModel
+<h1>Quản lý tài khoản</h1>
+<form method="get"><label>Tìm email <input asp-for="Q" /></label><button type="submit">Tìm</button></form>
+@foreach (var row in Model.Accounts)
+{
+    <form method="post" style="margin:1rem 0;padding:1rem;border:1px solid #aaa">
+        <strong>@row.User.Email</strong><input type="hidden" name="id" value="@row.User.Id" />
+        @foreach (var role in BookUs.Security.AppRoles.All)
+        { <label><input type="checkbox" name="roles" value="@role" checked="@row.Roles.Contains(role)" />@role</label> }
+        <label><input type="checkbox" name="locked" value="true" checked="@row.User.IsLocked" />Khóa tài khoản</label>
+        <label>Lý do <input name="reason" maxlength="500" required /></label>
+        <button type="submit">Cập nhật vai trò / trạng thái khóa</button>
+    </form>
+}
+

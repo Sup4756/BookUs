@@ -1,0 +1,30 @@
+=== S03 | TRANG PDF 1/1 | 3. Activity — Báo cáo và kiểm duyệt.pdf ===
+3. Biểu đồ Activity — Quy trình Báo cáo & Kiểm duyệt nội dung vi phạm
+Người dùng
+Hệ thống
+Moderator
+Phát hiện nội dung
+vi phạm
+Nhấn nút
+“Báo cáo”
+Hiển thị form
+báo cáo
+Chọn lý do vi phạm
+(spam / quấy rối / khác)
+Gửi báo cáo
+Xem danh sách
+báo cáo chờ xử lý
+Chọn một báo cáo
+để kiểm tra
+Lưu báo cáo &
+gửi thông báo kiểm duyệt
+Vi phạm?
+Có
+Không
+Ẩn / xóa nội dung
+Cảnh báo người dùng
+Đóng báo
+cáo
+Không xử lý
+Gửi kết quả xử lý
+đến người báo cáo

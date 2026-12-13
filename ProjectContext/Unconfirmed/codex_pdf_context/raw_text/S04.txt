@@ -1,0 +1,86 @@
+=== S04 | TRANG PDF 1/9 | Báo cáo tiến độ .NET.pdf ===
+ÁO CÁO TIẾN ĐỘ TUẦN 3
+Thành viên: Nguyễn Minh Thái
+Phân hệ phụ trách: Module 2 – Quản lý Danh mục & Sản phẩm Sách
+Nhiệm vụ Tuần 3: Dựng trang menu chính, chi tiết sách và danh mục (bố cục hình ảnh theo
+cột).
+Mức độ hoàn thành: 100%
+KẾT QUẢ CỤ THỂ ĐẠT ĐƯỢC
+1. Cơ sở dữ liệu & Entity
+●​ Thiết lập đầy đủ các Entity: Book, Category, Author, Publisher, BookAuthor,
+BookCategory.
+●​ Cấu hình DbContext và khởi tạo dữ liệu mẫu (Seed Data) chuẩn theo wireframe
+thiết kế.
+2. Giao diện & Layout chung
+●​ Hoàn thiện Header tích hợp thanh tìm kiếm thông minh.
+●​ Xây dựng menu danh mục động kèm thiết kế CSS đồng bộ cho toàn bộ phân hệ.
+3. Trang chủ & Menu chính
+●​ Dựng Banner quảng cáo.
+
+=== S04 | TRANG PDF 2/9 | Báo cáo tiến độ .NET.pdf ===
+●​ Thiết kế các kệ sách nổi bật: Sách bán chạy và Sách mới phát hành.​
+
+4. Trang danh sách sách (/Books)
+●​ Bố cục hiển thị lưới sách dạng 4 cột.
+●​ Tích hợp bộ lọc đa tiêu chí: Cây danh mục cha - con, khoảng giá, số sao đánh giá,
+tác giả, nhà xuất bản, tình trạng tồn kho.
+●​ Bổ sung tính năng sắp xếp sản phẩm linh hoạt.
+5. Trang chi tiết sách (/Books/Details)
+●​ Hiển thị đầy đủ thông tin chi tiết của sách và bảng thông số kỹ thuật.
+●​ Tích hợp bộ chọn số lượng mua sản phẩm.
+●​ Khối gợi ý danh sách các sản phẩm cùng danh mục.
+
+=== S04 | TRANG PDF 3/9 | Báo cáo tiến độ .NET.pdf ===
+6. Trang danh mục (/Categories)
+●​ Hiển thị danh sách các danh mục gốc.
+●​ Tích hợp thẻ (tag) danh mục con và hiển thị thống kê số lượng sách tương ứng.
+
+=== S04 | TRANG PDF 4/9 | Báo cáo tiến độ .NET.pdf ===
+[KHÔNG CÓ LỚP TEXT; XEM BẢN DIỄN GIẢI TỪ ẢNH]
+
+=== S04 | TRANG PDF 5/9 | Báo cáo tiến độ .NET.pdf ===
+BÁO CÁO TIẾN ĐỘ TUẦN 4
+Thành viên: Nguyễn Minh Thái
+Phân hệ phụ trách: Module 2 – Quản lý Danh mục & Sản phẩm Sách
+Nhiệm vụ Tuần 4: Tích hợp tính năng Thêm / Sửa / Xóa (CRUD) sách & danh mục; tối ưu
+tìm kiếm, bộ lọc; hiển thị thông tin chi tiết và tính toán điểm đánh giá.
+Mức độ hoàn thành: 100%
+KẾT QUẢ CỤ THỂ ĐẠT ĐƯỢC
+1. Quản trị Sách (/Admin/Books)
+●​ Dashboard thống kê: Xây dựng bảng theo dõi tổng quan tình trạng kho (tổng số
+sách, sản phẩm hết hàng, sắp hết hàng và danh sách đã xóa mềm).
+●​ Bộ lọc nâng cao: Tích hợp công cụ tìm kiếm nhanh theo từ khóa (Tên sách / mã
+ISBN / mã SKU), lọc theo danh mục và trạng thái tồn kho.
+●​ Cơ chế Xóa mềm (Soft Delete): Hỗ trợ ẩn sách khỏi trang bán hàng dành cho
+khách mà vẫn bảo toàn dữ liệu lịch sử đơn hàng; cho phép khôi phục hoặc xóa vĩnh
+viễn khi cần.
+
+=== S04 | TRANG PDF 6/9 | Báo cáo tiến độ .NET.pdf ===
+2. Thêm & Sửa Sách (/Admin/Books/Create & /Edit)
+●​ Kiểm soát dữ liệu đầu vào: Xây dựng Form nhập liệu có validation chặt chẽ (đảm
+bảo mã ISBN/SKU là duy nhất, Giá bán ≤ Giá bìa).
+●​ Đồng bộ quan hệ Nhiều - Nhiều: Xử lý linh hoạt quan hệ BookAuthor và
+BookCategory (cho phép gán nhiều tác giả, nhiều danh mục cho một đầu sách và
+tự động cập nhật lại cơ sở dữ liệu).
+●​ Trải nghiệm người dùng: Tích hợp tính năng xem trước ảnh bìa sách tức thì (Live
+Preview) khi tải ảnh lên.
+
+=== S04 | TRANG PDF 7/9 | Báo cáo tiến độ .NET.pdf ===
+3. Quản trị Danh mục (/Admin/Categories)
+●​ Cấu trúc dữ liệu: Hiển thị cây danh mục phân cấp Cha – Con trực quan, kèm số
+lượng đầu sách đang liên kết ở từng danh mục.
+●​ Quản lý danh mục: Thêm mới và cập nhật thông tin danh mục linh hoạt.
+
+=== S04 | TRANG PDF 8/9 | Báo cáo tiến độ .NET.pdf ===
+●​ Ràng buộc an toàn dữ liệu: Chặn thao tác xóa đối với các danh mục đang chứa
+sách hoặc đang có danh mục con trực thuộc.
+
+4. Điểm đánh giá & Tìm kiếm
+●​ Tối ưu hiệu năng: Tối ưu hóa các truy vấn LINQ cho tính năng tìm kiếm và lọc đa
+tiêu chí, giúp trả kết quả nhanh chóng.
+●​ Tích hợp đánh giá: Cấu hình BookService tự động tính toán lại điểm đánh giá
+trung bình (AverageRating) và tổng số lượt đánh giá (ReviewCount), sẵn sàng
+kết nối với Module 4.
+
+=== S04 | TRANG PDF 9/9 | Báo cáo tiến độ .NET.pdf ===
+[KHÔNG CÓ LỚP TEXT; XEM BẢN DIỄN GIẢI TỪ ẢNH]

@@ -1,0 +1,24 @@
+=== S02 | TRANG PDF 1/1 | 2. Sequence — Thả tim và bình luận.pdf ===
+2. Sequence — Thả tim / Comment (Hiện SignalR realtime notification)
+Website
+(Frontend)
+API
+(Backend)
+Database
+SignalR
+(Realtime)
+Người nhận
+(đang online)
+1. Gửi yêu cầu thả tim / bình luận
+2. Kiểm tra người dùng & nội
+dung
+3. Trả kết quả hợp lệ
+4. Lưu Reaction / Comment
+realtime
+5. Gửi notification tới SignalR Hub
+6. Push thông báo realtime
+7. Đã nhận thông báo
+8. Kết quả gửi notification
+9. Trả về trạng thái thành công
+10. Cập nhật số lượt tim / hiển thị comment mới
+Nếu người nhận bị mất kết nối: tin được lưu, hệ thống sẽ gửi Notification khi họ online trở lại.

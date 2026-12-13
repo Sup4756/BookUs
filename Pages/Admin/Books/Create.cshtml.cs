@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using BookUs.Data;
 using BookUs.Models;
+using BookUs.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
@@ -33,16 +34,15 @@ public class CreateModel : PageModel
         [MaxLength(500, ErrorMessage = "Tên sách tối đa 500 ký tự")]
         public string Title { get; set; } = string.Empty;
 
-        [MaxLength(13, ErrorMessage = "Mã ISBN tối đa 13 ký tự")]
-        [RegularExpression(@"^[0-9]{10,13}$", ErrorMessage = "ISBN phải gồm 10 đến 13 chữ số")]
+        [MaxLength(32), Isbn13]
         public string? ISBN { get; set; }
 
         [MaxLength(50, ErrorMessage = "Mã SKU tối đa 50 ký tự")]
         public string? SKU { get; set; }
 
-        public string? Description { get; set; }
+        [MaxLength(5000)] public string? Description { get; set; }
 
-        [MaxLength(500)]
+        [MaxLength(500), CoverPath]
         public string? CoverImageUrl { get; set; }
 
         [Required(ErrorMessage = "Vui lòng nhập giá bìa")]
@@ -82,6 +82,15 @@ public class CreateModel : PageModel
             ModelState.AddModelError("Input.SalePrice", "Giá bán không được lớn hơn giá bìa (OriginalPrice).");
         }
 
+        Input.ISBN = CatalogRules.NormalizeIsbn(Input.ISBN);
+        if (string.IsNullOrWhiteSpace(Input.Title)) ModelState.AddModelError("Input.Title", "Tên sách không được trống.");
+        if (Input.PublisherId.HasValue && !await _db.Publishers.AnyAsync(x => x.Id == Input.PublisherId))
+            ModelState.AddModelError("Input.PublisherId", "Nhà xuất bản không hợp lệ.");
+        Input.SelectedAuthorIds = Input.SelectedAuthorIds.Distinct().ToList();
+        Input.SelectedCategoryIds = Input.SelectedCategoryIds.Distinct().ToList();
+        if (await _db.Authors.CountAsync(x => Input.SelectedAuthorIds.Contains(x.Id)) != Input.SelectedAuthorIds.Count ||
+            await _db.Categories.CountAsync(x => Input.SelectedCategoryIds.Contains(x.Id)) != Input.SelectedCategoryIds.Count)
+            ModelState.AddModelError("", "Tác giả hoặc danh mục không hợp lệ.");
         // Kiểm tra trùng mã ISBN
         if (!string.IsNullOrWhiteSpace(Input.ISBN))
         {
@@ -90,13 +99,6 @@ public class CreateModel : PageModel
                 ModelState.AddModelError("Input.ISBN", "Mã ISBN này đã tồn tại trong hệ thống (ràng buộc Unique Index).");
         }
 
-        // Kiểm tra trùng mã SKU
-        if (!string.IsNullOrWhiteSpace(Input.SKU))
-        {
-            var skuExists = await _db.Books.IgnoreQueryFilters().AnyAsync(b => b.SKU == Input.SKU);
-            if (skuExists)
-                ModelState.AddModelError("Input.SKU", "Mã SKU này đã tồn tại trong hệ thống (ràng buộc Unique Index).");
-        }
 
         if (!ModelState.IsValid)
         {
@@ -104,12 +106,13 @@ public class CreateModel : PageModel
             return Page();
         }
 
+        await using var transaction = await _db.Database.BeginTransactionAsync();
         // Tạo Book entity
         var book = new Book
         {
             Title         = Input.Title.Trim(),
             ISBN          = string.IsNullOrWhiteSpace(Input.ISBN) ? null : Input.ISBN.Trim(),
-            SKU           = string.IsNullOrWhiteSpace(Input.SKU) ? null : Input.SKU.Trim(),
+            SKU           = CatalogRules.NewSku(),
             Description   = Input.Description?.Trim(),
             CoverImageUrl = string.IsNullOrWhiteSpace(Input.CoverImageUrl) ? null : Input.CoverImageUrl.Trim(),
             OriginalPrice = Input.OriginalPrice,
@@ -147,6 +150,7 @@ public class CreateModel : PageModel
 
         await _db.SaveChangesAsync();
 
+        await transaction.CommitAsync();
         TempData["SuccessMessage"] = $"Đã thêm thành công cuốn sách \"{book.Title}\"!";
         return RedirectToPage("./Index");
     }

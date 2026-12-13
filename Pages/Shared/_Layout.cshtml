@@ -35,9 +35,19 @@
             <nav class="site-header__nav" aria-label="Tài khoản">
                 <a asp-page="/Index" title="Trang chủ">🏠 <span>Trang chủ</span></a>
                 <a asp-page="/Categories/Index" title="Danh mục">🗂️ <span>Danh mục</span></a>
-                <a asp-page="/Admin/Books/Index" title="Quản trị">⚙️ <span>Quản trị</span></a>
-                <a href="#" title="Giỏ hàng">🛒 <span>Giỏ hàng</span></a>
-                <a href="#" title="Đăng nhập">👤 <span>Đăng nhập</span></a>
+                @if (User.IsInRole("Admin"))
+                {
+                    <a asp-page="/Admin/Books/Index">Quản lý sách</a>
+                    <a asp-page="/Admin/Accounts/Index">Tài khoản</a>
+                }
+                @if (User.IsInRole("Admin") || User.IsInRole("OrderStaff")) { <a asp-page="/Admin/Orders/Index">Xử lý đơn</a> }
+                <a asp-page="/Cart">Giỏ hàng</a>
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    <a asp-page="/Orders/Index">Đơn và điểm của tôi</a>
+                    <form method="post" asp-page="/Account/Logout"><button type="submit">Đăng xuất</button></form>
+                }
+                else { <a asp-page="/Account/Login">Đăng nhập</a> }
             </nav>
         </div>
 
@@ -61,13 +71,14 @@
 
     <!-- ===== MAIN ===== -->
     <main class="site-main" role="main">
+        @if (TempData["Error"] is string error) { <p role="alert" style="padding:1rem;color:#991b1b">@error</p> }
         @RenderBody()
     </main>
 
     <!-- ===== FOOTER ===== -->
     <footer class="site-footer">
         <div>
-            &copy; 2026 BookUs – Nền tảng bán sách &amp; mạng xã hội đọc sách
+            &copy; 2026 BookUs – Nền tảng bán sách &amp; cộng đồng đọc sách
             &nbsp;·&nbsp;
             <a asp-page="/Privacy" style="color:#888;">Chính sách bảo mật</a>
         </div>
@@ -93,7 +104,7 @@
             const minusBtn = ctrl.querySelector('[data-qty="minus"]');
             const plusBtn  = ctrl.querySelector('[data-qty="plus"]');
             const display  = ctrl.querySelector('[data-qty="display"]');
-            const input    = ctrl.querySelector('input[name="qty"]');
+            const input    = ctrl.closest('.book-detail')?.querySelector('input[name="qty"]');
             const max = parseInt(ctrl.dataset.max || '99');
             let qty = 1;
             const update = () => {

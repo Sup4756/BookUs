@@ -1,0 +1,20 @@
+@page "{id:long}"
+@model BookUs.Pages.Orders.DetailsModel
+<h1>Đơn @Model.Order.Code</h1>
+<p>Trạng thái đơn: @Model.Order.OrderStatus; thanh toán: @Model.Order.PaymentStatus (@Model.Order.PaymentMethod)</p>
+<p>Người nhận: @Model.Order.ReceiverName — @Model.Order.ReceiverPhone — @Model.Order.AddressSnapshot</p>
+@foreach (var item in Model.Order.Items) { <p>@item.SkuSnapshot — @item.TitleSnapshot × @item.Quantity — @item.UnitPriceSnapshot.ToString("N0")đ</p> }
+<p>Tiền sách @Model.Order.Subtotal.ToString("N0")đ + ship @Model.Order.ShippingFee.ToString("N0")đ − điểm @Model.Order.PointDiscountAmount.ToString("N0")đ = <strong>@Model.Order.TotalAmount.ToString("N0")đ</strong></p>
+@if (Model.Order.OrderStatus == "Pending")
+{
+    <form method="post" asp-page-handler="Cancel"><label>Lý do yêu cầu hủy <input name="reason" maxlength="500" required /></label><button type="submit">Gửi yêu cầu hủy</button></form>
+    @if (Model.Order.PaymentMethod == "VNPAY" && Model.Order.PaymentStatus is "Unpaid" or "Pending")
+    { <form method="post" asp-page-handler="Pay"><button type="submit">Thanh toán / thử lại VNPAY Sandbox</button></form> }
+}
+<h2>Yêu cầu hủy</h2>
+@foreach (var line in Model.Requests) { <p>@line.Status — @line.RequestReason — @line.HandlingReason</p> }
+<h2>Thanh toán và hoàn tiền</h2>
+<p>VNPAY chỉ xác nhận qua backend; quay lại website chưa chứng minh đã thanh toán. Giao hàng mô phỏng.</p>
+@foreach (var line in Model.Payments) { <p>@line.Method — @line.Status — @line.Amount.ToString("N0")đ</p> }
+@foreach (var line in Model.Refunds) { <p>Hồ sơ hoàn @line.Amount.ToString("N0")đ: @line.Status — @line.Reason</p> }
+

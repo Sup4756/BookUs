@@ -1,0 +1,30 @@
+@page
+@model BookUs.Pages.CheckoutModel
+@{ var subtotal = Model.Cart.Items.Sum(x => x.Book.SalePrice * x.Quantity); }
+<h1>Xác nhận đặt hàng</h1>
+<p>Tiền sách: @subtotal.ToString("N0")đ; phí giao hàng mô phỏng: @Model.Shipping.ToString("N0")đ.</p>
+<form method="post" id="checkout-form" data-subtotal="@subtotal" data-ship="@Model.Shipping">
+    <input type="hidden" asp-for="Input.Ticket" />
+    <p><label asp-for="Input.ReceiverName">Người nhận</label><input asp-for="Input.ReceiverName" required maxlength="100" /></p>
+    <p><label asp-for="Input.ReceiverPhone">Điện thoại</label><input asp-for="Input.ReceiverPhone" required maxlength="30" /></p>
+    <p><label asp-for="Input.ReceiverEmail">Email</label><input asp-for="Input.ReceiverEmail" /></p>
+    <p><label asp-for="Input.Address">Địa chỉ giao hàng</label><textarea asp-for="Input.Address" required maxlength="1000"></textarea></p>
+    <p><label asp-for="Input.Note">Ghi chú</label><textarea asp-for="Input.Note" maxlength="500"></textarea></p>
+    <p><label asp-for="Input.Method">Thanh toán</label><select asp-for="Input.Method"><option value="COD">COD</option><option value="VNPAY">VNPAY Sandbox</option></select></p>
+    <p><label asp-for="Input.UsedPoints">Dùng điểm (có @Model.Points điểm; 1 điểm = 100đ, tối đa 50% tiền sách)</label>
+       <input asp-for="Input.UsedPoints" type="number" min="0" max="@Math.Min(Model.Points, (long)decimal.Floor(subtotal / 200m))" /></p>
+    <p>Tổng thanh toán: <output id="checkout-total">@((subtotal + Model.Shipping).ToString("N0"))đ</output></p>
+    <button type="submit">Xác nhận đặt hàng</button>
+</form>
+@section Scripts {
+<script>
+const checkout = document.getElementById('checkout-form');
+const pointsInput = document.getElementById('Input_UsedPoints');
+function showTotal() {
+    const total = Number(checkout.dataset.subtotal) + Number(checkout.dataset.ship) - Number(pointsInput.value || 0) * 100;
+    document.getElementById('checkout-total').textContent = total.toLocaleString('vi-VN') + 'đ';
+}
+pointsInput.addEventListener('input', showTotal); showTotal();
+</script>
+}
+

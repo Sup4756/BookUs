@@ -1,0 +1,54 @@
+@page
+@model BookUs.Pages.Admin.Orders.IndexModel
+<h1>Xử lý đơn — giao hàng mô phỏng</h1>
+<form method="get">
+    <label>Mã đơn <input asp-for="Q" /></label><label>Trạng thái <input asp-for="Status" /></label>
+    <label>Ngày đặt UTC <input asp-for="Date" type="date" /></label><button type="submit">Lọc</button>
+</form>
+@foreach (var order in Model.Orders)
+{
+    <section style="margin:1rem 0;padding:1rem;border:1px solid #aaa">
+    <h2>@order.Code</h2>
+    <p>@order.OrderStatus / @order.PaymentStatus — @order.PaymentMethod — @order.TotalAmount.ToString("N0")đ</p>
+    <p>@order.ReceiverName — @order.ReceiverPhone — @order.AddressSnapshot</p>
+    @foreach (var item in order.Items) { <p>@item.TitleSnapshot × @item.Quantity — @item.UnitPriceSnapshot.ToString("N0")đ</p> }
+    @if (order.OrderStatus is "Pending" or "Preparing" or "Shipping")
+    {
+        <form method="post" asp-page-handler="Move">
+            <input type="hidden" name="id" value="@order.Id" /><input type="hidden" name="version" value="@order.Version" />
+            <label>Chuyển sang <select name="next"><option value="Preparing">Đang chuẩn bị</option><option value="Shipping">Đang giao</option><option value="Completed">Hoàn tất</option><option value="Cancelled">Hủy trước khi giao (cần lý do)</option></select></label>
+            <label><input type="checkbox" name="confirmCod" value="true" />Đã giao và đã thu đủ tiền COD</label>
+            <label>Ghi chú <input name="reason" maxlength="500" /></label><button type="submit">Xác nhận</button>
+        </form>
+    }
+    </section>
+}
+<h2>Yêu cầu hủy</h2>
+@foreach (var r in Model.Requests)
+{
+    <p>Đơn #@r.OrderId — @r.RequestReason — @r.Status</p>
+    @if (r.Status == "Pending")
+    {
+        <form method="post" asp-page-handler="Cancel">
+            <input type="hidden" name="requestId" value="@r.Id" />
+            <label>Kết quả <select name="accept"><option value="true">Chấp thuận</option><option value="false">Từ chối</option></select></label>
+            <label>Lý do <input name="reason" maxlength="500" required /></label><button type="submit">Xử lý yêu cầu</button>
+        </form>
+    }
+}
+<h2>Giao dịch</h2>
+@foreach (var p in Model.Payments) { <p>Đơn #@p.OrderId — @p.Method — @p.Status — @p.Amount.ToString("N0")đ — @p.CreatedAt</p> }
+<h2>Hồ sơ hoàn tiền Sandbox</h2><p>Chỉ ghi nhận khi có căn cứ xử lý. Đây không phải lệnh hoàn tiền production.</p>
+@foreach (var r in Model.Refunds)
+{
+    <p>Đơn #@r.OrderId — @r.Amount.ToString("N0")đ — @r.Reason — @r.Status</p>
+    @if (r.Status != "Resolved")
+    {
+        <form method="post" asp-page-handler="Refund">
+            <input type="hidden" name="refundId" value="@r.Id" />
+            <label>Mã/căn cứ xử lý Sandbox <input name="reference" maxlength="200" required /></label>
+            <label>Ghi chú <input name="note" maxlength="1000" required /></label><button type="submit">Ghi nhận kết quả xử lý</button>
+        </form>
+    }
+}
+

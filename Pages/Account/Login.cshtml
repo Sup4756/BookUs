@@ -1,0 +1,12 @@
+@page
+@model BookUs.Pages.Account.LoginModel
+<h1>Đăng nhập</h1>
+<form method="post">
+    <div asp-validation-summary="All" role="alert"></div>
+    <input type="hidden" asp-for="ReturnUrl" />
+    <p><label asp-for="Input.Email">Email</label><input asp-for="Input.Email" autocomplete="username" /></p>
+    <p><label asp-for="Input.Password">Mật khẩu</label><input asp-for="Input.Password" autocomplete="current-password" /></p>
+    <button type="submit">Đăng nhập</button>
+</form>
+<a asp-page="/Account/Register" asp-route-returnUrl="@Model.ReturnUrl">Tạo tài khoản</a>
+

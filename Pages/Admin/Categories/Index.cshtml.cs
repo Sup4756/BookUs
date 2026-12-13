@@ -43,6 +43,11 @@ public class IndexModel : PageModel
     // Tạo danh mục mới
     public async Task<IActionResult> OnPostCreateAsync()
     {
+        if (!ModelState.IsValid || !await ValidParentAsync(null))
+        {
+            ErrorMessage = "Tên danh mục hoặc danh mục cha không hợp lệ.";
+            return RedirectToPage();
+        }
         if (string.IsNullOrWhiteSpace(Input.Name))
         {
             ErrorMessage = "Vui lòng nhập tên danh mục.";
@@ -78,6 +83,11 @@ public class IndexModel : PageModel
     // Cập nhật danh mục
     public async Task<IActionResult> OnPostEditAsync()
     {
+        if (!ModelState.IsValid || !await ValidParentAsync(Input.Id))
+        {
+            ErrorMessage = "Tên danh mục hoặc danh mục cha không hợp lệ; không được tạo chu trình.";
+            return RedirectToPage();
+        }
         if (!Input.Id.HasValue) return RedirectToPage();
 
         var cat = await _db.Categories.FindAsync(Input.Id.Value);
@@ -129,7 +139,7 @@ public class IndexModel : PageModel
         }
 
         // Ràng buộc 2: Đang có sách thuộc danh mục này
-        var bookCount = await _db.BookCategories.CountAsync(bc => bc.CategoryId == id);
+        var bookCount = await _db.BookCategories.IgnoreQueryFilters().CountAsync(bc => bc.CategoryId == id);
         if (bookCount > 0)
         {
             ErrorMessage = $"Không thể xóa danh mục \"{cat.Name}\" vì đang có {bookCount} đầu sách thuộc danh mục này.";
@@ -141,6 +151,20 @@ public class IndexModel : PageModel
 
         SuccessMessage = $"Đã xóa danh mục \"{cat.Name}\" thành công!";
         return RedirectToPage();
+    }
+
+    private async Task<bool> ValidParentAsync(int? id)
+    {
+        var parentId = Input.ParentCategoryId;
+        var seen = new HashSet<int>();
+        while (parentId.HasValue)
+        {
+            if (parentId == id || !seen.Add(parentId.Value)) return false;
+            var parent = await _db.Categories.FindAsync(parentId.Value);
+            if (parent is null) return false;
+            parentId = parent.ParentCategoryId;
+        }
+        return true;
     }
 
     private async Task LoadDataAsync()

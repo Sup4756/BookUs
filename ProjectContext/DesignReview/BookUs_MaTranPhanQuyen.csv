@@ -1,0 +1,36 @@
+﻿Mã,Chức năng,FR,Policy,Guest,Customer,OrderStaff,Moderator,Admin,Điều kiện ở backend
+P01,"Xem/tìm/lọc catalog, chi tiết sách, review và comment công khai",FR-01–03,Public.Read,Có,Có,Có,Có,Có,Chỉ nội dung được phép hiển thị; sách ngừng bán/ẩn không xuất hiện công khai.
+P02,Xem Reading List công khai,FR-17,ReadingList.ReadPublic,Có,Có,Có,Có,Có,"Không lộ danh sách riêng tư, kể cả biết ID hoặc theo dõi chủ danh sách."
+P03,Đăng ký/đăng nhập,FR-04,Account.SignIn,Có,Theo phiên,Theo phiên,Theo phiên,Theo phiên,Đăng ký tự nhận Customer; không nhận role do client gửi.
+P04,Xem/sửa hồ sơ và địa chỉ cá nhân,"FR-04, FR-06",Account.ManageOwn,Không,Của mình,Của mình,Của mình,Của mình,"Không sửa hồ sơ, email hoặc địa chỉ tài khoản khác qua endpoint cá nhân."
+P05,Thêm/sửa/xóa giỏ,FR-05,Cart.ManageOwn,Giỏ guest của mình,Của mình,Của mình,Của mình,Của mình,Cookie guest ngẫu nhiên; xác định chủ ở backend; hợp nhất giỏ khi đăng nhập/đăng ký.
+P06,Tạo đơn COD/VNPAY Sandbox và thử thanh toán lại,"FR-06, FR-15",Order.CreateOwn,Không,Của mình,Của mình,Của mình,Của mình,Đăng nhập; đủ tồn; giá/điểm do server tính; retry không tạo lại đơn hoặc trừ lại kho/điểm.
+P07,Xem lịch sử/chi tiết đơn và thanh toán cá nhân,"FR-07, FR-15",Order.ReadOwn,Không,Của mình,Của mình,Của mình,Của mình,"Backend kiểm tra Order.UserId; quyền ReadAll là nghiệp vụ riêng, không bỏ qua ownership ở endpoint cá nhân."
+P08,Gửi yêu cầu hủy đơn,FR-07,Order.RequestCancelOwn,Không,Có điều kiện,Có điều kiện,Có điều kiện,Có điều kiện,Chỉ đơn của mình còn Pending; gửi yêu cầu chưa hủy và chưa hoàn điểm/kho.
+P09,Xem số dư/lịch sử điểm và dùng điểm,FR-18,Points.ManageOwn,Không,Của mình,Của mình,Của mình,Của mình,Không tự cộng hoặc sửa số dư; chỉ hệ thống thực hiện giao dịch điểm theo nghiệp vụ.
+P10,Tạo/sửa/xóa mềm review của mình,FR-10,Review.ManageOwn,Không,Có điều kiện,Có điều kiện,Có điều kiện,Có điều kiện,Tạo cần dòng đơn Completed chứa sách của mình; một user/sách; 1–5 sao; nội dung không trắng.
+P11,"Thích/bỏ thích sách, review, comment",FR-11,Like.ManageOwn,Không,Có điều kiện,Có điều kiện,Có điều kiện,Có điều kiện,Đối tượng truy cập được; chống trùng; nội dung bị ẩn/xóa không tương tác.
+P12,Tạo/sửa/xóa mềm comment/reply của mình,FR-12,Comment.ManageOwn,Không,Có điều kiện,Có điều kiện,Có điều kiện,Có điều kiện,"Reply cùng review, cha là comment gốc; @người nhận không làm tăng độ sâu."
+P13,Gửi và theo dõi báo cáo của mình,FR-13,Report.ManageOwn,Không,Của mình,Của mình,Của mình,Của mình,Có lý do; target review hoặc comment; không công khai danh tính người báo cáo cho người không có quyền.
+P14,Follow/unfollow và xem danh sách theo dõi,FR-16,Follow.ManageOwn,Không,Của mình,Của mình,Của mình,Của mình,Không follow chính mình; không tạo quan hệ trùng; follow không mở quyền Private.
+P15,Tạo/đổi tên/đổi Public–Private/thêm-xóa sách/xóa Reading List,FR-17,ReadingList.ManageOwn,Không,Của mình,Của mình,Của mình,Của mình,Tên không trắng; không trùng sách trong cùng danh sách; xóa liên kết không xóa sách.
+P16,Xem Reading List riêng tư của người khác,FR-17,Không có quyền này,Không,Không,Không,Không,Không,Admin không được vượt quyền riêng tư chỉ vì có role Admin.
+P17,"Quản lý sách, danh mục, tác giả, NXB, ảnh bìa",FR-08,Catalog.Manage,Không,Không,Không,Không,Có,"Giữ quan hệ cần thiết; SKU tự sinh; ISBN-13 tùy chọn, checksum và duy nhất."
+P18,Xem tồn kho nội bộ,FR-08–09,Inventory.Read,Không,Không,Có,Không,Có,Đọc tồn khi xử lý đơn; dữ liệu hiển thị công khai vẫn thuộc Public.Read.
+P19,Nhập/điều chỉnh số lượng tồn và giá,FR-08,Inventory.Adjust,Không,Không,Không,Không,Có,Không âm; không cho client sửa trực tiếp số dư kho ngoài nghiệp vụ.
+P20,"Xem/tìm/lọc mọi đơn theo ngày, mã, trạng thái",FR-09,Order.ReadAll,Không,Không,Có,Không,Có,Giao diện nhân viên; không cấp quyền này cho Moderator.
+P21,Chuyển trạng thái xử lý đơn,FR-09,Order.Process,Không,Không,Có,Không,Có,Pending → Preparing → Shipping → Completed; kiểm tra trạng thái/version; ghi history.
+P22,Chấp thuận/từ chối yêu cầu hủy; nhân viên hủy trước Shipping,"FR-07, FR-09",Order.DecideCancel,Không,Không,Có,Không,Có,Kiểm tra điều kiện tại lúc xử lý; có lý do; hoàn tồn/điểm đúng một lần khi hủy thành công.
+P23,Xác nhận đã giao và đã thu tiền COD,"FR-09, BR-06",Payment.ConfirmCOD,Không,Không,Có,Không,Có,"Xác nhận rõ thao tác thực thu; chỉ luồng Shipping; transaction cập nhật Completed/Paid, history và điểm."
+P24,"Tra cứu giao dịch theo đơn, phương thức, thời gian, trạng thái",FR-15,Payment.ReadAll,Không,Không,Có,Không,Có,"Không hiển thị secret, chữ ký cấu hình hoặc thông tin bảo mật thẻ."
+P25,Ghi nhận/theo dõi xử lý hoàn tiền Sandbox,FR-15,Refund.Process,Không,Không,Có,Không,Có,Chỉ đơn đã hủy và tiền thực thu; có căn cứ/người/thời gian; không giả lập đã hoàn tiền production.
+P26,Xem/lọc hàng đợi báo cáo và lịch sử nội dung liên quan,FR-13,Report.ReadQueue,Không,Không,Không,Có,Có,Lọc loại nội dung/trạng thái; quyền này không bao gồm Reading List riêng tư.
+P27,Đóng báo cáo không vi phạm; ẩn/xóa mềm nội dung thông thường,FR-13,Moderation.ProcessNormal,Không,Không,Không,Có,Không,Admin xử lý nhóm nghiêm trọng; có thể mang thêm role Moderator khi cần xử lý nhóm thông thường.
+P28,Chuyển vụ việc nghiêm trọng/cần quyền tài khoản sang Admin,FR-13,Moderation.Escalate,Không,Không,Không,Có,Không,Chuyển cấp không tự động khóa tài khoản; vẫn lưu lịch sử.
+P29,Xử lý báo cáo nghiêm trọng/đã chuyển cấp,FR-13–14,Moderation.ProcessEscalated,Không,Không,Không,Không,Có,Đánh giá căn cứ; ẩn/xóa mềm; khóa tài khoản qua quyền Account.Lock; không sửa nội dung thay tác giả.
+P30,Tìm tài khoản; khóa/mở khóa,FR-14,Account.Lock,Không,Không,Không,Không,Có,Lưu người/thời gian/lý do; không xóa đơn/review cũ; vô hiệu quyền của phiên bị khóa.
+P31,Gán/thay đổi vai trò cho tài khoản,FR-14,Account.AssignRoles,Không,Không,Không,Không,Có,Chỉ role cố định; không tự bỏ Admin cuối cùng; ghi audit; kiểm tra lại phiên để quyền mới có hiệu lực.
+P32,Tạo/sửa/xóa role hoặc bật/tắt quyền trong UI,FR-14,Ngoài phạm vi,Không,Không,Không,Không,Không,"Role và policy định nghĩa cố định trong code, seed idempotent."
+P33,Đọc log quản trị tài khoản,FR-14,AccountAudit.Read,Không,Không,Không,Không,Có,Chỉ dữ liệu cần truy vết; không sửa/xóa log qua UI.
+P34,Sửa nội dung review/comment của người khác,BR-08,Không có quyền này,Không,Không,Không,Không,Không,"Moderator/Admin dùng thao tác ẩn/xóa mềm theo quyền, không giả làm tác giả."
+P35,"Tự sửa số dư điểm, giá trị thanh toán hoặc log","FR-15, FR-18",Không có quyền này,Không,Không,Không,Không,Không,Các thay đổi hợp lệ đi qua service và transaction; không có UI cập nhật thẳng số dư.

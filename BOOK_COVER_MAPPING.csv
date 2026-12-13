@@ -1,0 +1,11 @@
+﻿"SeedBookId","StableKeySKU","Title","Author","ISBN","Publisher","PublishYear","Pages","ApplicationImageUrl","RepositoryRelativePath","RequiredFileName","RequiredImageFormat","SourceImageUrl","Status","LegacySeedISBN_Unverified"
+"1","VH-0001","Cho tôi xin một vé đi tuổi thơ","Nguyễn Nhật Ánh","","NXB Trẻ","2023","220","/images/books/ve-di-tuoi-tho.jpg","wwwroot/images/books/ve-di-tuoi-tho.jpg","ve-di-tuoi-tho.jpg","JPEG","","thiếu ảnh","9786041234561"
+"2","VH-0002","Nhà giả kim","Paulo Coelho","","NXB Hội Nhà Văn","2022","228","/images/books/nha-gia-kim.jpg","wwwroot/images/books/nha-gia-kim.jpg","nha-gia-kim.jpg","JPEG","","thiếu ảnh","9786041234562"
+"3","KN-0001","Đắc nhân tâm","Dale Carnegie","","NXB Tổng hợp TP.HCM","2021","320","/images/books/dac-nhan-tam.jpg","wwwroot/images/books/dac-nhan-tam.jpg","dac-nhan-tam.jpg","JPEG","","thiếu ảnh","9786041234563"
+"4","KT-0001","Tâm lý học về tiền","Morgan Housel","","NXB Lao Động","2023","300","/images/books/tam-ly-hoc-ve-tien.jpg","wwwroot/images/books/tam-ly-hoc-ve-tien.jpg","tam-ly-hoc-ve-tien.jpg","JPEG","","thiếu ảnh","9786041234564"
+"5","VH-0003","Rừng Na Uy","Haruki Murakami","","NXB Hội Nhà Văn","2020","556","/images/books/rung-na-uy.jpg","wwwroot/images/books/rung-na-uy.jpg","rung-na-uy.jpg","JPEG","","thiếu ảnh","9786041234565"
+"6","CN-0001","Clean Code","Robert C. Martin","","NXB Lao Động","2022","464","/images/books/clean-code.jpg","wwwroot/images/books/clean-code.jpg","clean-code.jpg","JPEG","","thiếu ảnh","9786041234566"
+"7","TN-0001","Dế Mèn phiêu lưu ký","Tô Hoài","9786041234567","NXB Kim Đồng","2021","144","/images/books/de-men-phieu-luu-ky.jpg","wwwroot/images/books/de-men-phieu-luu-ky.jpg","de-men-phieu-luu-ky.jpg","JPEG","","thiếu ảnh","9786041234567"
+"8","VH-0004","Mắt biếc","Nguyễn Nhật Ánh","","NXB Trẻ","2019","300","/images/books/mat-biec.jpg","wwwroot/images/books/mat-biec.jpg","mat-biec.jpg","JPEG","","thiếu ảnh","9786041234568"
+"9","KT-0002","Quản trị bằng mục tiêu (bản cũ)","Morgan Housel","","NXB Lao Động","2015","260","/images/books/default.jpg","wwwroot/images/books/default.jpg","default.jpg","JPEG","","thiếu ảnh","9786041234569"
+

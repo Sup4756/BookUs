@@ -19,11 +19,15 @@ public class BookService : IBookService
         var book = await _db.Books.IgnoreQueryFilters().FirstOrDefaultAsync(b => b.Id == bookId);
         if (book == null) return;
 
-        // Điểm đánh giá (AverageRating) được tính từ bảng BookReviews (Module 4)
-        // Khi Module 4 (Trí & Vi) liên kết, hàm này sẽ tự động query bảng Review để tính toán
-        // Hiện tại kiểm tra nếu có review thì tính trung bình, ngược lại giữ nguyên
-        _logger.LogInformation("Recalculating AverageRating for Book ID {BookId}...", bookId);
-
-        await _db.SaveChangesAsync();
+        var ratings = await _db.BookReviews
+            .Where(r => r.BookId == bookId && !r.IsHidden && !r.IsDeleted)
+            .Select(r => r.Rating).ToListAsync();
+        var average = ratings.Count == 0 ? 0m : Math.Round((decimal)ratings.Average(), 2, MidpointRounding.AwayFromZero);
+        await _db.Books.IgnoreQueryFilters().Where(b => b.Id == bookId)
+            .ExecuteUpdateAsync(s => s.SetProperty(b => b.AverageRating, average)
+                .SetProperty(b => b.ReviewCount, ratings.Count));
+        book.AverageRating = average;
+        book.ReviewCount = ratings.Count;
+        _db.Entry(book).State = EntityState.Unchanged;
     }
 }

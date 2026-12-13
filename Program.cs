@@ -1,53 +1,124 @@
 using BookUs.Data;
+using BookUs.Models;
+using BookUs.Security;
+using BookUs.Services;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.EntityFrameworkCore;
+using System.Data;
 
 var builder = WebApplication.CreateBuilder(args);
-
-// ===== Services =====
-builder.Services.AddRazorPages();
-
-// EF Core: Tự động dùng SQLite (mặc định cho dev, không cần cài đặt SQL Server) hoặc SQL Server
-var useSqlite = builder.Configuration.GetValue<bool>("UseSqlite", true);
+builder.Configuration.AddJsonFile("appsettings.Local.json", optional: true, reloadOnChange: false)
+    .AddEnvironmentVariables().AddCommandLine(args);
+builder.Services.AddRazorPages(options =>
+{
+    options.Conventions.AuthorizeFolder("/Admin");
+    options.Conventions.AuthorizeFolder("/Admin/Books", AppPolicies.Catalog);
+    options.Conventions.AuthorizeFolder("/Admin/Categories", AppPolicies.Catalog);
+    options.Conventions.AuthorizeFolder("/Admin/Accounts", AppPolicies.Accounts);
+    options.Conventions.AuthorizeFolder("/Admin/Orders", AppPolicies.Orders);
+    options.Conventions.AuthorizeFolder("/Orders");
+    options.Conventions.AuthorizePage("/Checkout");
+});
+builder.Services.AddControllers(options =>
+{
+    options.Filters.Add(new Microsoft.AspNetCore.Mvc.AutoValidateAntiforgeryTokenAttribute());
+    options.Filters.Add<ApiExceptionFilter>();
+});
+builder.Services.AddHttpContextAccessor();
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
 {
-    if (useSqlite)
-        options.UseSqlite(builder.Configuration.GetConnectionString("SqliteConnection") ?? "Data Source=bookus.db");
+    if (builder.Configuration.GetValue<bool>("UseSqlite"))
+        options.UseSqlite(builder.Configuration.GetConnectionString("SqliteConnection")
+            ?? throw new InvalidOperationException("Thiếu cấu hình SQLite."));
     else
-        options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection"));
+        options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")
+            ?? throw new InvalidOperationException("Thiếu cấu hình SQL Server LocalDB."));
 });
-
-// Business Services (Module 2)
-builder.Services.AddScoped<BookUs.Services.IBookService, BookUs.Services.BookService>();
+builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
+{
+    options.User.RequireUniqueEmail = true;
+    options.Password.RequiredLength = 12;
+    options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
+    options.Lockout.MaxFailedAccessAttempts = 5;
+}).AddEntityFrameworkStores<ApplicationDbContext>().AddDefaultTokenProviders();
+builder.Services.ConfigureApplicationCookie(options =>
+{
+    options.LoginPath = "/Account/Login";
+    options.AccessDeniedPath = "/Account/Denied";
+    options.Cookie.HttpOnly = true;
+    options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+    options.Cookie.SameSite = SameSiteMode.Lax;
+    options.Events.OnValidatePrincipal = async context =>
+    {
+        var users = context.HttpContext.RequestServices.GetRequiredService<UserManager<ApplicationUser>>();
+        var user = await users.GetUserAsync(context.Principal!);
+        if (user is null || user.IsLocked ||
+            context.Principal!.FindFirst("AspNet.Identity.SecurityStamp")?.Value != await users.GetSecurityStampAsync(user))
+        {
+            context.RejectPrincipal();
+            await context.HttpContext.SignOutAsync(IdentityConstants.ApplicationScheme);
+        }
+    };
+});
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy(AppPolicies.Catalog, policy => policy.RequireRole(AppRoles.Admin));
+    options.AddPolicy(AppPolicies.Accounts, policy => policy.RequireRole(AppRoles.Admin));
+    options.AddPolicy(AppPolicies.Orders, policy => policy.RequireRole(AppRoles.Admin, AppRoles.OrderStaff));
+});
+builder.Services.AddScoped<CurrentActor>();
+builder.Services.AddScoped<IBookService, BookService>();
+builder.Services.AddScoped<CartService>();
+builder.Services.AddScoped<OrderService>();
+builder.Services.AddScoped<PaymentService>();
+builder.Services.AddScoped<ReviewService>();
+builder.Services.AddScoped<AccountAdminService>();
 
 var app = builder.Build();
-
-// ===== Seed Database =====
-using (var scope = app.Services.CreateScope())
+// Database changes are explicit. Normal startup never migrates, resets or reseeds a user's database.
+if (builder.Configuration.GetValue<bool>("Database:Initialize"))
 {
-    var services = scope.ServiceProvider;
-    try
+    await using var scope = app.Services.CreateAsyncScope();
+    var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+    if (!db.Database.IsSqlServer()) throw new InvalidOperationException("Khởi tạo triển khai chỉ dành cho SQL Server.");
+    if (await db.Database.CanConnectAsync())
     {
-        var context = services.GetRequiredService<ApplicationDbContext>();
-        await SeedData.InitializeAsync(context);
+        await db.Database.OpenConnectionAsync();
+        try
+        {
+            await using var guard = db.Database.GetDbConnection().CreateCommand();
+            guard.CommandText = "SELECT CASE WHEN OBJECT_ID(N'[dbo].[Books]', N'U') IS NOT NULL AND OBJECT_ID(N'[dbo].[__EFMigrationsHistory]', N'U') IS NULL THEN 1 ELSE 0 END";
+            if (Convert.ToInt32(await guard.ExecuteScalarAsync()) == 1)
+                throw new InvalidOperationException("Database catalog cũ chưa có migration history. Giữ nguyên dữ liệu và thực hiện baseline/upgrade riêng; không chạy Initial hoặc xóa DB.");
+        }
+        finally { await db.Database.CloseConnectionAsync(); }
     }
-    catch (Exception ex)
-    {
-        var logger = services.GetRequiredService<ILogger<Program>>();
-        logger.LogError(ex, "Lỗi khi seed dữ liệu.");
-    }
+    await db.Database.MigrateAsync();
+    await IdentitySeed.InitializeAsync(scope.ServiceProvider, builder.Configuration);
+    await SeedData.InitializeAsync(db);
+    foreach (var id in await db.Users.Select(x => x.Id).ToListAsync())
+        if (!await db.PointAccounts.AnyAsync(x => x.UserId == id))
+            db.PointAccounts.Add(new PointAccount { UserId = id });
+    await db.SaveChangesAsync();
+    foreach (var id in await db.Books.IgnoreQueryFilters().Select(x => x.Id).ToListAsync())
+        await scope.ServiceProvider.GetRequiredService<IBookService>().RecalculateRatingAsync(id);
+    return;
 }
-
-// ===== Middleware Pipeline =====
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Error");
     app.UseHsts();
 }
-
 app.UseHttpsRedirection();
+// Serve covers added after build as well as files in the build-time static asset manifest.
+app.UseStaticFiles();
 app.UseRouting();
+app.UseAuthentication();
 app.UseAuthorization();
 app.MapStaticAssets();
 app.MapRazorPages().WithStaticAssets();
-
+app.MapControllers();
 app.Run();
+
+public partial class Program { }

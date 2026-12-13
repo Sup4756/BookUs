@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="app.diagrams.net" type="device" compressed="false">
+<diagram id="architecture" name="01_Kien_truc">
+<mxGraphModel dx="2000" dy="1800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="2000" pageHeight="1800" math="0" shadow="0">
+<root>
+<mxCell id="0"/>
+<mxCell id="1" parent="0"/>
+<mxCell id="title" value="BOOKUS — RAZOR PAGES + SERVICE + API / SQL SERVER" style="text;html=0;whiteSpace=wrap;fontFamily=Arial;align=left;verticalAlign=middle;fontSize=16;fontSize=25;fontStyle=1;" vertex="1" parent="1">
+<mxGeometry x="60" y="20" width="1750" height="50" as="geometry"/>
+</mxCell>
+<mxCell id="app" value="MỘT ỨNG DỤNG ASP.NET CORE — THIẾT KẾ ĐỀ XUẤT" style="swimlane;horizontal=1;startSize=48;collapsible=0;container=1;html=0;fontFamily=Arial;fontSize=20;fontStyle=1;fillColor=#f5f7fa;swimlaneFillColor=#ffffff;strokeColor=#697684;" vertex="1" parent="1">
+<mxGeometry x="60" y="320" width="1280" height="1010" as="geometry"/>
+</mxCell>
+<mxCell id="browser" value="TRÌNH DUYỆT&#xa;Khách • Độc giả • Nhân viên • Moderator • Admin&#xa;HTML/CSS + JavaScript cùng origin" style="rounded=1;whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=17;spacing=12;strokeWidth=1.5;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+<mxGeometry x="430" y="100" width="540" height="130" as="geometry"/>
+</mxCell>
+<mxCell id="auth" value="ASP.NET CORE IDENTITY + COOKIE + AUTHORIZATION&#xa;Vai trò cố định; ownership; xác thực lại khi khóa/đổi quyền&#xa;Antiforgery cho thao tác từ trình duyệt; IPN xác minh riêng" style="rounded=1;whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=17;spacing=12;strokeWidth=1.5;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="app">
+<mxGeometry x="40" y="70" width="1200" height="110" as="geometry"/>
+</mxCell>
+<mxCell id="razor" value="RAZOR PAGES&#xa;Màn hình, form, PageModel&#xa;Đăng nhập, catalog, quản trị" style="rounded=1;whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=17;spacing=12;strokeWidth=1.5;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="app">
+<mxGeometry x="60" y="250" width="340" height="145" as="geometry"/>
+</mxCell>
+<mxCell id="api" value="API CONTROLLERS&#xa;JSON cho tương tác cần AJAX&#xa;Gọi cùng service với Razor" style="rounded=1;whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=17;spacing=12;strokeWidth=1.5;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="app">
+<mxGeometry x="480" y="250" width="340" height="145" as="geometry"/>
+</mxCell>
+<mxCell id="callback" value="VNPAY ENDPOINTS&#xa;IPN / Return URL&#xa;Ngoại lệ cookie chỉ cho&#xa;endpoint tích hợp" style="rounded=1;whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=17;spacing=12;strokeWidth=1.5;fillColor=#f8cecc;strokeColor=#b85450;" vertex="1" parent="app">
+<mxGeometry x="900" y="250" width="320" height="145" as="geometry"/>
+</mxCell>
+<mxCell id="service" value="SERVICE — NGHIỆP VỤ DÙNG CHUNG&#xa;Catalog • Cart / Checkout • Order / Cancellation&#xa;Payment / VNPAY • Review / Comment / Like • Moderation&#xa;Follow / Reading List • Points • Account administration&#xa;Kiểm tra quyền tài nguyên, trạng thái, tiền; transaction và idempotency" style="rounded=1;whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=17;spacing=12;strokeWidth=1.5;fillColor=#e1d5e7;strokeColor=#9673a6;" vertex="1" parent="app">
+<mxGeometry x="60" y="500" width="1160" height="230" as="geometry"/>
+</mxCell>
+<mxCell id="ef" value="EF CORE + IDENTITY DB CONTEXT&#xa;Mapping, constraints, migrations, seed có thể chạy lại&#xa;Không thêm lớp Repository chỉ bọc DbContext" style="rounded=1;whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=17;spacing=12;strokeWidth=1.5;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="app">
+<mxGeometry x="300" y="830" width="680" height="120" as="geometry"/>
+</mxCell>
+<mxCell id="db" value="SQL SERVER&#xa;Một database chung cho Identity và nghiệp vụ&#xa;37 bảng đề xuất • 27 được tính • 10 loại khỏi phép đếm" style="rounded=1;whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=17;spacing=12;strokeWidth=1.5;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
+<mxGeometry x="370" y="1450" width="660" height="130" as="geometry"/>
+</mxCell>
+<mxCell id="vnpay" value="VNPAY SANDBOX&#xa;Môi trường thử nghiệm&#xa;Không phải thanh toán production" style="rounded=1;whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=17;spacing=12;strokeWidth=1.5;fillColor=#f8cecc;strokeColor=#b85450;" vertex="1" parent="1">
+<mxGeometry x="1460" y="550" width="350" height="160" as="geometry"/>
+</mxCell>
+<mxCell id="a1" value="HTTPS / cookie" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;strokeWidth=1.5;fontFamily=Arial;fontSize=12;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="browser" target="auth">
+<mxGeometry relative="1" as="geometry">
+</mxGeometry>
+</mxCell>
+<mxCell id="a2" value="Trang / form" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;strokeWidth=1.5;fontFamily=Arial;fontSize=12;labelBackgroundColor=#ffffff;exitX=0.2;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="auth" target="razor">
+<mxGeometry relative="1" as="geometry">
+<Array as="points">
+<mxPoint x="290" y="525"/>
+</Array>
+</mxGeometry>
+</mxCell>
+<mxCell id="a3" value="Request JSON" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;strokeWidth=1.5;fontFamily=Arial;fontSize=12;labelBackgroundColor=#ffffff;exitX=0.55;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="auth" target="api">
+<mxGeometry relative="1" as="geometry">
+<Array as="points">
+<mxPoint x="710" y="525"/>
+</Array>
+</mxGeometry>
+</mxCell>
+<mxCell id="a4" value="Gọi trực tiếp service" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;strokeWidth=1.5;fontFamily=Arial;fontSize=12;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;entryX=0.2;entryY=0;" edge="1" parent="1" source="razor" target="service">
+<mxGeometry relative="1" as="geometry">
+<Array as="points">
+<mxPoint x="290" y="775"/>
+</Array>
+</mxGeometry>
+</mxCell>
+<mxCell id="a5" value="Cùng nghiệp vụ / policy" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;strokeWidth=1.5;fontFamily=Arial;fontSize=12;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;entryX=0.55;entryY=0;" edge="1" parent="1" source="api" target="service">
+<mxGeometry relative="1" as="geometry">
+<Array as="points">
+<mxPoint x="710" y="775"/>
+</Array>
+</mxGeometry>
+</mxCell>
+<mxCell id="a6" value="PaymentService xác minh" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;strokeWidth=1.5;fontFamily=Arial;fontSize=12;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;entryX=0.9;entryY=0;" edge="1" parent="1" source="callback" target="service">
+<mxGeometry relative="1" as="geometry">
+<Array as="points">
+<mxPoint x="1120" y="775"/>
+</Array>
+</mxGeometry>
+</mxCell>
+<mxCell id="a7" value="Truy vấn / ghi nhất quán" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;strokeWidth=1.5;fontFamily=Arial;fontSize=12;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="service" target="ef">
+<mxGeometry relative="1" as="geometry">
+</mxGeometry>
+</mxCell>
+<mxCell id="a8" value="SQL / transaction" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;strokeWidth=1.5;fontFamily=Arial;fontSize=12;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="ef" target="db">
+<mxGeometry relative="1" as="geometry">
+</mxGeometry>
+</mxCell>
+<mxCell id="a9" value="IPN server → server (HTTPS)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;strokeWidth=1.5;fontFamily=Arial;fontSize=12;labelBackgroundColor=#ffffff;exitX=0;exitY=0.5;entryX=1;entryY=0.5;" edge="1" parent="1" source="vnpay" target="callback">
+<mxGeometry relative="1" as="geometry">
+<Array as="points">
+<mxPoint x="1390" y="630"/>
+</Array>
+</mxGeometry>
+</mxCell>
+<mxCell id="a10" value="Chuyển hướng tới URL thanh toán" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;strokeWidth=1.5;fontFamily=Arial;fontSize=12;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;entryX=1;entryY=0.25;" edge="1" parent="1" source="browser" target="vnpay">
+<mxGeometry relative="1" as="geometry">
+<Array as="points">
+<mxPoint x="1870" y="165"/>
+<mxPoint x="1870" y="590"/>
+</Array>
+</mxGeometry>
+</mxCell>
+<mxCell id="a11" value="Return URL về BookUs để xem kết quả" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;strokeWidth=1.5;fontFamily=Arial;fontSize=12;labelBackgroundColor=#ffffff;dashed=1;exitX=1;exitY=0.75;entryX=0.5;entryY=0;" edge="1" parent="1" source="vnpay" target="browser">
+<mxGeometry relative="1" as="geometry">
+<Array as="points">
+<mxPoint x="1930" y="670"/>
+<mxPoint x="1930" y="65"/>
+<mxPoint x="700" y="65"/>
+</Array>
+</mxGeometry>
+</mxCell>
+<mxCell id="note" value="THIẾT KẾ CHỜ DUYỆT: Thinh hiện mới có catalog/Razor/EF; Identity, API và các service còn thiếu sẽ triển khai sau khi duyệt.&#xa;Razor Pages không gọi vòng HTTP sang API nội bộ. Browser không truy cập SQL Server. IPN không dùng antiforgery của trình duyệt.&#xa;Giao hàng mô phỏng bằng thao tác nghiệp vụ; không có hãng vận chuyển, microservices, SignalR hoặc CI/CD bắt buộc." style="text;html=0;whiteSpace=wrap;fontFamily=Arial;align=left;verticalAlign=middle;fontSize=16;" vertex="1" parent="1">
+<mxGeometry x="60" y="1640" width="1870" height="110" as="geometry"/>
+</mxCell>
+</root>
+</mxGraphModel>
+</diagram>
+</mxfile>
+

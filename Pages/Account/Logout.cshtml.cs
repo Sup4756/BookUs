@@ -1,0 +1,12 @@
+using BookUs.Models;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.RazorPages;
+namespace BookUs.Pages.Account;
+[Authorize]
+public class LogoutModel(SignInManager<ApplicationUser> signIn) : PageModel
+{
+    public async Task<IActionResult> OnPostAsync() { await signIn.SignOutAsync(); return RedirectToPage("/Index"); }
+}
+

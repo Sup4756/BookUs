@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using BookUs.Data;
 using BookUs.Models;
+using BookUs.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
@@ -38,16 +39,15 @@ public class EditModel : PageModel
         [MaxLength(500, ErrorMessage = "Tên sách tối đa 500 ký tự")]
         public string Title { get; set; } = string.Empty;
 
-        [MaxLength(13, ErrorMessage = "Mã ISBN tối đa 13 ký tự")]
-        [RegularExpression(@"^[0-9]{10,13}$", ErrorMessage = "ISBN phải gồm 10 đến 13 chữ số")]
+        [MaxLength(32), Isbn13]
         public string? ISBN { get; set; }
 
         [MaxLength(50, ErrorMessage = "Mã SKU tối đa 50 ký tự")]
         public string? SKU { get; set; }
 
-        public string? Description { get; set; }
+        [MaxLength(5000)] public string? Description { get; set; }
 
-        [MaxLength(500)]
+        [MaxLength(500), CoverPath]
         public string? CoverImageUrl { get; set; }
 
         [Required(ErrorMessage = "Vui lòng nhập giá bìa")]
@@ -70,6 +70,7 @@ public class EditModel : PageModel
         public int? PublisherId { get; set; }
 
         public bool IsDeleted { get; set; }
+        public bool IsForSale { get; set; } = true;
 
         public List<int> SelectedAuthorIds { get; set; } = new();
         public List<int> SelectedCategoryIds { get; set; } = new();
@@ -103,6 +104,7 @@ public class EditModel : PageModel
             PublishYear         = book.PublishYear,
             PublisherId         = book.PublisherId,
             IsDeleted           = book.IsDeleted,
+            IsForSale           = book.IsForSale,
             SelectedAuthorIds   = book.BookAuthors.Select(ba => ba.AuthorId).ToList(),
             SelectedCategoryIds = book.BookCategories.Select(bc => bc.CategoryId).ToList()
         };
@@ -131,6 +133,15 @@ public class EditModel : PageModel
             ModelState.AddModelError("Input.SalePrice", "Giá bán không được lớn hơn giá bìa (OriginalPrice).");
         }
 
+        Input.ISBN = CatalogRules.NormalizeIsbn(Input.ISBN);
+        if (string.IsNullOrWhiteSpace(Input.Title)) ModelState.AddModelError("Input.Title", "Tên sách không được trống.");
+        if (Input.PublisherId.HasValue && !await _db.Publishers.AnyAsync(x => x.Id == Input.PublisherId))
+            ModelState.AddModelError("Input.PublisherId", "Nhà xuất bản không hợp lệ.");
+        Input.SelectedAuthorIds = Input.SelectedAuthorIds.Distinct().ToList();
+        Input.SelectedCategoryIds = Input.SelectedCategoryIds.Distinct().ToList();
+        if (await _db.Authors.CountAsync(x => Input.SelectedAuthorIds.Contains(x.Id)) != Input.SelectedAuthorIds.Count ||
+            await _db.Categories.CountAsync(x => Input.SelectedCategoryIds.Contains(x.Id)) != Input.SelectedCategoryIds.Count)
+            ModelState.AddModelError("", "Tác giả hoặc danh mục không hợp lệ.");
         // Kiểm tra trùng ISBN (ngoại trừ cuốn sách hiện tại)
         if (!string.IsNullOrWhiteSpace(Input.ISBN))
         {
@@ -160,7 +171,7 @@ public class EditModel : PageModel
         // Cập nhật các trường thông tin cơ bản
         book.Title         = Input.Title.Trim();
         book.ISBN          = string.IsNullOrWhiteSpace(Input.ISBN) ? null : Input.ISBN.Trim();
-        book.SKU           = string.IsNullOrWhiteSpace(Input.SKU) ? null : Input.SKU.Trim();
+        // SKU is immutable; posted changes are ignored.
         book.Description   = Input.Description?.Trim();
         book.CoverImageUrl = string.IsNullOrWhiteSpace(Input.CoverImageUrl) ? null : Input.CoverImageUrl.Trim();
         book.OriginalPrice = Input.OriginalPrice;
@@ -170,6 +181,7 @@ public class EditModel : PageModel
         book.PublishYear   = Input.PublishYear;
         book.PublisherId   = Input.PublisherId;
         book.IsDeleted     = Input.IsDeleted;
+        book.IsForSale     = Input.IsForSale;
 
         // Đồng bộ Tác giả (Many-to-Many)
         var existingAuthorIds = book.BookAuthors.Select(ba => ba.AuthorId).ToHashSet();

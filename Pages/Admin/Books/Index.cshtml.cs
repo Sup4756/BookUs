@@ -120,7 +120,7 @@ public class IndexModel : PageModel
         return RedirectToPage(new { Q, CategoryId, Status });
     }
 
-    // Xóa vĩnh viễn (Hard delete)
+    // Legacy handler remains safe for old forms; books are always soft-deleted.
     public async Task<IActionResult> OnPostDeletePermanentAsync(int id)
     {
         var book = await _db.Books.IgnoreQueryFilters().FirstOrDefaultAsync(b => b.Id == id);
@@ -130,9 +130,10 @@ public class IndexModel : PageModel
             return RedirectToPage();
         }
 
-        _db.Books.Remove(book);
+        book.IsDeleted = true;
+        book.IsForSale = false;
         await _db.SaveChangesAsync();
-        SuccessMessage = $"Đã xóa vĩnh viễn cuốn sách \"{book.Title}\".";
+        SuccessMessage = $"Đã ẩn cuốn sách \"{book.Title}\"; giữ lịch sử và liên kết dữ liệu.";
         return RedirectToPage(new { Q, CategoryId, Status });
     }
 }

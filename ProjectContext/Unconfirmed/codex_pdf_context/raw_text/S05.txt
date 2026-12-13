@@ -1,0 +1,302 @@
+=== S05 | TRANG PDF 1/6 | Fahaha_Module4_Tuan1_ChiTiet.pdf ===
+FAHAHA BOOK COMMUNITY — MODULE 4 — TUẦN 1
+Trang 1
+FAHAHA BOOK COMMUNITY PLATFORM
+ĐẶC TẢ VÀ PHÂN TÍCH MODULE 4 — TUẦN 1
+Mạng xã hội đọc sách & Quản lý tủ sách cá nhân
+Phạm vi công việc tuần 1: kiểm tra đặc tả luồng tương tác xã hội, tủ sách cá nhân, Reading List và
+Moderation; xây dựng Use Case, Sequence và Activity Diagram.
+Hình tổng quan các sơ đồ và luồng nghiệp vụ Module 4.
+Kết quả cần đạt
+• Mô tả rõ Actor, Use Case và quy tắc nghiệp vụ của Module 4.
+• Mô hình hóa Like/Unlike và Comment đa tầng có thông báo realtime bằng SignalR.
+• Mô hình hóa quy trình Report → Moderator xử lý → Admin xử lý mức nghiêm trọng.
+
+=== S05 | TRANG PDF 2/6 | Fahaha_Module4_Tuan1_ChiTiet.pdf ===
+FAHAHA BOOK COMMUNITY — MODULE 4 — TUẦN 1
+Trang 2
+1. PHẠM VI CÔNG VIỆC TUẦN 1
+Tuần 1 tập trung vào Module 4 — Book Community & Social Interactions. Module này mở rộng website
+bán sách thành một cộng đồng đọc sách, nơi người dùng có thể tương tác với bài viết/review, theo dõi
+nhau, quản lý tiến trình đọc và báo cáo nội dung vi phạm.
+1.1. Các nhóm chức năng
+Nhóm
+Chức năng chính
+Actor
+Tương tác mạng xã hội
+Like/Unlike, Comment, Reply, Follow/Unfollow, xem profile
+Customer/Reader
+Tủ sách cá nhân
+Want to Read, Currently Reading, Read
+Customer/Reader
+Reading List
+Tạo danh sách, thêm/xóa sách, Public/Private
+Customer/Reader
+Moderation
+Report, xem báo cáo, ẩn/xóa nội dung
+Moderator
+Quản trị nghiêm trọng
+Khóa tài khoản, xác nhận xử lý
+Admin
+1.2. Business Rules quan trọng
+• Like: một người dùng chỉ có một trạng thái Like/Unlike cho một đối tượng tại một thời điểm; thao tác
+Like lần nữa có thể chuyển thành Unlike.
+• Follow: không được tự Follow chính mình, tức FollowerId != FolloweeId; quan hệ Follow nên có
+Unique(FollowerId, FolloweeId).
+• Review: mỗi người dùng chỉ có duy nhất một Review chính thức cho mỗi đầu sách và được phép sửa
+Review đó.
+• Reading List Private: chỉ chủ sở hữu được xem và thêm/xóa sách trong danh sách riêng tư.
+• Verified Purchase: huy hiệu chỉ xuất hiện khi người dùng có Order chứa sách ở trạng thái Completed.
+• Moderation: Moderator xử lý nội dung vi phạm; Admin có quyền xử lý mức cao như khóa tài khoản.
+
+=== S05 | TRANG PDF 3/6 | Fahaha_Module4_Tuan1_ChiTiet.pdf ===
+FAHAHA BOOK COMMUNITY — MODULE 4 — TUẦN 1
+Trang 3
+2. USE CASE — TƯƠNG TÁC XÃ HỘI & TỦ SÁCH
+2.1. Actor
+• Customer/Reader: actor chính, thực hiện xem nội dung, Like, Comment/Reply, Follow/Unfollow, quản
+lý tủ sách và Reading List.
+• Moderator: tiếp nhận và xử lý báo cáo nội dung cộng đồng.
+• Admin: xử lý các trường hợp nghiêm trọng, bao gồm khóa tài khoản.
+2.2. Danh sách Use Case
+Use Case
+Mô tả ngắn
+Điều kiện/Quy tắc
+Xem bài viết/Review
+Xem nội dung, tác giả, số Like, Comment
+Nội dung phải còn được hiển thị
+Like/Unlike
+Thả hoặc bỏ tim bài viết/review/comment
+Mỗi user có một trạng thái Like
+Comment
+Đăng bình luận mới
+Nội dung hợp lệ, không vi phạm
+Reply Comment
+Trả lời một comment cụ thể
+Có ParentCommentId
+Follow/Unfollow
+Theo dõi/bỏ theo dõi user khác
+Không Follow chính mình
+Cập nhật trạng thái đọc
+Want to Read / Reading / Read
+Một user có trạng thái cho từng sách
+Tạo Reading List
+Tạo bộ sưu tập sách theo chủ đề
+Có tên; có thể Public/Private
+Thêm/Xóa sách
+Quản lý sách trong Reading List
+Private chỉ chủ sở hữu
+Report
+Báo cáo bài viết/comment
+Chọn lý do và gửi báo cáo
+2.3. Quan hệ giữa các Use Case
+Một số quan hệ có thể mô hình hóa bằng <<include>>: Comment có thể bao gồm kiểm tra nội dung;
+Report bao gồm ghi nhận lý do và lưu báo cáo; quản lý Reading List bao gồm thêm/xóa sách.
+Follow/Unfollow là hai hành vi thay đổi trạng thái của cùng một quan hệ.
+2.4. Luồng chính — Tủ sách cá nhân
+Người dùng mở trang sách → chọn trạng thái Want to Read / Currently Reading / Read → hệ thống kiểm tra
+trạng thái hiện tại → lưu UserBookTracking → cập nhật số liệu tủ sách cá nhân → trả kết quả cho giao diện.
+
+=== S05 | TRANG PDF 4/6 | Fahaha_Module4_Tuan1_ChiTiet.pdf ===
+FAHAHA BOOK COMMUNITY — MODULE 4 — TUẦN 1
+Trang 4
+3. SEQUENCE DIAGRAM — LIKE/COMMENT + SIGNALR
+3.1. Các đối tượng tham gia
+• User/Reader: thao tác Like hoặc gửi Comment.
+• Web/App: giao diện nhận thao tác và hiển thị kết quả.
+• API Backend: xác thực, kiểm tra quyền, xử lý nghiệp vụ.
+• Database: lưu Like/Comment và cập nhật dữ liệu.
+• SignalR Hub: phát sự kiện realtime tới người dùng liên quan.
+• Other Online Users: nhận notification khi đang online.
+3.2. Luồng A — Like/Unlike
+Bước
+Thành phần
+Xử lý
+1
+User → Web
+Click Like/Unlike
+2
+Web → API
+Gửi request kèm UserId, TargetId, TargetType
+3
+API
+Kiểm tra đăng nhập và quyền thao tác
+4
+API → DB
+Tạo/xóa/cập nhật ReviewLike
+5
+DB → API
+Trả kết quả và số Like mới
+6
+API → SignalR
+Phát sự kiện LikeUpdated
+7
+SignalR → User khác
+Cập nhật số Like/notification realtime
+8
+API → Web
+Trả response để giao diện cập nhật
+3.3. Luồng B — Comment đa tầng
+• User nhập nội dung → Web gửi request CreateComment.
+• API kiểm tra ParentCommentId (nếu là Reply), quyền và nội dung.
+• Backend lưu Comment với PostId/ReviewId, UserId và ParentCommentId.
+• API trả Comment mới cho người gửi.
+• SignalR phát sự kiện CommentCreated tới những người đang theo dõi/đang xem nội dung.
+• Giao diện cập nhật comment/reply mà không cần F5.
+3.4. Ý nghĩa của SignalR
+SignalR tạo kênh giao tiếp realtime giữa server và client. Khi Like hoặc Comment được tạo, server có thể đẩy
+sự kiện ngay tới các client liên quan, giúp số Like, comment và thông báo thay đổi tức thời.
+3.5. Dữ liệu đề xuất
+ReviewLike: Id, UserId, ReviewId, CreatedAt; Comment: Id, UserId, ParentCommentId, ReviewId/PostId, Content,
+CreatedAt, Status; Notification: Id, UserId, Type, ReferenceId, IsRead, CreatedAt.
+
+=== S05 | TRANG PDF 5/6 | Fahaha_Module4_Tuan1_ChiTiet.pdf ===
+FAHAHA BOOK COMMUNITY — MODULE 4 — TUẦN 1
+Trang 5
+4. ACTIVITY DIAGRAM — REPORT & MODERATION
+4.1. Quy trình nghiệp vụ tổng quát
+Giai đoạn
+Nội dung
+1. Phát hiện
+Người dùng phát hiện bài viết/comment có spam, nội dung xấu, vi phạm hoặc spoiler.
+2. Report
+Người dùng nhấn Report, chọn lý do và gửi báo cáo.
+3. Ghi nhận
+Hệ thống lưu Report, liên kết đến nội dung và người báo cáo.
+4. Phân loại
+Hệ thống chuyển báo cáo vào hàng chờ Moderation.
+5. Moderator xem xét
+Moderator đọc nội dung, lý do báo cáo và lịch sử liên quan.
+6. Quyết định
+Nếu không vi phạm → đóng báo cáo; nếu vi phạm → đề xuất ẩn/xóa.
+7. Admin xử lý
+Nếu mức độ nghiêm trọng hoặc cần khóa tài khoản → chuyển Admin xác nhận.
+8. Kết quả
+Hệ thống cập nhật trạng thái, lưu lịch sử xử lý và thông báo kết quả cho người báo cáo.
+4.2. Trạng thái Report đề xuất
+Pending → Reviewing → Resolved / Rejected. Với trường hợp cần xử lý tài khoản: Pending → Reviewing →
+Escalated → AdminAction → Resolved.
+4.3. Quy tắc xử lý
+• Moderator không tự ý khóa tài khoản nếu nghiệp vụ quy định quyền này thuộc Admin.
+• Mọi thao tác ẩn/xóa/khóa nên có Audit Log để truy vết người xử lý, thời gian và lý do.
+• Không xóa vật lý ngay nếu cần lưu lịch sử; có thể dùng Soft Delete/Status.
+• Nội dung bị ẩn nên không xuất hiện với người dùng thông thường nhưng vẫn tồn tại để phục vụ kiểm
+duyệt.
+4. ACTIVITY DIAGRAM — REPORT & MODERATION
+4.1. Quy trình nghiệp vụ tổng quát
+Giai đoạn
+Nội dung
+1. Phát hiện
+Người dùng phát hiện bài viết/comment có spam, nội dung xấu, vi phạm hoặc spoiler.
+2. Report
+Người dùng nhấn Report, chọn lý do và gửi báo cáo.
+3. Ghi nhận
+Hệ thống lưu Report, liên kết đến nội dung và người báo cáo.
+4. Phân loại
+Hệ thống chuyển báo cáo vào hàng chờ Moderation.
+5. Moderator xem xét
+Moderator đọc nội dung, lý do báo cáo và lịch sử liên quan.
+6. Quyết định
+Nếu không vi phạm   đóng báo cáo; nếu vi phạm   đề xuất ẩn/xóa.
+7. Admin xử lý
+Nếu mức độ nghiêm trọng hoặc cần khóa tài khoản   chuyển Admin xác nhận.
+8. Kết quả
+Hệ thống cập nhật trạng thái, lưu lịch sử xử lý và thông báo kết quả cho người báo cáo.
+4.2. Trạng thái Report đề xuất
+Pending → Reviewing → Resolved / Rejected. Với trường hợp cần xử lý tài khoản: Pending → Reviewing → Escalated → AdminAction →
+Resolved.
+4.3. Quy tắc xử lý
+• Moderator không tự ý khóa tài khoản nếu nghiệp vụ quy định quyền này thuộc Admin.
+• Mọi thao tác ẩn/xóa/khóa nên có Audit Log để truy vết người xử lý, thời gian và lý do.
+• Không xóa vật lý ngay nếu cần lưu lịch sử; có thể dùng Soft Delete/Status.
+• Nội dung bị ẩn nên không xuất hiện với người dùng thông thường nhưng vẫn tồn tại để phục vụ kiểm duyệt.
+
+=== S05 | TRANG PDF 6/6 | Fahaha_Module4_Tuan1_ChiTiet.pdf ===
+FAHAHA BOOK COMMUNITY — MODULE 4 — TUẦN 1
+Trang 6
+5. THIẾT KẾ DỮ LIỆU PHỤC VỤ MODULE 4
+Các Entity chính và quan hệ gợi ý
+Entity
+Thuộc tính quan trọng
+Quan hệ
+BookReview
+Id, UserId, BookId, Rating, Title, Content, VerifiedPurchase, Status
+User 1-N Review; Book 1-N Review
+Comment
+Id, UserId, ReviewId/PostId, ParentCommentId, Content, Status
+Comment tự liên kết ParentCommentId
+ReviewLike
+Id, UserId, ReviewId, CreatedAt
+Unique(UserId, ReviewId)
+UserFollow
+FollowerId, FolloweeId, CreatedAt
+Unique(FollowerId, FolloweeId)
+UserBookTracking
+UserId, BookId, Status, UpdatedAt
+Unique(UserId, BookId)
+ReadingList
+Id, UserId, Name, IsPrivate, Description
+User 1-N ReadingList
+ReadingListItem
+ReadingListId, BookId, AddedAt
+Unique(ReadingListId, BookId)
+Report
+Id, ReporterId, TargetId, TargetType, Reason, Status, ModeratorId
+Liên kết nội dung bị báo cáo
+Notification
+Id, UserId, Type, ReferenceId, IsRead, CreatedAt
+Nhận sự kiện từ SignalR
+6. CHECKLIST CÔNG VIỆC TUẦN 1
+☐
+Kiểm tra đặc tả Like/Unlike, Comment đa tầng, Follow/Unfollow.
+☐
+Kiểm tra đặc tả Want to Read / Currently Reading / Read.
+☐
+Kiểm tra tạo Reading List và quyền Public/Private.
+☐
+Kiểm tra Report và quy trình Moderator/Admin xử lý.
+☐
+Hoàn thành Use Case Module 4.
+☐
+Hoàn thành Sequence Like/Comment + SignalR.
+☐
+Hoàn thành Activity Report & Moderation.
+☐
+Đối chiếu Entity/Business Rule với đặc tả tổng thể.
+7. KẾT QUẢ ĐẦU RA ĐỀ XUẤT
+• 01 Use Case Diagram: Tương tác mạng xã hội + Tủ sách cá nhân + Reading List.
+• 01 Sequence Diagram: Like/Unlike và Comment/Reply có SignalR realtime notification.
+• 01 Activity Diagram: Report → kiểm tra → Moderator → Admin → cập nhật kết quả.
+• 01 bộ đặc tả nghiệp vụ và Business Rules làm cơ sở triển khai API/Database.
+Tài liệu này được xây dựng theo đặc tả Module 4 do bạn cung cấp và có thể dùng làm khung để hoàn thiện
+báo cáo/đồ án tuần 1.
+Entity
+Thuộc tính quan trọng
+Quan hệ
+BookReview
+Id, UserId, BookId, Rating, Title, Content, VerifiedPurchase, Status
+User 1-N Review; Book 1-N Review
+Comment
+Id, UserId, ReviewId/PostId, ParentCommentId, Content, Status
+Comment tự liên kết ParentCommentId
+ReviewLike
+Id, UserId, ReviewId, CreatedAt
+Unique(UserId, ReviewId)
+UserFollow
+FollowerId, FolloweeId, CreatedAt
+Unique(FollowerId, FolloweeId)
+UserBookTracking
+UserId, BookId, Status, UpdatedAt
+Unique(UserId, BookId)
+ReadingList
+Id, UserId, Name, IsPrivate, Description
+User 1-N ReadingList
+ReadingListItem
+ReadingListId, BookId, AddedAt
+Unique(ReadingListId, BookId)
+Report
+Id, ReporterId, TargetId, TargetType, Reason, Status, ModeratorId
+Liên kết nội dung bị báo cáo
+Notification
+Id, UserId, Type, ReferenceId, IsRead, CreatedAt
+Nhận sự kiện từ SignalR

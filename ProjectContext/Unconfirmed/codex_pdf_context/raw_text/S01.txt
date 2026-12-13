@@ -1,0 +1,33 @@
+=== S01 | TRANG PDF 1/1 | 1. Use Case — Quản lý hồ sơ cá nhân.pdf ===
+1. Use Case — Module 4 (Tương tác mạng xã hội & Quản lý hồ sơ cá nhân)
+Quản lý hồ sơ cá nhân
+«include»
+Tạo hồ sơ cá nhân
+Quản lý và xác minh
+hồ sơ người dùng
+Quản lý nội
+dung
+«extend»
+Trao huy hiệu
+Xóa nội dung
+vi phạm
+Xem danh sách
+báo cáo
+Ẩn / khóa
+người dùng
+Khóa tài khoản
+Người dùng
+Bình luận (Comment)
+Thả tim bài viết (React)
+«include»
+Thêm / Sửa / Xóa
+hồ sơ
+Tải lên Avatar
+Theo dõi / Bỏ theo dõi
+(Follow / Unfollow)
+Tạo Ranking List
+Admin
+(Quản trị viên)
+«include»
+Xem bảng lịch sử hoạt động
+Xem hành vi người dùng gần đây

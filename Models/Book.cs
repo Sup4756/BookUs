@@ -14,7 +14,9 @@ public class Book
     public string? ISBN { get; set; }
 
     [MaxLength(50)]
-    public string? SKU { get; set; }
+    public string SKU { get; set; } = string.Empty;
+
+    public bool IsForSale { get; set; } = true;
 
     [MaxLength(5000)]
     public string? Description { get; set; }

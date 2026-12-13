@@ -1,0 +1,25 @@
+@page
+@model BookUs.Pages.CartModel
+<h1>Giỏ hàng</h1>
+@if (!Model.Cart.Items.Any()) { <p>Giỏ hàng trống.</p> }
+else
+{
+    <p>Giỏ được giữ qua đăng nhập/đăng ký. Giá và tồn được kiểm tra lại khi đặt hàng.</p>
+    <table><thead><tr><th>Sách</th><th>Giá hiện tại</th><th>Số lượng</th><th>Điều chỉnh</th></tr></thead><tbody>
+    @foreach (var line in Model.Cart.Items)
+    {
+        <tr><td>@line.Book.Title
+            @if (line.Book.IsDeleted || !line.Book.IsForSale) { <strong>— Sách đã ngừng bán, cần bỏ khỏi giỏ.</strong> }
+            else if (line.Quantity > line.Book.StockQuantity) { <strong>— Chỉ còn @line.Book.StockQuantity cuốn, cần điều chỉnh.</strong> }
+        </td><td>@line.Book.SalePrice.ToString("N0")đ</td><td>@line.Quantity</td>
+        <td><form method="post">
+            <input type="hidden" name="bookId" value="@line.BookId" />
+            <label>Số lượng mới (0 để bỏ)<input type="number" name="quantity" min="0" value="@line.Quantity" required /></label>
+            <button type="submit">Cập nhật</button>
+        </form></td></tr>
+    }
+    </tbody></table>
+    <p>Tạm tính: @Model.Cart.Items.Sum(x => x.Book.SalePrice * x.Quantity).ToString("N0")đ</p>
+    <a asp-page="/Checkout">Tiếp tục đặt hàng</a>
+}
+

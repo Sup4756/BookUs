@@ -11,6 +11,7 @@
 *.sln.docstates
 
 # SQLite local databases
+appsettings.Local.json
 *.db
 *.db-shm
 *.db-wal

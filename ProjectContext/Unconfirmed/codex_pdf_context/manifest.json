@@ -1,0 +1,250 @@
+{
+  "source_count": 7,
+  "pdf_page_count": 20,
+  "ui_screen_count": 9,
+  "sources": [
+    {
+      "index": 1,
+      "file": "1. Use Case — Quản lý hồ sơ cá nhân.pdf",
+      "pages": [
+        {
+          "page": 1,
+          "chars": 1995,
+          "images": 0,
+          "size": [
+            900.0,
+            620.0
+          ]
+        }
+      ],
+      "sha256": "87314d409593c1088bdbee0d3614d464c37c9030ae32a565c7816ac32b42874c",
+      "markdown_file": "01_use_case_ho_so_ca_nhan.md",
+      "raw_text_file": "raw_text/S01.txt"
+    },
+    {
+      "index": 2,
+      "file": "2. Sequence — Thả tim và bình luận.pdf",
+      "pages": [
+        {
+          "page": 1,
+          "chars": 1585,
+          "images": 0,
+          "size": [
+            900.0,
+            620.0
+          ]
+        }
+      ],
+      "sha256": "f6d89d6a108dd924c8ab744f4a41b4f6d6ffbbd649542226302bc70cd34c0b1b",
+      "markdown_file": "02_sequence_reaction_comment.md",
+      "raw_text_file": "raw_text/S02.txt"
+    },
+    {
+      "index": 3,
+      "file": "3. Activity — Báo cáo và kiểm duyệt.pdf",
+      "pages": [
+        {
+          "page": 1,
+          "chars": 1817,
+          "images": 0,
+          "size": [
+            720.0,
+            620.0
+          ]
+        }
+      ],
+      "sha256": "39e46ff5b24e15c475c1a70bf2567d05761f8caa739955c0e4b9ad1bdfdf9e31",
+      "markdown_file": "03_activity_report_moderation.md",
+      "raw_text_file": "raw_text/S03.txt"
+    },
+    {
+      "index": 4,
+      "file": "Báo cáo tiến độ .NET.pdf",
+      "pages": [
+        {
+          "page": 1,
+          "chars": 724,
+          "images": 0,
+          "size": [
+            596.0,
+            842.0
+          ]
+        },
+        {
+          "page": 2,
+          "chars": 577,
+          "images": 1,
+          "size": [
+            596.0,
+            842.0
+          ]
+        },
+        {
+          "page": 3,
+          "chars": 162,
+          "images": 1,
+          "size": [
+            596.0,
+            842.0
+          ]
+        },
+        {
+          "page": 4,
+          "chars": 0,
+          "images": 1,
+          "size": [
+            596.0,
+            842.0
+          ]
+        },
+        {
+          "page": 5,
+          "chars": 850,
+          "images": 1,
+          "size": [
+            596.0,
+            842.0
+          ]
+        },
+        {
+          "page": 6,
+          "chars": 513,
+          "images": 0,
+          "size": [
+            596.0,
+            842.0
+          ]
+        },
+        {
+          "page": 7,
+          "chars": 253,
+          "images": 1,
+          "size": [
+            596.0,
+            842.0
+          ]
+        },
+        {
+          "page": 8,
+          "chars": 496,
+          "images": 1,
+          "size": [
+            596.0,
+            842.0
+          ]
+        },
+        {
+          "page": 9,
+          "chars": 0,
+          "images": 1,
+          "size": [
+            596.0,
+            842.0
+          ]
+        }
+      ],
+      "sha256": "0c9259a6fa4edf26e7166002b9b9ce0cdf6fa8fca4c9e054ca61e3d29c399e52",
+      "markdown_file": "04_bao_cao_tien_do_module_2.md",
+      "raw_text_file": "raw_text/S04.txt"
+    },
+    {
+      "index": 5,
+      "file": "Fahaha_Module4_Tuan1_ChiTiet.pdf",
+      "pages": [
+        {
+          "page": 1,
+          "chars": 745,
+          "images": 1,
+          "size": [
+            595.2755737304688,
+            841.8897705078125
+          ]
+        },
+        {
+          "page": 2,
+          "chars": 1696,
+          "images": 0,
+          "size": [
+            595.2755737304688,
+            841.8897705078125
+          ]
+        },
+        {
+          "page": 3,
+          "chars": 2034,
+          "images": 0,
+          "size": [
+            595.2755737304688,
+            841.8897705078125
+          ]
+        },
+        {
+          "page": 4,
+          "chars": 1990,
+          "images": 0,
+          "size": [
+            595.2755737304688,
+            841.8897705078125
+          ]
+        },
+        {
+          "page": 5,
+          "chars": 2837,
+          "images": 0,
+          "size": [
+            595.2755737304688,
+            841.8897705078125
+          ]
+        },
+        {
+          "page": 6,
+          "chars": 3126,
+          "images": 0,
+          "size": [
+            595.2755737304688,
+            841.8897705078125
+          ]
+        }
+      ],
+      "sha256": "2600e2d25a322571d963ef877677230aec0e6592ada417907956dee8115d41d3",
+      "markdown_file": "05_module_4_tuan_1_chi_tiet.md",
+      "raw_text_file": "raw_text/S05.txt"
+    },
+    {
+      "index": 6,
+      "file": "Giao diện Book Shop.pdf",
+      "pages": [
+        {
+          "page": 1,
+          "chars": 160268,
+          "images": 10,
+          "size": [
+            9284.0,
+            3907.0
+          ]
+        }
+      ],
+      "sha256": "c47de1ce69d234f9654b07173851e21e1e249da4384b19963c0d3b56d1e8038d",
+      "markdown_file": "06_giao_dien_book_shop.md",
+      "raw_text_file": "raw_text/S06.txt"
+    },
+    {
+      "index": 7,
+      "file": "Usecase Module 3.pdf",
+      "pages": [
+        {
+          "page": 1,
+          "chars": 0,
+          "images": 1,
+          "size": [
+            612.0,
+            792.0
+          ]
+        }
+      ],
+      "sha256": "1d2ae1539d886541e75bdc6b2a15f12a05838d0f8911079ee1201c6486e99026",
+      "markdown_file": "07_use_case_module_3.md",
+      "raw_text_file": "raw_text/S07.txt"
+    }
+  ]
+}

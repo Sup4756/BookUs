@@ -51,15 +51,15 @@
 
                         <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
                             <div class="admin-form-group">
-                                <label asp-for="Input.ISBN">Mã ISBN <span style="color:#dc2626">*</span></label>
-                                <input asp-for="Input.ISBN" class="admin-form-control text-mono" placeholder="9786041234561" maxlength="13" />
-                                <div class="admin-form-hint">10 - 13 chữ số, duy nhất toàn hệ thống</div>
+                                <label asp-for="Input.ISBN">Mã ISBN (tùy chọn)</label>
+                                <input asp-for="Input.ISBN" class="admin-form-control text-mono" placeholder="9786041234561" maxlength="17" />
+                                <div class="admin-form-hint">ISBN-13 đúng checksum; để trống nếu chưa xác minh.</div>
                                 <span asp-validation-for="Input.ISBN" class="admin-form-feedback"></span>
                             </div>
 
                             <div class="admin-form-group">
                                 <label asp-for="Input.SKU">Mã SKU kho</label>
-                                <input asp-for="Input.SKU" class="admin-form-control text-mono" placeholder="VH-0012" />
+                                <input asp-for="Input.SKU" class="admin-form-control text-mono" readonly placeholder="Hệ thống tự sinh khi tạo sách" />
                                 <div class="admin-form-hint">Mã định danh kho nội bộ</div>
                                 <span asp-validation-for="Input.SKU" class="admin-form-feedback"></span>
                             </div>
@@ -171,7 +171,7 @@
                             <label asp-for="Input.CoverImageUrl">URL Ảnh bìa</label>
                             <input asp-for="Input.CoverImageUrl" id="cover-url-input" class="admin-form-control" placeholder="/images/books/book.jpg"
                                    oninput="updateImagePreview(this.value)" />
-                            <div class="admin-form-hint">Đường dẫn ảnh cục bộ hoặc URL ngoài</div>
+                            <div class="admin-form-hint">File trong /images/books/; xem BOOK_COVERS.md.</div>
                         </div>
 
                         <!-- Khung xem trước ảnh bìa -->

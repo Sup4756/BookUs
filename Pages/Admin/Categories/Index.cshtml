@@ -87,13 +87,13 @@
                                     <td style="text-align:right">
                                         <div style="display:inline-flex;gap:.35rem">
                                             <button type="button"
-                                                    onclick="populateEditForm(@root.Id, '@Html.Raw(root.Name)', null)"
+                                                    data-category-id="@root.Id" data-category-name="@root.Name" data-parent-id="" onclick="populateEditForm(this.dataset.categoryId, this.dataset.categoryName, this.dataset.parentId)"
                                                     class="btn btn-secondary btn-sm"
                                                     title="Sửa danh mục">
                                                 ✏️ Sửa
                                             </button>
                                             <form method="post" asp-page-handler="Delete" asp-route-id="@root.Id" style="display:inline"
-                                                  onsubmit="return confirm('Bạn có chắc muốn xóa danh mục \'@Html.Raw(root.Name)\'?')">
+                                                  data-category-name="@root.Name" onsubmit="return confirm('Xóa danh mục: ' + this.dataset.categoryName + '?')">
                                                 <button type="submit" class="btn btn-secondary btn-sm" style="color:#dc2626" title="Xóa danh mục">
                                                     🗑️ Xóa
                                                 </button>
@@ -125,13 +125,13 @@
                                         <td style="text-align:right">
                                             <div style="display:inline-flex;gap:.35rem">
                                                 <button type="button"
-                                                        onclick="populateEditForm(@child.Id, '@Html.Raw(child.Name)', @root.Id)"
+                                                        data-category-id="@child.Id" data-category-name="@child.Name" data-parent-id="@root.Id" onclick="populateEditForm(this.dataset.categoryId, this.dataset.categoryName, this.dataset.parentId)"
                                                         class="btn btn-secondary btn-sm"
                                                         title="Sửa danh mục">
                                                     ✏️ Sửa
                                                 </button>
                                                 <form method="post" asp-page-handler="Delete" asp-route-id="@child.Id" style="display:inline"
-                                                      onsubmit="return confirm('Bạn có chắc muốn xóa danh mục \'@Html.Raw(child.Name)\'?')">
+                                                      data-category-name="@child.Name" onsubmit="return confirm('Xóa danh mục: ' + this.dataset.categoryName + '?')">
                                                     <button type="submit" class="btn btn-secondary btn-sm" style="color:#dc2626" title="Xóa danh mục">
                                                         🗑️ Xóa
                                                     </button>

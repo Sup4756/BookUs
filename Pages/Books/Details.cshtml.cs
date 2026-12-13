@@ -1,16 +1,21 @@
 using BookUs.Data;
 using BookUs.Models;
+using BookUs.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 
 namespace BookUs.Pages.Books;
 
-public class DetailsModel : PageModel
+public class DetailsModel : UiPage
 {
     private readonly ApplicationDbContext _db;
 
-    public DetailsModel(ApplicationDbContext db) => _db = db;
+    private readonly CartService _carts;
+    private readonly ReviewService _reviews;
+    public DetailsModel(ApplicationDbContext db, CartService carts, ReviewService reviews)
+    { _db = db; _carts = carts; _reviews = reviews; }
+    public List<BookReview> Reviews { get; set; } = [];
 
     public Book Book { get; set; } = null!;
     public List<Book> RelatedBooks { get; set; } = new();
@@ -28,7 +33,7 @@ public class DetailsModel : PageModel
             .Include(b => b.Publisher)
             .FirstOrDefaultAsync(b => b.Id == id);
 
-        if (book == null || book.IsDeleted)
+        if (book == null || book.IsDeleted || !book.IsForSale)
             return NotFound();
 
         Book = book;
@@ -53,14 +58,24 @@ public class DetailsModel : PageModel
             ? book.Description[..157] + "..."
             : book.Description;
 
+        Reviews = await _db.BookReviews.Where(r => r.BookId == id && !r.IsHidden && !r.IsDeleted).OrderByDescending(r => r.Id).ToListAsync();
         return Page();
     }
 
-    // Handler thêm vào giỏ (Module 3 sẽ hoàn thiện)
-    public IActionResult OnPostAddToCart(int id)
+    public Task<IActionResult> OnPostAddToCartAsync(int id) => RunAsync(async () =>
     {
-        // TODO Module 3: Thêm CartItem
+        await _carts.SetAsync(id, Qty, true);
         TempData["CartMsg"] = $"Đã thêm vào giỏ (SL: {Qty})";
         return RedirectToPage(new { id });
-    }
+    });
+    public Task<IActionResult> OnPostReviewAsync(int id, int rating, string content) => RunAsync(async () =>
+    {
+        if (User.Identity?.IsAuthenticated != true) return Challenge();
+        await _reviews.SaveAsync(id, rating, content); return RedirectToPage(new { id });
+    });
+    public Task<IActionResult> OnPostDeleteReviewAsync(int id) => RunAsync(async () =>
+    {
+        if (User.Identity?.IsAuthenticated != true) return Challenge();
+        await _reviews.DeleteAsync(id); return RedirectToPage(new { id });
+    });
 }

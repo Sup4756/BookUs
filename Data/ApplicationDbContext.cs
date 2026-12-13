@@ -1,9 +1,10 @@
 using BookUs.Models;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 
 namespace BookUs.Data;
 
-public class ApplicationDbContext : DbContext
+public partial class ApplicationDbContext : IdentityDbContext<ApplicationUser>
 {
     public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
         : base(options) { }
@@ -73,6 +74,8 @@ public class ApplicationDbContext : DbContext
 
         // ===== Global Query Filter: IsDeleted (Soft Delete) =====
         modelBuilder.Entity<Book>()
-            .HasQueryFilter(b => !b.IsDeleted);
+            .HasQueryFilter(b => !b.IsDeleted && b.IsForSale);
+
+        ConfigureCommerce(modelBuilder);
     }
 }

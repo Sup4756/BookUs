@@ -43,16 +43,7 @@
         <!-- Cột trái: Ảnh bìa -->
         <div>
             <div class="book-detail__cover-main">
-                @if (!string.IsNullOrEmpty(book.CoverImageUrl))
-                {
-                    <img src="@book.CoverImageUrl" alt="Bìa sách @book.Title"
-                         onerror="this.style.display='none';this.nextElementSibling.style.display='flex'" />
-                    <div class="placeholder" style="display:none">📖</div>
-                }
-                else
-                {
-                    <div class="placeholder">📖</div>
-                }
+                <partial name="_BookCover" model="new BookUs.Models.BookCoverViewModel(book.CoverImageUrl, book.Title)" />
             </div>
             <div class="book-detail__thumbs">
                 @for (int t = 0; t < 4; t++)
@@ -187,8 +178,7 @@
                     <div class="text-mono" style="font-size:.7rem;color:#888">@book.ReviewCount đánh giá</div>
                 </div>
                 <div style="font-size:.8rem;color:#888;font-style:italic">
-                    Tính năng đánh giá & bình luận chi tiết<br>
-                    sẽ được hoàn thiện ở <strong>Module 4</strong>.
+                    Chỉ tài khoản có đơn Hoàn tất chứa sách này mới được viết đánh giá.
                 </div>
             </div>
             @if (book.ReviewCount == 0)
@@ -203,6 +193,22 @@
     </div>
 </section>
 
+<section class="card" style="padding:1rem">
+<h2>Đánh giá của độc giả</h2>
+@foreach (var review in Model.Reviews)
+{
+    <article><p>@review.Rating/5 — Đã mua sách này</p><p style="white-space:pre-wrap">@review.Content</p></article>
+}
+@if (User.Identity?.IsAuthenticated == true)
+{
+    <form method="post" asp-page-handler="Review">
+        <label>Số sao <input type="number" name="rating" min="1" max="5" required /></label>
+        <label>Nội dung <textarea name="content" maxlength="5000" required></textarea></label>
+        <button type="submit">Lưu đánh giá của tôi</button>
+    </form>
+    <form method="post" asp-page-handler="DeleteReview"><button type="submit">Xóa mềm đánh giá của tôi</button></form>
+}
+</section>
 <!-- ===== RELATED BOOKS ===== -->
 @if (Model.RelatedBooks.Any())
 {
