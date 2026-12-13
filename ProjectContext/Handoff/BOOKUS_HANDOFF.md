@@ -1,67 +1,73 @@
-# BookUs — bàn giao để tiếp tục triển khai
+# BookUs — bàn giao để tiếp tục hoàn thiện sản phẩm
 
-> Cập nhật 14/12/2026: đây là ảnh chụp hiện trạng **trước** lượt người dùng yêu cầu sửa code. Các mục “chưa có” bên dưới có thể đã được xử lý một phần. Đọc [IMPLEMENTATION_NOTES.md](../../IMPLEMENTATION_NOTES.md), [BOOK_COVERS.md](../../BOOK_COVERS.md) và bộ kiểm tra hiện tại để biết phần đã thay đổi; không dùng tài liệu khảo sát cũ thay cho nghiệm thu.
+Cập nhật: 14/12/2026, workspace D:\Homework\DotNet\BookUs, nhánh Thinh, HEAD 51b36ad.
+Đây là hiện trạng source và bằng chứng đã có, không phải biên bản nghiệm thu đầy đủ.
+Bản khảo sát trước cập nhật được giữ nguyên tại [BOOKUS_HANDOFF_20261214_before_update.md](BOOKUS_HANDOFF_20261214_before_update.md); không dùng các mô tả “chưa có” trong bản đó làm hiện trạng.
 
-Ngày khảo sát: 13/12/2026, khoảng 23:37 (UTC+7). Workspace: `D:\Homework\DotNet\BookUs`.
-Đây là tài liệu bàn giao kết quả đọc source và thiết kế, không phải biên bản nghiệm thu ứng dụng.
+## 1. Mục tiêu và cách tiếp tục
 
-## 1. Đọc nhanh cho người nhận
+**Mục tiêu hiện hành:** rà soát điểm còn vướng trước khi code, sau đó ưu tiên hoàn thành sản phẩm chạy được từ giao diện đến backend và lưu dữ liệu. Kiểm thử tự động để lượt sau; không cắt yêu cầu, validation, phân quyền, xử lý lỗi hoặc tính nhất quán dữ liệu.
 
-Tiếp tục từ **nhánh Thinh** của repo [Sup4756/BookUs](https://github.com/Sup4756/BookUs). Các nhánh khác chỉ là bản nháp để tham khảo; không tự merge toàn bộ.
-Dùng **Razor Pages + Service + API trong cùng một ứng dụng ASP.NET Core**, **SQL Server** làm DB chuẩn.
-Tận dụng catalog đang có; bổ sung Identity/phân quyền, giỏ–đơn–COD, VNPAY Sandbox, cộng đồng, Follow/Reading List/điểm.
-Không hiểu tài liệu thiết kế là các chức năng đã chạy. Phần lớn luồng ngoài catalog chưa có trên Thinh.
+Tiếp tục trên Thinh; kiến trúc Razor Pages + Service + API trong một ứng dụng ASP.NET Core, EF Core, SQL Server/LocalDB. Tận dụng phần đã có, không làm lại toàn bộ và không merge nhánh nháp tùy tiện.
+Các goal ở mục 8 là mục tiêu công việc trong handoff, không phải kết quả đã hoàn thành.
 
-Trước khi lập migration: đọc mục 5 về các chi tiết thiết kế cần đồng bộ. Trước khi demo: xử lý các lỗi/rủi ro mục 6 và chạy các ca nghiệm thu mục 10.
+**Quy trình bắt buộc cho lượt triển khai tiếp theo:**
 
-**Không sửa danh sách chức năng đã nộp.** Không tự sửa đặc tả khi chỉ được yêu cầu review; nếu phát hiện mâu thuẫn, ghi vị trí và xin quyết định nghiệp vụ.
-Không đưa secret, mật khẩu tài khoản seed, token VNPAY hoặc connection string vào tài liệu, log hay commit.
+1. Đọc các nguồn mục 2 và source. Báo cáo bảng rà soát ngắn theo mục 7; chưa sửa Word/ERD/ma trận/HTML thiết kế trong giai đoạn này.
+2. Sau báo cáo, nếu không có blocker thì code ngay, không hỏi lại có bắt đầu không. Nếu cần quyết định nghiệp vụ, hỏi gộp một lượt, nêu đề xuất/ảnh hưởng; trong lúc chờ vẫn làm phần độc lập. Chỉ chặn phần phụ thuộc câu trả lời.
+3. Không viết/chạy unit, integration, E2E; không tạo test scaffold, coverage hoặc CI test; không chạy bộ test có sẵn để kiểm tra tổng quát. Ghi tình huống vào [TEST_BACKLOG.md](../../TEST_BACKLOG.md). Giữ nguyên test hiện hữu, không xóa để né yêu cầu. Chỉ thị hoãn test của người dùng áp dụng cho lượt này kể cả quy tắc skill mặc định đòi test mới.
+4. Được build, chạy app, mở UI kiểm tra nhanh luồng vừa làm; sửa lỗi build/runtime để sản phẩm hoạt động. Bảo mật/backend validation/xử lý lỗi vẫn phải làm trong implementation.
+5. Bàn giao kết quả thực tế, thiếu cấu hình, phần thiếu, backlog test và quyết định chờ chốt. Không ghi thành công giả. Chưa commit/push/deploy; không sửa bản backup gốc.
+
+Prompt tiếp tục nguyên văn ở mục 13. File [BOOKUS_HANDOFF.md tại root](../../BOOKUS_HANDOFF.md) chỉ dẫn về tài liệu này để prompt tìm đúng nguồn.
 
 ## 2. Nguồn làm chuẩn và thứ tự đọc
 
-| Nguồn | Vai trò và cách sử dụng |
+| Nguồn | Vai trò/cách dùng |
 |---|---|
-| [AGENTS.md](../../AGENTS.md) | Chỉ dẫn dự án. Coding dùng Ponytail full; giữ nguyên yêu cầu/validation/security/test. Impeccable không tự init/redesign. |
-| [Danh sách chức năng đã nộp](../Nhóm%207%20Danh%20Sách%20Đăng%20Ký%20Chức%20Năng.docx) | Chuẩn phạm vi đăng ký, **bất biến**. Bổ sung sau này không được ghi ngược vào file này. |
-| [Đặc tả đã chốt](../Dac_ta_he_thong_ban_sach_va_cong_dong_doc_sach%20(2).docx) | Quy tắc nghiệp vụ và nghiệm thu FR-01–18, BR-01–12, NFR-01–08. Phạm vi bổ sung được ghi riêng. |
-| [Thông tin môn học](../ThongTinDuAn.md) | Ghi chú yêu cầu giảng viên, số bảng, tái tạo DB, báo cáo/slides; không tự coi nhận xét/ý tưởng cũ là tính năng đã chọn. |
-| [Thiết kế tổng hợp](../DesignReview/BookUs_ThietKe_DeXuat.html) | Kiến trúc, schema, ma trận, trạng thái, checklist. **Còn các điểm mục 5 chưa đồng bộ vào file này.** |
-| [Kiến trúc draw.io](../DesignReview/BookUs_KienTruc.drawio.xml) | Một ứng dụng, hai đầu vào Razor/API, Service dùng chung, Identity/cookie, EF Core/SQL Server, VNPAY. |
-| [ERD đang làm việc](../DesignReview/BookUs_ERD.drawio.xml) | Người dùng đã chỉnh hiển thị. Dùng bản này để tiếp tục xem/xuất hình; không ghi đè bằng backup. |
-| [Ma trận quyền CSV](../DesignReview/BookUs_MaTranPhanQuyen.csv) | 35 dòng P01–P35. Nội dung đối chiếu hiện khớp metadata trong HTML. Có điểm P25 cần sửa theo mục 5. |
-| [ERD gốc dự phòng](../DesignReview/Originals/BookUs_ERD.original.drawio.xml) | Khôi phục từ dữ liệu đã tạo trước khi người dùng chỉnh. Chỉ là bản lưu gốc; không bao gồm sửa thiết kế về sau. |
-| [Sơ đồ kiểm duyệt đã duyệt](../Unconfirmed/BookUs_Activity_KiemDuyet.drawio.xml) | Đã được người dùng duyệt; không mặc định toàn bộ thư mục Unconfirmed đều chưa duyệt. |
-| [Context 7 PDF](../Unconfirmed/CODEX_PDF_CONTEXT.md) | Bản tổng hợp có nguồn/trang; sơ đồ cũ phải đối chiếu đặc tả. Không tuyên bố đã kiểm tra trực quan toàn bộ PDF từ bản chép này. Studocu không quan trọng theo người dùng. |
+| [AGENTS.md](../../AGENTS.md) | Ponytail full; giữ đủ behavior/security/accessibility. Không tự init/redesign bằng Impeccable. Chỉ thị trực tiếp hoãn test trong prompt ưu tiên hơn quy trình test mặc định. |
+| [Danh sách chức năng đã nộp](../Nhóm%207%20Danh%20Sách%20Đăng%20Ký%20Chức%20Năng.docx) | Word thứ nhất, phạm vi đăng ký bất biến; không ghi ngược phần bổ sung vào đây. |
+| [Đặc tả đã chốt](../Dac_ta_he_thong_ban_sach_va_cong_dong_doc_sach%20%282%29.docx) | Word thứ hai; FR-01–18, BR-01–12, NFR-01–08; đối chiếu cả phần bổ sung/quyết định cuối. |
+| [Thông tin môn học](../ThongTinDuAn.md) | Yêu cầu môn, số bảng, báo cáo/slides. Ý tưởng/ghi chú cũ không tự thành scope. |
+| [Thiết kế tổng hợp](../DesignReview/BookUs_ThietKe_DeXuat.html) | Metadata schema, quyền, workflow; còn chênh lệch H-01–05 ở mục 5, không phải source đã triển khai đủ. |
+| [Kiến trúc draw.io](../DesignReview/BookUs_KienTruc.drawio.xml) | Razor/API gọi Service dùng chung, Identity/cookie, SQL Server, VNPAY. |
+| [ERD hiện hành](../DesignReview/BookUs_ERD.drawio.xml) | Bản người dùng đã chỉnh hiển thị; dùng bản này khi phát triển thiết kế được phép. |
+| [Ma trận quyền](../DesignReview/BookUs_MaTranPhanQuyen.csv) | P01–P35; kiểm riêng P10/FR-10, P13 và P26–29/FR-13, P25/refund. |
+| [Sơ đồ kiểm duyệt đã duyệt](../BookUs_Activity_KiemDuyet.drawio.xml) | File đang ở ProjectContext root; working tree đang thể hiện chuyển khỏi Unconfirmed. Nội dung đối chiếu khớp bản tracked cũ khi chuẩn hóa xuống dòng; không tự phục hồi/xóa/di chuyển lại. |
+| [ERD backup gốc](../DesignReview/Originals/BookUs_ERD.original.drawio.xml), [ghi chú backup](../DesignReview/Originals/README.md) | Chỉ để đối chiếu; tuyệt đối không ghi đè. Ghi chú lịch sử có thể chứa đường dẫn/trạng thái Git cũ. |
+| [IMPLEMENTATION_NOTES.md](../../IMPLEMENTATION_NOTES.md) | Ghi chú bản sửa code 14/12; các lệnh test trong đây là tài liệu lịch sử, không phải chỉ thị chạy trong lượt tiếp theo. |
+| [BOOK_COVERS.md](../../BOOK_COVERS.md), [BOOK_COVER_MAPPING.csv](../../BOOK_COVER_MAPPING.csv), [SeedCatalog](../../Data/SeedCatalog.cs) | Đối chiếu bìa theo SKU ổn định; CSV không được app tự import. |
+| [Context 7 PDF](../Unconfirmed/CODEX_PDF_CONTEXT.md) | Tham khảo có nguồn/trang; không thay hai Word hay biến tài liệu cũ thành quyết định đã duyệt. Không cần ưu tiên Studocu. |
+| [TEST_BACKLOG.md](../../TEST_BACKLOG.md) | Ca kiểm thử hoãn, không phải kết quả PASS hay danh sách tính năng được phép bỏ. |
+| [Source](../../Program.cs), Models/Pages/Services/Security/Controllers/Data | Bằng chứng implementation hiện tại; code không có quyền tự đổi yêu cầu. |
 
-Không lấy file mới nhất làm nguồn đúng nhất. Nếu thiết kế/code khác yêu cầu, FR/BR và quyết định đã chốt là căn cứ đối chiếu.
-Mâu thuẫn đã biết về tích điểm: danh sách đã nộp loại khỏi phạm vi đăng ký và dùng công thức tiền sách + ship; đặc tả FR-18/BR-05 bổ sung đổi điểm theo lựa chọn sau đó của người dùng. Giữ nguyên danh sách; trong báo cáo phân biệt **chức năng đăng ký** và **phần nhóm làm thêm**.
+Khi tài liệu khác nhau, chỉ áp dụng quyết định đã được người dùng chốt rõ. Nếu vẫn mâu thuẫn, ghi chính xác nguồn và hỏi gộp; không tự chọn tài liệu mới nhất hoặc lấy code làm chuẩn nghiệp vụ.
+Điểm/Follow/Reading List/like sách và comment là phần bổ sung đã chọn; phân biệt với phạm vi đăng ký, không sửa danh sách đã nộp để hợp thức hóa.
 
-Dấu vân tay SHA-256 bản chuẩn tại lần đọc này:
+SHA-256 xác nhận lại trong lượt cập nhật này:
 
-- Đặc tả: `62bc89405953e8b57ebb0318e086e440b8830cda36c0c9a76deb93fad81b6f35`.
-- Danh sách đã nộp: `ae90315c9b335ff49623df522379245e29591e7e844f442dd6581a9ae79890a6`.
-
-## 3. Hiện trạng Git/GitHub
-
-Các lệnh kiểm tra chỉ đọc: status, log/show, branch/for-each-ref, ls-tree/ls-files và ls-remote. Không fetch/pull/checkout/push.
-
-| Mục | Kết quả |
+| Tài liệu | SHA-256 |
 |---|---|
-| Nhánh local | Thinh, HEAD `1960bf1` — checkpoint |
-| Nhánh Thinh trên GitHub tại lúc truy vấn | `e541c2278609fe7103fb0f1acc1aef80f89758d5` |
-| Chênh lệch | Local ahead 1, behind 0 so với ref origin/Thinh; ref này khớp SHA vừa đọc trực tiếp từ GitHub. |
-| Nội dung commit local đó | Chỉ xóa README.md 2 dòng; **không phải một commit chức năng chưa được đưa lên remote**. |
-| Upstream của Thinh | Chưa cấu hình ở local. Đây là việc phối hợp Git cần thiết lập sau, không phải bằng chứng mất code. |
-| Default branch trên remote | master, `ee4d7f9`; clone mặc định không vào Thinh. |
-| Thay đổi tracked | Không có tại thời điểm khảo sát. |
-| Untracked | .agents/, .codex/, .impeccable/, AGENTS.md, ProjectContext/. Các file mới của lượt này cũng nằm trong ProjectContext. |
-| Tài liệu bàn giao trên GitHub | ProjectContext và AGENTS.md hiện untracked, nên người clone chưa nhận được chúng. Cần gửi kèm hoặc đưa vào Git có chọn lọc trong một bước được cho phép riêng. |
-| README/migrations/CI | Local Thinh không có README, thư mục migrations hoặc workflow .github được track. Snapshot remote Thinh có README; không thấy migrations/workflow ở cây ref này. |
-| API GitHub | GET metadata, branch protection, Actions và commit status đều trả HTTP 404 khi không đăng nhập. **Chưa xác minh repo private/public, quyền cộng tác, bảo vệ nhánh, CI/checks hoặc security alerts.** Không kết luận repo bị xóa/hỏng. |
-| Kiểm tra secret có giới hạn | Không thấy mẫu private key/GitHub token/AWS access-key trong các text file đang track được quét; cấu hình đọc không có trường password/user trong connection string. Không kiểm tra toàn bộ lịch sử và không coi đây là chứng nhận không có secret. |
+| Đặc tả Word | 62bc89405953e8b57ebb0318e086e440b8830cda36c0c9a76deb93fad81b6f35 |
+| Danh sách đã nộp Word | ae90315c9b335ff49623df522379245e29591e7e844f442dd6581a9ae79890a6 |
+| ERD hiện hành | ac7ff45c7b0585801c00d20552ccfc1d886d576e9b66b8e4d90300a7559a6eab |
+| ERD backup gốc | 9caf90e77f0f6e14d1fd7a495470b195664835dbcc35aa2636cdccaee39f8259 |
 
-Người nhận cần quyền truy cập repo, chọn đúng Thinh và nhận bộ ProjectContext. Không dùng `git add .` để vô tình đưa toàn bộ cache, cấu hình agent, tài liệu không cần thiết vào repo.
-Lượt này chưa commit/push hoặc gửi nội dung cho bất kỳ thành viên nào.
+## 3. Git và phạm vi bảo toàn
+
+| Mục | Hiện trạng đọc ngày 14/12/2026 |
+|---|---|
+| Nhánh làm việc | Thinh, HEAD 51b36ad — update. |
+| Ref origin/Thinh và origin/master lưu local | Cùng 51b36ad tại lúc đọc; lượt cập nhật handoff không fetch/ls-remote để xác minh GitHub mới hơn. |
+| master local | ee4d7f9, chậm 3 commit so với ref origin/master. Không dùng master local làm baseline source mới nhất. |
+| Upstream Thinh | Chưa cấu hình theo git branch -vv. Không tự sửa cấu hình Git trong lượt tài liệu. |
+| Tài liệu/code đã track | AGENTS, ProjectContext/handoff, migrations, Tests, ghi chú triển khai và mapping bìa đã có trong Git. Các nhận định “chưa track/chưa có migrations” của khảo sát cũ đã lỗi thời. |
+| Thay đổi có sẵn khi bắt đầu | Xóa tracked ProjectContext/Unconfirmed/BookUs_Activity_KiemDuyet.drawio.xml và thêm untracked ProjectContext/BookUs_Activity_KiemDuyet.drawio.xml; giữ nguyên. |
+| Thay đổi của lượt này | Chỉ handoff, bản lưu handoff trước cập nhật, điểm vào ở root và TEST_BACKLOG.md. |
+| CI/protection/quyền GitHub | Chưa xác minh mới. Chưa có workflow .github trong phần đã khảo sát; không khẳng định bảo vệ nhánh/CI đã bật. |
+
+Không tự commit/push/deploy, checkout/reset hoặc sửa thay đổi có sẵn. Không đưa secret/password/token vào tài liệu/log/Git; không in nội dung cấu hình riêng.
+Không suy từ ref lưu local rằng người nhận đã có DB hoặc tài khoản chạy được.
 
 ## 4. Quyết định nghiệp vụ đã chốt
 
@@ -116,161 +122,296 @@ Lượt này chưa commit/push hoặc gửi nội dung cho bất kỳ thành vi�
 - Điểm không đổi thành tiền mặt; tách hoàn điểm khỏi hoàn tiền thực thu. Lưu tỷ lệ quy đổi/chính sách tại lúc đặt và ledger gắn đơn.
 - Ví dụ: sách 200.000đ + ship 25.000đ − 500 điểm × 100đ = 175.000đ; thưởng 15 điểm sau hoàn tất và trả tiền.
 
-## 5. Thiết kế đang dùng và các điểm bắt buộc đồng bộ
+## 5. Thiết kế còn mở và chênh lệch với implementation
 
-ERD hiện đề xuất **37 bảng**, **27 được tính**, **10 không tính** theo quy ước môn: tính Identity/phân quyền, không tính bảng trung gian.
-Phép đếm thận trọng còn loại cả CartItems/OrderItems; không tự thêm bảng vô nghĩa để đủ số.
-Có 64 quan hệ FK trong metadata; ERD chia 7 tab, quan hệ xuyên module ghi ở trường/chú thích.
-Đây chưa là DB đã tạo, chưa là xác nhận giảng viên đã chấp nhận phép đếm. Sau migration phải đếm lại từ schema thật và giải thích từng bảng.
+### 5.1 Ba điểm thiết kế bắt buộc rà lại
 
-Bốn file thiết kế vẫn lưu nội dung trước vòng phản biện cuối; **không coi chúng đã đồng bộ các sửa sau**:
+“Ba điểm” trong prompt là **H-01, H-02, H-03** của handoff gốc; không được bỏ vì code đã xử lý một phần.
 
-| Mã | Vị trí | Điều cần thực hiện trước khi dùng làm chuẩn |
+| Mã | Thiết kế còn vướng | Code hiện tại | Việc tiếp theo |
+|---|---|---|---|
+| H-01 | Ma trận P25 chỉ cho hoàn tiền đơn đã hủy, trong khi trường hợp thu trùng ở đơn còn hiệu lực cũng cần hồ sơ hoàn. | PaymentService.ReceiveAsync mở RefundCase cho thu trùng/thu sau hủy; ResolveRefundAsync giữ Paid cho đơn còn hiệu lực khi hoàn khoản thu thừa. | Đối chiếu lại căn cứ đã chốt; ghi lệch P25/HTML/ERD vào bảng rà soát. Không sửa tài liệu ở giai đoạn 1; không tự thu hẹp code hoặc mở rộng scope khi còn mâu thuẫn nghiệp vụ. |
+| H-02 | Thiết kế chưa cụ thể hóa chống tạo đơn lặp; CheckoutRequestId + unique theo user chỉ là phương án khuyến nghị trước đây. | OrderService dùng ticket DataProtection gắn user, mã đơn, dòng/giá; Orders.Code unique; cùng ticket/nội dung trả đơn cũ, nội dung khác bị từ chối. | Rà atomicity/idempotency và khoảng cách thiết kế–code. Không bắt buộc thêm cột mới chỉ để giống tên phương án cũ khi hành vi đã đáp ứng. Hoãn test cạnh tranh vào backlog. |
+| H-03 | P21/P23 và đường chuyển Completed phải cùng guard tiền, receipt/history/điểm một lần trong transaction. | OrderService.MoveAsync và PaymentRules kiểm COD giao+thu rõ ràng hoặc VNPAY Paid; ghi history/receipt/points trong transaction. | Rà mọi caller/handler không đi vòng guard; không coi code có guard là đã nghiệm thu trên SQL Server thật. |
+
+H-01–03 là các điểm phản biện kỹ thuật từ bàn giao cũ; việc đồng bộ tài liệu chỉ làm ở giai đoạn phù hợp sau rà soát, không ghi đè bản gốc.
+Nếu đối chiếu vẫn không đủ căn cứ quyết định nghiệp vụ, hỏi người dùng một lượt; các phần độc lập vẫn tiếp tục.
+
+### 5.2 Hai cạnh nghiệp vụ liên quan còn phải theo dõi
+
+- **H-04 — giữ kho/đơn chưa trả:** chưa chốt thời hạn và chính sách tự hết hạn. URL attempt VNPAY hiện có hiệu lực 15 phút; đó không phải quyết định tự hủy đơn/hoàn kho sau 15 phút. Không tự thêm auto-cancel. Có thể tiếp tục luồng nhân viên hủy hợp lệ, chỉ chặn phần tự động cần chính sách.
+- **H-05 — request/attempt Pending:** code chặn Shipping khi còn yêu cầu hủy Pending; nhân viên hủy trực tiếp đóng request chờ. PaymentService không để attempt lỗi phủ định khoản đã thu và giữ Pending nếu còn attempt chờ. Cần rà màn hình/trạng thái chưa xác nhận, không đánh dấu toàn bộ đã nghiệm thu.
+
+### 5.3 Số bảng và phần thiết kế chưa thành code
+
+ERD/metadata HTML: 37 bảng vật lý, 27 được tính, 10 không tính theo quy ước đang dùng.
+InitialSecurityCommerce hiện chứa 25 lệnh CreateTable, tương ứng **20 bảng được tính** nếu đối chiếu cùng metadata. Đây là đếm tĩnh migration, chưa phải schema SQL Server đã tạo.
+Không được ghi “đã đạt 25 bảng” vì thấy 25 bảng vật lý; đích môn học vẫn ít nhất 25 bảng được tính, không tính bảng trung gian.
+
+12 bảng thiết kế chưa có trong initial migration: UserProfiles, ShippingAddresses, BookImages, Comments, BookLikes, ReviewLikes, CommentLikes, ModerationReports, ModerationActions, ReadingLists, ReadingListItems, UserFollows.
+Đây là khoảng cách thiết kế–code cần rà yêu cầu cho từng bảng, không phải mệnh lệnh tạo đủ bảng bằng mọi giá.
+Đặc biệt BookImages không có nghĩa đã chốt upload nhiều ảnh/bảng quản lý bìa mới; bìa hiện dùng Books.CoverImageUrl. Không thêm bảng vô nghĩa để đủ số; khi thiết kế thừa hoặc thiếu yêu cầu thì báo nguồn/ảnh hưởng trước.
+
+## 6. Source hiện tại: có gì và chưa có gì
+
+Các trạng thái dưới đây là đọc source, kết hợp bằng chứng kiểm tra trước yêu cầu hoãn test; **chưa phải xác nhận tất cả luồng chạy trên LocalDB/UI thật**.
+
+| Luồng | Đã có trong source | Còn phải hoàn thiện/xác nhận |
 |---|---|---|
-| H-01 | P25 / RefundCases / luồng thu trùng | Hiện P25 chỉ cho đơn đã hủy nhưng thiết kế có thu trùng ở đơn còn hiệu lực. Cho phép hồ sơ hoàn của khoản thu trùng hoặc khoản cần hoàn do hủy. Hoàn khoản thu thừa không biến toàn bộ đơn còn hiệu lực thành Refunded. Phân biệt trạng thái khoản giao dịch/hồ sơ với thanh toán của đơn. |
-| H-02 | Checkout / Orders | Chưa đặc tả cụ thể chống gửi tạo đơn lặp. Khuyến nghị thêm CheckoutRequestId + unique theo UserId; request lặp trả đơn cũ; cùng key nhưng nội dung khác phải bị từ chối. Commit khóa chống lặp cùng đơn/kho/điểm, không chỉ disable nút. Cập nhật ERD/dictionary và test. |
-| H-03 | P21/P23 / Order service | Mọi đường chuyển Completed phải kiểm điều kiện tiền: COD xác nhận đã giao + thu tiền; VNPAY Paid. Không để handler chuyển trạng thái chung bỏ qua guard/cộng điểm. Hoàn tất + receipt/history + điểm trong transaction, đúng một lần. |
-| H-04 | VNPAY / checkout | Làm rõ thời hạn trả tiền/giữ kho cho đơn chưa trả, điều kiện retry và kết quả khi hết hạn. Chưa có thời hạn cụ thể được người dùng chốt; không tự đặt rồi ghi là quyết định đã có. Có thể trước mắt cho nhân viên hủy hợp lệ, nhưng phải xử lý đơn treo và minh bạch trong demo. |
-| H-05 | Trạng thái request/giao dịch | Định nghĩa xử lý yêu cầu hủy còn Pending khi đơn sắp Shipping; không để request treo vô hạn. Định nghĩa cách hiển thị Pending khi chưa có xác nhận tiền; một attempt lỗi không phủ định khoản đã thu. |
+| Catalog FR-01–03, FR-08 | Trang chủ/list/chi tiết/danh mục, Admin sách/danh mục; SKU tự sinh và bất biến, ISBN-13/checksum/unique, IsForSale/soft delete; category encode và chống cây vòng. | CRUD tác giả/NXB và phạm vi quản lý ảnh còn phải đối chiếu FR-08; chưa có màn hình riêng tương ứng trong Pages/Admin. Rà đủ yêu cầu và chạy nhanh trên SQL Server. |
+| Identity/quyền FR-04, FR-14 | Register/Login/Logout; Customer lúc đăng ký; role cố định; policy bảo vệ Admin; AccountAdminService khóa/role/audit/stamp, bảo vệ Admin cuối cùng; UI tìm email và gán role/khóa. | Chưa có module hồ sơ cá nhân/sổ địa chỉ đầy đủ (UserProfiles/ShippingAddresses); chưa thấy màn hình đọc audit riêng P33. Không đồng nhất có Identity với xong FR-04/14. |
+| Giỏ/checkout FR-05–07 | Guest cart lưu DB với cookie Secure/HttpOnly, merge khi đăng nhập; checkout ticket, ownership, snapshot, kiểm giá/tồn/điểm và transaction; giỏ thật thay TempData giả. | Chạy luồng trình duyệt/LocalDB, xử lý các vướng runtime phát hiện; không thay lỗi nghiệp vụ bằng thông báo thành công. |
+| Đơn/COD/hủy FR-07, FR-09 | Lịch sử/chi tiết đơn cá nhân, Admin/OrderStaff tìm mã/ngày/status; chuyển trạng thái/version, COD thu tiền khi hoàn tất; request cancel, quyết định có lý do, hủy trước Shipping, hoàn tồn/điểm. | Chạy vòng COD thật trên SQL Server; rà UI tra cứu giao dịch còn thiếu bộ lọc theo phương thức/thời gian/status như P24 (hiện lấy 100 dòng mới nhất). |
+| VNPAY/refund FR-15 | Start URL Sandbox, attempt riêng; IPN kiểm chữ ký/merchant/reference/amount/result; Return chỉ đọc trạng thái; xử lý lặp/trễ/thu trùng; UI xử lý RefundCase có căn cứ. | Chưa xác nhận merchant/IPN công khai hoặc giao dịch Sandbox thật. Thiếu cấu hình thì ghi rõ, không giả Paid/refund thành công; H-01/H-04 cần theo dõi. |
+| Review FR-10 | Tạo/sửa/xóa mềm của mình trên trang sách; completed purchase do backend kiểm, một user/book; rating/count tính lại, bỏ hidden/deleted, giữ hidden khi sửa. | Chạy UI/LocalDB; không coi review/rating là đã có hệ thống report/moderation. |
+| Like/comment FR-11–12 | Chưa thấy model/service/page tích hợp tương ứng. | Thực hiện luồng like, comment/reply một cấp, ownership, visibility, soft delete. |
+| Report/moderation FR-13 | Có sơ đồ đã duyệt, ma trận và role Moderator; chưa thấy module report/action/queue trong source. | Triển khai riêng luồng report → Moderator → Admin chuyển cấp, log/lý do/kết quả người báo cáo. FR-10 không thay FR-13. |
+| Follow/Reading List FR-16–17 | Chưa thấy model/service/page tích hợp. | Làm theo phạm vi bổ sung đã chốt; list private chỉ owner, follow không mở quyền private. |
+| Điểm FR-18 | PointAccount/ledger; dùng điểm khi checkout, cộng/hoàn cùng nghiệp vụ; số dư/lịch sử tại /Orders. | Chạy UI/LocalDB, bảo toàn công thức; không sửa số dư tay hay tạo điểm demo không có nghiệp vụ. |
+| Seed/migrations | 2 migration SQL Server và snapshot; seed theo SKU/khóa tự nhiên, không gán Id identity cố định; không EnsureCreated/seed tự động lúc mở app. | Chưa chạy migration/khởi tạo trên LocalDB thật, chưa có upgrade đã kiểm chứng cho DB cũ. |
+| Bìa/tài nguyên | Partial _BookCover fallback chữ có alt/aria; path local + mapping 9 SKU, seed giữ cover đã sửa; static files phục vụ file thêm sau build. | 9 JPEG còn thiếu, wwwroot/images/books hiện chỉ có .gitkeep. Fallback được chấp nhận trong lúc chờ ảnh thật; không chặn luồng cốt lõi. |
+| Runtime/packages | net10.0; EF/Identity/PKCS 10.0.16; không còn suppress NU1903; layout link tới luồng thật, validation scripts được chỉnh. | Máy người nhận cần SDK/VS/LocalDB phù hợp. Chưa có bằng chứng UI đầy đủ/triển khai sản phẩm. |
 
-H-01–03 là kết luận phản biện kỹ thuật cần hoàn thiện; H-04–05 là các cạnh nghiệp vụ còn phải làm rõ trong triển khai.
-Chi tiết đã khuyến nghị giữ: VNPAY Paid trước Preparing; COD giao+thu một thao tác; list mới private; tài khoản có thể nhiều role.
-Không tự đổi đặc tả hoặc danh sách đã nộp để hợp thức hóa một thiết kế/code lệch yêu cầu.
+SQL Server là chuẩn. Phần SQLite còn lại có chủ đích trong appsettings.json (nhánh cấu hình phụ), Program.cs (UseSqlite), package Microsoft.EntityFrameworkCore.Sqlite và Tests/Program.cs (SQLite trong RAM/EnsureCreated cho fixture).
+Không biến SQLite của bộ test thành chuẩn demo/production. Không tự xóa provider/test cũ trong lượt hoàn thiện sản phẩm; nếu cần bỏ nhánh SQLite thì đánh giá riêng phần phụ thuộc.
+Cấu hình private/environment có thể override cấu hình chung; khi chạy phải xác nhận provider/database thực tế mà không in secret.
 
-## 6. Source hiện có và lỗi/rủi ro cần xử lý
+## 7. Bảng rà soát đầu vào cho người tiếp theo
 
-Các phát hiện sau dựa vào đọc code; **chưa build/chạy để xác nhận hiện tượng runtime**.
+Đây là danh sách gợi ý có bằng chứng hiện có, **không thay báo cáo rà soát mới sau khi đọc toàn bộ nguồn**. Người tiếp theo phải cập nhật/thêm các xung đột phát hiện được.
 
-| Ưu tiên | Căn cứ | Hiện trạng / việc cần làm |
+Nhóm 1: cần người dùng quyết định, chặn phần phụ thuộc. Nhóm 2: tự xử lý kỹ thuật trong phạm vi đã chốt. Nhóm 3: có thể hoãn, vẫn chạy sản phẩm.
+
+| Vấn đề | Bằng chứng file/mục | Ảnh hưởng | Cách xử lý | Có chặn code không |
+|---|---|---|---|---|
+| Thời hạn giữ kho/đơn chưa trả chưa chốt | Mục 5/H-04; IMPLEMENTATION_NOTES, PaymentService.StartAsync | Không đủ căn cứ auto-expire/auto-cancel | Nhóm 1 nếu cần triển khai tự động: hỏi gộp thời hạn, điều kiện retry và xử lý tiền đến trễ; đề xuất tạm giữ luồng nhân viên xử lý hợp lệ | Chỉ chặn tự động hóa phụ thuộc chính sách, không chặn phần khác |
+| DB cũ chưa có migration history | Program Initialize guard; IMPLEMENTATION_NOTES phần DB | Initial không nâng an toàn DB EnsureCreated cũ; mất dữ liệu nếu reset | Khảo sát schema/DB đích chỉ đọc; chuẩn bị baseline/upgrade hoặc DB mới tên riêng, giữ nguyên DB cũ; cần quyết định khi ảnh hưởng dữ liệu/chọn nguồn | Chặn chạy trên DB cũ chưa có phương án; không chặn code độc lập |
+| H-01–03 chưa đồng bộ thiết kế | Mục 5; P25, OrderService, PaymentService | Nhầm quyền refund, chống trùng, Completed/points | Nhóm 2 khi căn cứ đã chốt đủ rõ; nếu vẫn mâu thuẫn nghiệp vụ thì hỏi nhóm 1; không sửa thiết kế trong giai đoạn 1 | Chỉ chặn phần có mâu thuẫn thực sự chưa giải quyết |
+| FR-10 không thay FR-13 | Hai Word FR-10/13; P10, P13, P26–29; sơ đồ kiểm duyệt | Có review nhưng thiếu báo cáo/kiểm duyệt | Nhóm 2: triển khai đầy đủ FR-13 riêng, tận dụng review đã có | Không, yêu cầu đã có |
+| Thiếu profile/address/community/follow/list và lệch đếm bảng | Mục 5.3/6; ERD, initial migration; FR-04/08/11–13/16–17 | Chưa hoàn thành scope/NFR-08 | Nhóm 2: nối chức năng từ UI đến DB theo yêu cầu; điểm thiết kế nào chưa có căn cứ phải báo, không tự thêm bảng | Không chặn phần rõ yêu cầu |
+| P24/P33 và các trang Admin còn thiếu | Ma trận; Pages/Admin/Orders và Accounts | Chưa đủ tra cứu giao dịch/audit và quản lý catalog theo phạm vi | Nhóm 2: rà đủ FR, nối UI/backend, giữ quyền tối thiểu | Không |
+| Merchant/secret/IPN Sandbox chưa xác nhận | appsettings.Local.example.json; PaymentsController; mục 10 | Không thể xác nhận giao dịch Sandbox thật | Nhóm 2 cho tích hợp; gom thông tin cần cấp, tiếp tục COD và phần độc lập | Chặn giao dịch thật, không chặn code độc lập |
+| 9 ảnh bìa thật đang thiếu | CSV; SeedCatalog; wwwroot/images/books; _BookCover | Catalog dùng fallback | Nhóm 3: giữ fallback; thêm ảnh đúng phiên bản/path khi có | Không |
+| Inter/Google Fonts và độ bóng UI | wwwroot/css/site.css | Phụ thuộc hiển thị, không phải nghiệp vụ lõi | Nhóm 3: giữ fallback/font hiện tại; chưa tự redesign/suppress hook | Không |
+| Test chưa bao phủ SQL Server/cạnh tranh/VNPAY thực | Bằng chứng mục 11; TEST_BACKLOG | Chưa thể tuyên bố nghiệm thu đầy đủ | Nhóm 3 về lịch thực hiện: chỉ ghi backlog, không chạy/viết test trong lượt này | Không chặn code; không được hoãn security/validation |
+
+Không hỏi lại các quyết định đã chốt ở mục 4. Câu hỏi nghiệp vụ mới phải gộp, kèm nguồn mâu thuẫn, phương án đề xuất và ảnh hưởng.
+Không coi thiếu ảnh, chưa chạy test hay muốn đổi font là blocker buộc dừng toàn bộ.
+
+## 8. Goal và thứ tự làm việc
+
+| Goal | Kết quả cần đạt | Tình trạng/điểm bắt đầu |
 |---|---|---|
-| P0 | Program.cs; Pages/Admin/**/*.cs | Chỉ đăng ký Razor/DbContext/BookService; chưa thấy Identity/authentication và cơ chế bảo vệ Admin. Bổ sung trước khi coi khu vực quản trị an toàn. |
-| P0 | Program.cs; appsettings.json | UseSqlite hiện true, trong khi đã chọn SQL Server. Chuyển có kế hoạch, không coi đổi một cờ là xong database. Không ghi connection string vào handoff. |
-| P0 | Data/SeedData.cs | EnsureCreatedAsync, bỏ qua toàn bộ seed nếu đã có Categories, có nhiều SaveChanges. Cần migrations + seed lặp an toàn/khôi phục được dữ liệu thiếu, không bỏ dở nếu lần seed trước lỗi. |
-| P0 | SeedData.cs, các entity Id | Đang gán Id số cụ thể. Khi chuyển SQL Server phải kiểm mapping identity và cách seed FK; có nguy cơ không phù hợp insert identity. Chưa kết luận lỗi chạy vì chưa thử. |
-| P0 | Pages/Admin/Categories/Index.cshtml | Có Html.Raw tên danh mục trong thuộc tính JS onclick/onsubmit. Cần bỏ nhúng dữ liệu chưa encode vào JavaScript, dùng data attributes/encoding đúng ngữ cảnh; kiểm thử dấu nháy và XSS. |
-| P1 | Pages/Books/Details.cshtml.cs | AddToCart chỉ đặt TempData rồi redirect, không ghi giỏ. Không đánh dấu giỏ hoàn thành chỉ vì có thông báo. |
-| P1 | Services/BookService.cs | RecalculateRatingAsync chỉ đọc sách/log/SaveChanges; chưa query reviews để tính rating. |
-| P1 | Models/Book.cs; Create/Edit PageModel | SKU nullable và nhập tay; ISBN chấp nhận 10–13 chữ số, chưa checksum. Chưa có IsForSale riêng. Chuẩn hóa theo FR-08, không chỉ đổi UI. |
-| P1 | Data/SeedData.cs | Có 9 ISBN mẫu, 8 không hợp checksum ISBN-13. Số còn lại chỉ xác nhận checksum, không xác nhận ISBN thật thuộc đúng tên sách. Dùng dữ liệu kiểm chứng hoặc để null. |
-| P1 | SeedData.cs; wwwroot/images | 9 đường dẫn ảnh bìa không có file tương ứng. Có fallback ở book card nhưng đó không thay thế bộ ảnh demo hoàn chỉnh. |
-| P1 | SeedData.cs; BookService.cs | AverageRating/ReviewCount seed sẵn chưa có dữ liệu review chứng minh. Khi module review hoàn thành phải seed từ dữ liệu hợp lệ hoặc tính lại, không trình bày số giả như kết quả thực. |
-| P1 | Create/Edit sách | Tạo/cập nhật sách và liên kết qua nhiều SaveChanges; rà transaction, FK tồn tại, danh sách ID trùng, lỗi unique do cạnh tranh. Chưa kết luận mọi thao tác này atomic. |
-| P1 | BookUs.csproj | net10.0, EF Core/provider 9.0.4; đang suppress NU1903. Chưa audit dependency. Chốt bộ phiên bản tương thích có hỗ trợ, kiểm advisory thay vì coi suppression là xử lý. Không tự nâng package trong lượt bàn giao. |
-| P1 | Pages/Shared/_Layout.cshtml | Link giỏ/đăng nhập là #; chưa gắn luồng thật. Footer còn chữ “mạng xã hội đọc sách”, cần chuẩn hóa theo phạm vi cộng đồng đã chọn. |
-| P1 | wwwroot/lib, _Layout, partial validation | Kiểm việc nạp jQuery trước các script validation và fallback khi JS lỗi. Chưa xác minh validation phía client trong trình duyệt; backend luôn bắt buộc. |
-| P2 | README/global.json/migrations/tests/CI | Chưa có hướng dẫn chạy đầy đủ tại local, chưa có bộ kiểm thử ứng dụng/workflow trên Thinh. Cần tài liệu tái tạo DB và kết quả chạy thực khi triển khai. |
+| G0 — Rà soát trước code | Đọc đủ nguồn, bảng vấn đề đúng mẫu, phân nhóm 1/2/3; câu hỏi gộp nếu cần. Không sửa thiết kế ở bước này. | Bắt buộc người tiếp theo thực hiện; mục 7 là đầu vào, không phải đã hoàn tất G0. |
+| G1 — Chạy được trên SQL Server | Cấu hình riêng, phương án DB an toàn, migrations/seed trên DB phù hợp; HTTPS, bootstrap Admin và hướng dẫn dựng lại. | Có code/migrations, chưa có bằng chứng chạy LocalDB. Đừng dùng SQLite để thay đích này. |
+| G2 — Vòng mua hàng COD hoàn chỉnh | Catalog → guest cart → login/register giữ giỏ → checkout → đơn cá nhân → nhân viên chuẩn bị/giao/thu COD → Completed/Paid/điểm → review. Kèm hủy/hoàn tồn/điểm và lỗi backend đúng. | Tận dụng code hiện có; ưu tiên sửa vướng build/runtime/UI để nối vòng hoàn chỉnh. |
+| G3 — VNPAY Sandbox hoàn chỉnh | Cấu hình thật phù hợp; tạo attempt, Return/IPN xác minh, retry/lặp/trễ/thu trùng/refund; thiếu dịch vụ phải hiển thị đúng tình trạng. | Có integration code; chưa có bằng chứng giao dịch Sandbox thật. Có thể làm G4/G5 khi chờ cấu hình. |
+| G4 — Cộng đồng và kiểm duyệt | Review FR-10 → like/comment/reply FR-11/12 → report và queue FR-13 → Moderator thường/Admin nghiêm trọng, ownership, logs và kết quả người báo cáo. | Review đã có; phần còn lại chưa tích hợp. Không trộn FR-10/13. |
+| G5 — Hoàn thành scope còn thiếu | Hồ sơ/địa chỉ, catalog/tra cứu/audit còn thiếu theo tài liệu; Follow, Reading List public/private; điểm/history; migrations cho nghiệp vụ hợp lệ và số bảng theo môn. | Rà từng yêu cầu, không tự thêm upload, bảng tin, policy hay bảng cho đủ số. |
+| G6 — Bàn giao sản phẩm thực tế | Chức năng chạy được/chưa chạy, lệnh dựng/chạy, thiếu cấu hình, demo account nếu thực sự đã tạo, kết quả build/runtime, backlog test và quyết định còn mở; cập nhật handoff. | Không commit/push/deploy. Thiếu mục tiêu phải nói rõ; không tự báo hoàn thành toàn bộ. |
+| G7 — Kiểm thử sau | Thực hiện TEST_BACKLOG và tái kiểm tra bộ test cũ khi được yêu cầu lượt sau. | **Hoãn trong lượt theo prompt này.** Không tự viết/chạy test hay CI/coverage. |
 
-Hiện có code catalog: Models gồm Books/Categories/Authors/Publishers/BookAuthors/BookCategories, DbContext, seed, trang chủ/danh mục/chi tiết và trang Admin sách/danh mục.
-Chưa có trên Thinh các module hoàn chỉnh Identity/roles, cart/checkout/orders, COD/VNPAY, points, reviews/comments/likes, reports/moderation, Follow/Reading List.
-Các nhánh nháp không tự chứng minh các module đó đã được tích hợp hay đúng đặc tả.
+Làm từng vòng đầu–cuối, ưu tiên G1/G2, sau đó G3/G4/G5 theo phụ thuộc. Không chờ thiếu merchant để đứng yên; không coi có P0 demo là được bỏ scope bổ sung đã chọn.
+Không cần approval cho từng file/kỹ thuật thông thường. Không tự spawn agent hoặc merge nhánh chỉ vì có thể chia việc.
+PageModel/Controller mỏng gọi Service chung; không nhân đôi tính tiền/quyền, không gọi HTTP vòng vào chính app, không thêm repository chỉ để bọc DbContext.
 
-Microsoft lưu ý EnsureCreated không dùng để khởi tạo schema cùng Migrations: [Create and Drop APIs](https://learn.microsoft.com/en-us/ef/core/managing-schemas/ensure-created).
-Không tự xóa DB hiện tại để chuyển đổi; trước thao tác có thể mất dữ liệu phải có kế hoạch giữ dữ liệu và quyền phù hợp.
+## 9. Những thuộc tính bắt buộc trong implementation
 
-## 7. Tài nguyên và dịch vụ bên ngoài
+- Actor từ phiên, ownership kiểm ở backend; role cố định/multi-role theo ma trận. Private list không được mở chỉ nhờ Admin/Moderator/follow.
+- Backend validation, CSRF với cookie/API, encode dữ liệu theo ngữ cảnh, soft delete/visibility, thông báo lỗi và log không lộ secret là phần sản phẩm; không được đưa hết sang “test làm sau”.
+- Chốt snapshot sách/giá/SKU/địa chỉ; không sửa lịch sử đơn khi catalog/profile thay đổi.
+- Giá/tồn/điểm server tính lại; tạo đơn/kho/điểm nhất quán, chống gửi lặp và không cho nhảy trạng thái hoặc cộng/hoàn hai lần.
+- COD mới Unpaid; chỉ người có quyền xác nhận đã giao và thực thu. VNPAY chỉ Paid sau IPN hợp lệ; Return không làm chứng cứ tiền.
+- Thành công đến trễ không hồi sinh đơn hủy; thu trùng là khoản riêng, hoàn khoản thừa không làm cả đơn Refunded. Không tự khẳng định tiền đã hoàn production.
+- H-04 chưa chốt thì không tự thêm timeout đơn. Một attempt lỗi không được phủ định khoản đã thu; cần hiển thị trạng thái chờ xác nhận đúng.
+- Review chỉ sau đơn Completed chứa sách của mình, một/user/book, 1–5 sao, nội dung không trắng; rating bỏ hidden/deleted. Sửa/khôi phục không gỡ hidden của kiểm duyệt.
+- Comment/reply một cấp cùng review; báo cáo không tự ẩn; có nhánh không vi phạm/thông thường/chuyển Admin và log. Không sửa nội dung thay tác giả.
+- Điểm: 1 điểm = 100đ; giảm tối đa 50% tiền sách, không giảm ship; thưởng floor((Subtotal − PointDiscountAmount)/10000) chỉ Completed+Paid. Ví dụ 200.000đ sách + 25.000đ ship − 500 điểm = 175.000đ, thưởng 15 điểm.
+- Bảo vệ Admin khả dụng cuối cùng, đổi role/khóa vô hiệu phiên cũ; không lưu plaintext password.
+- Không tự thêm AI/cloud/Docker/CI/CD, SMTP, social login, production payment, hãng vận chuyển, upload hoặc bảng tin. Chức năng thật trước trau chuốt giao diện, giữ khả năng dùng bàn phím/accessibility và thông báo lỗi.
+- Không tự xóa database, chèn migration history để né upgrade hay reset dữ liệu người dùng.
 
-### Cần cho bản bàn giao
+## 10. Hướng dẫn chạy, cấu hình và tài nguyên
 
-| Tài nguyên | Hiện trạng | Cách chuẩn bị |
+Đây là hướng dẫn cho người nhận, **không phải các bước đã thực hiện trong lượt cập nhật handoff**.
+
+### 10.1 Công cụ và cấu hình
+
+Môi trường đã được ghi nhận: Visual Studio 2026 + SQL Server LocalDB; project net10.0.
+Xác nhận .NET SDK/workload web và LocalDB trên máy người nhận; không tự đổi framework/provider để né thiếu môi trường.
+
+Chạy từ root repo. Tạo appsettings.Local.json từ appsettings.Local.example.json nếu chưa có; giữ file local ngoài Git/publish và không ghi đè cấu hình đã có.
+Điền cục bộ:
+
+| Khóa | Mục đích |
+|---|---|
+| UseSqlite = false | Giữ SQL Server là provider runtime chuẩn; kiểm cả environment/CLI override. |
+| ConnectionStrings:DefaultConnection | Instance LocalDB/SQL Server và DB đích đã kiểm tra; không chép secret vào handoff. Mặc định DB tên BookUs, phải kiểm xem có dữ liệu cũ không. |
+| Bootstrap:AdminEmail, Bootstrap:AdminPassword | Tạo Admin mới qua initialize; mật khẩu mạnh tối thiểu 12 ký tự. Không có tài khoản/mật khẩu demo cố định. |
+| Vnpay:TmnCode, Vnpay:HashSecret | Thông tin Sandbox nhóm có quyền dùng, không đưa Git/log/chat. |
+| Vnpay:ReturnUrl | HTTPS về /payments/vnpay/return trên origin đang chạy. |
+| Checkout:ShippingFee | Mặc định 25.000 VND; không phải tích hợp hãng vận chuyển. |
+
+IPN đăng ký riêng ở /payments/vnpay/ipn; máy chủ VNPAY phải gọi được HTTPS endpoint. Localhost không tự là IPN công khai.
+Chưa xác nhận cấu hình merchant thật hay tài khoản demo đã được tạo. Chỉ công bố email/role của demo account nếu thực sự đã tạo; mật khẩu trao qua cấu hình/kênh riêng, không ghi tại đây.
+Admin có thể gán OrderStaff/Moderator cho tài khoản đã đăng ký; không coi seed có sẵn đầy đủ các tài khoản nghiệp vụ.
+
+### 10.2 Database an toàn
+
+Bình thường startup không migrate, reset hoặc seed.
+Với DB SQL Server mới/trống đã xác nhận đúng đích, cấu hình bootstrap trước rồi dùng:
+
+~~~powershell
+dotnet build BookUs.csproj
+dotnet run --project BookUs.csproj --no-launch-profile -- --Database:Initialize=true
+~~~
+
+Initialize chạy migration + seed rồi thoát, không mở web server. Lệnh này ghi DB: **không chạy mù lên DB hiện có**.
+Nếu DB catalog cũ tạo bằng EnsureCreated chưa có migration history, guard sẽ từ chối. Khảo sát schema thật và lập baseline/upgrade, hoặc dùng DB mới tên riêng giữ nguyên DB cũ rồi chuyển dữ liệu có kiểm soát. Chưa có quy trình upgrade đã kiểm chứng.
+SQLite cũ chưa có quy trình chuyển sang SQL Server; không đổi provider và trỏ vào dữ liệu cũ rồi mong tự nâng cấp.
+Không tự xóa/khôi phục từ backup/đánh dấu migration đã chạy để né lỗi. Migration/seed để thay schema là công việc khác với thêm ảnh.
+
+### 10.3 Mở ứng dụng
+
+Sau khi DB đúng schema, có role/seed phù hợp:
+
+~~~powershell
+dotnet run --project BookUs.csproj --launch-profile https
+~~~
+
+Profile hiện khai báo HTTPS https://localhost:7186 và HTTP http://localhost:5144; dùng HTTPS cho auth/guest cart do cookie Secure. Nếu thiếu dev certificate, xử lý cấu hình chứng chỉ phù hợp; chưa chạy trust cert trong lượt tài liệu.
+Vào /, /Books, /Cart, /Account/Register hoặc /Account/Login, /Checkout, /Orders; Admin tại /Admin/Books, /Admin/Categories, /Admin/Accounts; xử lý đơn tại /Admin/Orders.
+Build/chạy và kiểm tra UI nhanh luồng vừa sửa được phép; không gọi lệnh dotnet test hay runner Tests/BookUs.Checks.csproj trong lượt theo prompt.
+
+### 10.4 Bìa sách và tài nguyên thiếu
+
+Giữ fallback chữ “Chưa có ảnh bìa” trong lúc chờ 9 ảnh thật; không bắt tải/tạo ảnh mới trước khi làm nghiệp vụ.
+CSV đối chiếu bằng StableKeySKU, không dùng SeedBookId làm Book.Id thực tế, không cập nhật chỉ theo tên.
+Các file đang chờ: ve-di-tuoi-tho.jpg, nha-gia-kim.jpg, dac-nhan-tam.jpg, tam-ly-hoc-ve-tien.jpg, rung-na-uy.jpg, clean-code.jpg, de-men-phieu-luu-ky.jpg, mat-biec.jpg, default.jpg.
+
+URL app /images/books/<file>; file vật lý wwwroot/images/books/<file>; SeedCatalog.CoverFile và CSV phải khớp.
+Nếu giữ tên/format JPEG theo mapping thì chỉ thêm file đúng nội dung/đường dẫn; không cần migration/reset.
+Nếu đổi tên/format, đồng bộ CSV + seed cho DB mới và Books.CoverImageUrl qua Admin cho DB đã có; seed không ghi đè đường dẫn đã sửa.
+default.jpg chỉ thuộc SKU KT-0002 đang ẩn, không phải fallback chung. Không tự dùng ISBN mẫu để khẳng định đúng ấn bản; tám ISBN sai đã bỏ, ISBN TN-0001 chỉ hợp checksum chưa xác minh thư mục sách.
+
+Font Inter còn phụ thuộc Google Fonts và có sans-serif fallback; không chặn triển khai, không tự đổi thiết kế trong lượt rà soát.
+VNPAY: đọc tài liệu tích hợp hiện hành khi thực hiện kết nối thật, [VNPAY Sandbox](https://sandbox.vnpayment.vn/apis/docs/thanh-toan-pay/pay.html); handoff không chứng nhận hợp đồng API hiện hành đã được xác minh lại.
+Không phát sinh yêu cầu Cloudinary/CDN/upload cho bìa nếu không có chỉ thị mới.
+
+## 11. Bằng chứng thực tế và giới hạn
+
+| Thời điểm/phạm vi | Kết quả có bằng chứng | Giới hạn |
 |---|---|---|
-| Ảnh bìa sách | Code/seed trỏ file local nhưng thiếu đủ 9 file. | Chuẩn bị ảnh được phép sử dụng và nguồn ghi nhận, hoặc bìa demo do nhóm tự làm; đặt trong wwwroot/images/books hoặc cập nhật mapping nhất quán. Thêm ảnh fallback thật. Không phụ thuộc hotlink khó kiểm soát. |
-| Ảnh cụ thể đang thiếu | ve-di-tuoi-tho.jpg, nha-gia-kim.jpg, dac-nhan-tam.jpg, tam-ly-hoc-ve-tien.jpg, rung-na-uy.jpg, clean-code.jpg, de-men-phieu-luu-ky.jpg, mat-biec.jpg, default.jpg. | Phải khớp đường dẫn/tên/chữ hoa thường khi triển khai; kiểm cả file được Git theo dõi. |
-| Google Fonts Inter | CSS @import Google Fonts, fallback sans-serif. | Chỉ là phụ thuộc hiển thị qua Internet, không phải nghiệp vụ bắt buộc. Đề xuất dùng system font hoặc đóng gói font kèm giấy phép để demo ổn định. |
-| SQL Server | Provider đã tham chiếu, runtime DB chuẩn chưa thiết lập trong khảo sát. | Thống nhất SQL Server instance/LocalDB dùng chấm và cách kết nối riêng; SSMS là công cụ tùy chọn. Chuẩn bị migration + seed, không trao file DB riêng thay quy trình dựng lại. |
-| VNPAY Sandbox | Phạm vi bắt buộc; chưa có tích hợp trên Thinh. | Cần cấu hình merchant thử nghiệm do nhóm có quyền dùng, secret giữ ngoài Git, tài khoản/kịch bản test và URL Return/IPN phù hợp tài liệu. Nếu chạy trên localhost, cần cách để máy chủ VNPAY gọi được endpoint IPN; không coi Return là thay thế xác nhận. |
-| Bộ công cụ .NET/NuGet | net10.0; chưa kiểm môi trường Visual Studio người dùng. | Với net10.0, Microsoft nêu Visual Studio 2026 18.0 trở lên. Xác nhận phiên bản của thành viên/máy chấm, workload web và SDK phù hợp trước khi đổi framework hoặc cài gì. |
+| Lượt đánh giá push trước chỉ thị hoãn test, ngày 14/12/2026; HEAD 51b36ad | dotnet build BookUs.csproj --no-restore thành công, 0 lỗi/0 cảnh báo. | Không chứng minh ứng dụng chạy trên LocalDB/UI thật. |
+| Cùng lượt đánh giá trước đó | Runner hiện hữu Tests/BookUs.Checks.csproj: 71 kiểm tra qua; SQLite trong RAM + TestServer, SQL Server script/snapshot sinh không kết nối. | Đây là lịch sử, không chạy lại trong lượt handoff và không cho phép chạy test trong lượt tiếp theo. Không thay test SQL Server/concurrency/VNPAY thật. |
+| Cùng lượt đánh giá trước đó | Audit NuGet không báo package có lỗ hổng theo nguồn lúc chạy. | Không phải chứng nhận bảo mật toàn bộ hay đảm bảo advisory mãi không đổi. |
+| Lượt cập nhật handoff này | Đọc tài liệu/source, trích hai Word, checksum tài liệu, đối chiếu path ảnh/SKU, kiểm đếm tĩnh migration/thiết kế, trạng thái Git và sơ đồ chuyển vị trí. | Chỉ sửa tài liệu; không build/chạy app/test, không kết nối/migrate DB, không gọi giao dịch VNPAY thật. |
 
-Nguồn phiên bản: [Microsoft — Install .NET on Windows](https://learn.microsoft.com/en-us/dotnet/core/install/windows).
-Tài liệu tích hợp cần người triển khai đọc bản hiện hành: [VNPAY Sandbox](https://sandbox.vnpayment.vn/apis/docs/thanh-toan-pay/pay.html). Trong lượt này công cụ web không mở được trang; không giả định đã xác minh lại hợp đồng API/refund hiện hành.
+**Chưa có bằng chứng:** khởi tạo/chạy SQL Server LocalDB thật, nâng cấp DB EnsureCreated cũ, kiểm tra trình duyệt đầy đủ, cạnh tranh SQL Server, IPN/giao dịch Sandbox thật, nghiệm thu toàn bộ đồ án, chạy máy thứ hai hoặc deploy.
+Không viết “đã kiểm thử đầy đủ”, “đã chạy toàn bộ tính năng” hoặc “master an toàn production” từ các kết quả trên.
 
-### Không tự phát sinh yêu cầu
+Hồ sơ môn học còn cần: báo cáo theo khung thực tế giảng viên (ghi chú hiện có khoảng 70–90 trang), slides khoảng 15–20 trang, phân công, ma trận FR–màn hình–service–bảng–kịch bản test, sơ đồ cuối và hướng dẫn dựng DB. Đối chiếu khung/rubric thật, không coi số trang ghi chú là đã được xác nhận mới.
+Chưa tạo báo cáo/slides/ảnh chụp sản phẩm trong lượt này.
 
-Không bắt buộc Cloudinary, CDN ảnh, AI, SMTP, đăng nhập Google, SignalR, hãng vận chuyển, production payment, microservices, Docker hoặc CI/CD.
-Logo hiện là chữ BookUs/emoji, favicon local; chưa có căn cứ phải mua/tạo bộ nhận diện hay banner.
-Nếu chủ động thêm upload ảnh, mới phải thiết kế giới hạn dung lượng/định dạng, tên file, đường dẫn và kiểm nội dung; chưa coi upload là scope được chọn.
-Báo cáo/slides cần xuất ERD/kiến trúc/kiểm duyệt dễ đọc và ảnh chụp app thật sau kiểm thử; sơ đồ đang có không chứng minh UI đã chạy.
+## 12. Checklist bàn giao cuối lượt triển khai tiếp theo
 
-## 8. Thứ tự triển khai và phân công đề xuất
+- Nêu goal nào đạt/chưa đạt và chức năng đã chạy được thực tế; phân biệt có source, build qua, đã mở UI và dịch vụ chưa xác nhận.
+- Ghi lệnh build/chạy, kết quả thực, provider/DB đích không kèm secret, cấu hình cần điền và demo account nếu thực sự đã tạo.
+- Cập nhật phần còn thiếu, mâu thuẫn chưa chốt, H-01–05 và bảng vấn đề; không tự ghi quyết định thay người dùng.
+- Cập nhật TEST_BACKLOG với kịch bản/đầu vào/kết quả mong đợi, liên hệ FR/BR và phần vừa thay đổi. Không ghi PASS nếu chưa chạy.
+- Giữ test hiện có, không thêm/chạy test/coverage/CI test. Không dùng test bị hoãn để bỏ validation/security/accessibility.
+- Giữ nguyên hai Word chuẩn và ERD backup gốc; giai đoạn 1 không sửa thiết kế. Nếu triển khai đòi đồng bộ thiết kế, chỉ làm sau báo cáo trong phạm vi được cho phép và ghi rõ căn cứ.
+- Không commit/push/deploy. Giữ nguyên thay đổi có sẵn của người dùng, không gộp chúng vào phần việc của mình.
+- Cập nhật tài liệu này theo source/bằng chứng mới, không sửa bản handoff lưu trước cập nhật hay bản ERD gốc.
 
-Tên người/commit chia việc chưa được chốt. Không gán nhiệm vụ theo comment cũ trong code như thể phân công còn hiệu lực.
+## 13. Prompt tiếp tục nguyên văn
 
-1. **Một người phụ trách tích hợp nền tảng:** thống nhất VS/SDK/EF, SQL Server, IdentityDbContext và migration baseline; cập nhật H-01–03 vào thiết kế. Người này quản lý thứ tự migration và các file dùng chung.
-2. **Identity + bảo vệ endpoint:** đăng ký/đăng nhập, seed role/tài khoản, backend policies, admin gán role/khóa; quyền sở hữu và refresh quyền phiên.
-3. **Catalog + tài nguyên + dữ liệu chuẩn:** giữ phần phù hợp, sửa SKU/ISBN/IsForSale, ảnh bìa, encode UI, seed và dữ liệu rating.
-4. **Giỏ + COD + đơn/hủy:** guest merge, checkout chống trùng, snapshot, atomic stock/points, hàng đợi đơn, trạng thái, xử lý cancel, xác nhận COD.
-5. **VNPAY Sandbox:** PaymentService/attempt, IPN/Return, xác minh, retry, callback trễ/trùng, hồ sơ refund; không chờ cổng thanh toán trong transaction DB dài.
-6. **Cộng đồng + kiểm duyệt:** review có bằng chứng mua, rating, comments một cấp, likes, report/escalate/log theo sơ đồ đã duyệt.
-7. **Phạm vi bổ sung:** Follow, list public/private, hoàn thiện UI điểm và toàn bộ luồng cộng/dùng/hoàn điểm. Khung điểm trong checkout phải có từ bước 4, không vá công thức thanh toán ở phút cuối.
-8. **Tích hợp và bàn giao:** kiểm thử theo mục 10, tái tạo DB sạch, chạy trên máy thứ hai, tài liệu hướng dẫn, báo cáo/slides và dữ liệu demo.
+Sao chép toàn bộ khối dưới vào phiên làm việc tại root D:\Homework\DotNet\BookUs. BOOKUS_HANDOFF.md tại root dẫn đến handoff này; TEST_BACKLOG.md nằm tại root.
+Khối này là chỉ thị dành cho lượt triển khai tiếp theo; lượt cập nhật handoff hiện tại chỉ chuẩn bị tài liệu, không tự thực hiện G0–G7.
 
-Các việc độc lập có thể phân chia sau khi đã thống nhất contract; đây không phải yêu cầu tự khởi chạy các agent hoặc tự merge code.
+~~~text
+Tiếp tục project BookUs với mục tiêu: kiểm tra các điểm còn vướng,
+sau đó ưu tiên hoàn thành sản phẩm chạy được. Phần kiểm thử làm sau.
 
-Ranh giới nên thống nhất trước: entity/enum/policy dùng chung, service interfaces/DTO, mã lỗi, ownership, transaction boundary, và ai sở hữu migration.
-PageModel/Controller mỏng, gọi chung Service; không gọi HTTP vòng về API của chính app.
-Không thêm repository chỉ để bọc DbContext. Không nhân đôi logic tính tiền hoặc phân quyền giữa API và Razor.
+GIAI ĐOẠN 1 — RÀ SOÁT TRƯỚC KHI CODE
 
-Quy trình phối hợp đề xuất: nhánh chức năng từ baseline Thinh đã thống nhất; PR nhỏ; một đầu mối merge/migrations; review bảo mật và nghiệm thu trước tích hợp.
-Không push/merge vào GitHub trong lượt chuẩn bị này. Việc publish tài liệu/handoff lên repo phải được thực hiện riêng khi được yêu cầu.
+Đọc BOOKUS_HANDOFF.md, tài liệu được dẫn trong handoff, hai file Word,
+ERD hiện hành, ma trận quyền và source code.
 
-## 9. Các điểm dễ bị bỏ sót khi làm
+Đối chiếu để tìm:
+- Yêu cầu mâu thuẫn, thiếu điều kiện hoặc chưa chốt.
+- Chức năng có trong đặc tả nhưng thiếu trong ERD/ma trận quyền,
+  hoặc ngược lại.
+- Luồng nghiệp vụ không đủ dữ liệu hay trạng thái để triển khai.
+- Quyền thao tác chưa rõ hoặc không thống nhất.
+- Chênh lệch giữa thiết kế và code hiện tại.
+- Cấu hình, tài nguyên và dịch vụ bên ngoài còn thiếu.
+- Ba điểm thiết kế còn mở đã được ghi trong handoff.
 
-- Nhấn checkout hai lần, client retry, thông báo VNPAY lặp và hai request cùng dùng điểm/mua cuốn cuối.
-- Chữ ký/mã giao dịch/số tiền/phương thức không khớp; kết quả thành công đến sau hủy hoặc sau một khoản đã thu.
-- Refunded của khoản thu thừa khác với trạng thái thanh toán toàn bộ đơn. Không mất lịch sử thực thu.
-- Đơn chưa trả giữ kho/điểm lâu; timeout/retry/hủy phải có hành vi hiển thị và quy tắc rõ.
-- Giá/tồn đổi giữa lúc xem giỏ và đặt; thông báo cho khách xem lại, backend luôn tính lại.
-- Làm tròn tiền/điểm, VND và đơn tổng tiền bằng 0; không tự gửi giá trị không hợp lệ sang VNPAY hoặc tự dựng tình trạng thu tiền.
-- Khách gửi cancel khi Pending nhưng nhân viên xử lý khi đã Preparing/Shipping; điều kiện phải kiểm ở lúc ghi.
-- Khóa/đổi role nhưng phiên cũ vẫn giữ quyền; chặn Admin cuối cùng.
-- Đọc/sửa tài nguyên người khác qua ID; admin UI ẩn nút không thay backend policy.
-- CSRF với cookie cho cả API AJAX; encode review/comment/category và không lưu/render HTML tùy ý.
-- Xóa mềm/khôi phục không được tự bỏ trạng thái ẩn do kiểm duyệt; không tính review ẩn vào rating.
-- Hành vi khi bình luận gốc bị xóa/ẩn và cách hiển thị reply cần nhất quán; giữ quan hệ/log, không tạo reply lồng sâu.
-- Tên/ảnh sách và địa chỉ cũ trong đơn phải còn nguyên dù catalog/user thay đổi.
-- Reset DB phải dựng lại được role, tài khoản demo, dữ liệu bán hàng và cộng đồng có quan hệ hợp lệ; seed không được dừng toàn bộ vì chỉ một bảng đã có dữ liệu.
-- Dữ liệu demo phải tạo được review “đã mua” và điểm bằng đơn hợp lệ, không seed nhãn/điểm giả tách rời.
-- Font/ảnh không tải, URL IPN không tới được, máy chấm thiếu SDK/SQL instance; chuẩn bị phương án demo và mô tả giới hạn thật.
-- Phạm vi rộng so với hạn người dùng đã nêu là thứ Hai 14/12/2026. Ưu tiên luồng đầu–cuối và tích hợp sớm; không hứa hoàn thành toàn bộ hoặc tự cắt yêu cầu.
-- Báo cáo viết song song với code: cập nhật thiết kế cuối, chứng cứ kiểm thử, sơ đồ và trách nhiệm từng người; không đợi xong code mới bắt đầu.
+Kiểm tra riêng:
+- FR-10 và FR-13 không bị trộn chức năng.
+- SQL Server là chuẩn đã chọn; xác định phần cấu hình SQLite còn lại.
+- Phạm vi COD/VNPAY phải theo quyết định hiện hành trong tài liệu.
+- Ảnh bìa thiếu có thể dùng fallback trong lúc chờ ảnh thật.
+- Đường dẫn ảnh và bảng ánh xạ đã chuẩn bị phải thống nhất.
 
-## 10. Nghiệm thu sau triển khai — chưa chạy trong lượt này
+Lập một bảng ngắn:
+Vấn đề | Bằng chứng file/mục | Ảnh hưởng | Cách xử lý | Có chặn code không
 
-Mỗi FR/BR phải có tình huống thành công và lỗi quan trọng. Các ca dưới đây là checklist bàn giao, không phải kết quả PASS.
+Phân biệt:
+1. Chặn triển khai, cần tôi quyết định.
+2. Có thể tự xử lý bằng kỹ thuật trong phạm vi đã chốt.
+3. Có thể hoãn mà sản phẩm vẫn chạy được.
 
-- [ ] Người mới clone đúng Thinh + nhận context, mở được solution, thiết lập cấu hình riêng và chạy theo hướng dẫn.
-- [ ] Tạo DB SQL Server từ migrations trên DB mới; seed chạy lại không trùng, phục hồi dữ liệu thiếu theo kế hoạch; đủ ít nhất 25 bảng được tính từ schema thật.
-- [ ] Guest xem catalog/review/public list, dùng giỏ; tạo đơn/tương tác gọi thẳng endpoint bị từ chối. Giỏ giữ và merge sau đăng ký/đăng nhập.
-- [ ] Customer không đọc/sửa đơn, điểm, address, review/comment/list của người khác bằng đổi ID.
-- [ ] OrderStaff không khóa tài khoản/gán role/kiểm duyệt; Moderator không xử lý đơn; Admin có chức năng theo role; private list chỉ chủ xem.
-- [ ] Admin cuối cùng và phiên bị khóa/đổi role được xử lý đúng; password hash và không lộ secret trong lỗi/log.
-- [ ] SKU tự sinh/ổn định/unique; ISBN null hợp lệ, ISBN13 sai checksum/trùng/xóa mềm bị chặn; ảnh bìa có file/fallback.
-- [ ] Giỏ số lượng âm/0, sách ngừng bán, giá/tồn đổi; tạo đơn không một phần. Hai khách mua cuốn cuối chỉ có giao dịch hợp lệ thành công.
-- [ ] Checkout gửi lặp trả cùng đơn; request giả giá/UserId/role/điểm bị backend bỏ qua hoặc từ chối đúng.
-- [ ] COD mới Unpaid; đúng quyền mới xử lý đơn; không nhảy trạng thái. Completed + thu tiền + điểm chỉ một lần.
-- [ ] VNPAY đúng số tiền sau đổi điểm; sai chữ ký/reference/amount không Paid; Return không tự xác nhận; IPN lặp/trễ/thu trùng xử lý đúng.
-- [ ] Khách chỉ request cancel Pending; không hoàn điểm/kho khi mới request. Nhân viên cancel trước Shipping, đủ log và hoàn kho/điểm một lần.
-- [ ] Refund có căn cứ; hoàn khoản thu thừa không hủy/hoàn cả đơn; hoàn điểm riêng tiền thực thu.
-- [ ] Ví dụ 200.000đ sách + 25.000đ ship − 500 điểm = 175.000đ; chỉ Completed+Paid mới thưởng 15 điểm; tạo đơn lỗi không mất điểm.
-- [ ] Chặn review nếu chưa có đơn hoàn tất chứa sách; một/user/book; rating đúng sau tạo/sửa/ẩn/xóa/khôi phục.
-- [ ] Reply nhiều lượt một cấp; không gắn sang review khác; like/follow lặp không trùng, không tự follow.
-- [ ] Report không tự ẩn; đủ nhánh không vi phạm/thông thường/chuyển Admin, lưu tác nhân/thời gian/lý do và kết quả cho người báo cáo.
-- [ ] Reading List nhiều tên/public/private; owner-only; public không lộ sách không được hiển thị; biết ID/follow không mở private.
-- [ ] Giao diện Việt/responsive, lỗi dễ hiểu; không lỗi JS ở validation, thao tác bàn phím và ảnh có mô tả phù hợp.
-- [ ] Chạy kịch bản demo đủ COD và Sandbox trên máy thứ hai; ghi kết quả thật, lỗi còn lại và hướng dẫn tái tạo.
+Không coi code hiện tại là căn cứ để tự đổi yêu cầu.
+Không tự chọn một phía khi tài liệu nghiệp vụ còn mâu thuẫn.
+Chưa chỉnh tài liệu thiết kế trong giai đoạn rà soát.
 
-## 11. Hồ sơ cần giao ngoài source
+GIAI ĐOẠN 2 — TRIỂN KHAI SẢN PHẨM
 
-Theo ghi chú môn học: báo cáo khoảng 70–90 trang hoặc hơn, slides khoảng 15–20 trang, sơ đồ phù hợp đặc tả và code cuối.
-Cần khung báo cáo của giảng viên, tiêu chí chấm/biên bản khi có, danh sách đã nộp, phân công nhóm/cá nhân, ma trận FR–màn hình–service–bảng–test, hướng dẫn dựng lại DB và ảnh/kết quả kiểm thử.
-Số trang và thứ tự phụ lục phải kiểm lại theo mẫu/tiêu chí giảng viên thực sự áp dụng; không coi ghi chú tổng hợp là bản rubric chính thức đã được xác minh toàn bộ.
-Chưa tạo báo cáo/slides hoặc bộ ảnh sản phẩm trong lượt này.
+Sau khi báo cáo rà soát:
+- Nếu không có vấn đề chặn, tiếp tục code ngay, không cần hỏi lại
+  “có bắt đầu không”.
+- Nếu cần quyết định nghiệp vụ, gom câu hỏi thành một lượt,
+  nêu phương án đề xuất và ảnh hưởng.
+- Trong lúc chờ, tiếp tục các phần độc lập, không phụ thuộc câu trả lời.
+- Không hỏi xác nhận cho từng file hoặc từng thay đổi kỹ thuật thông thường.
 
-## 12. Phạm vi đã thực hiện của lượt bàn giao
+Cách triển khai:
+- Khảo sát và tận dụng code hiện có; không tự làm lại toàn bộ.
+- Làm theo từng luồng nghiệp vụ hoàn chỉnh, từ giao diện đến backend
+  và lưu dữ liệu, ưu tiên các luồng cốt lõi trong handoff.
+- Hoàn thành chức năng thật trước khi trau chuốt giao diện.
+- Phân quyền, kiểm tra dữ liệu phía backend và xử lý lỗi thuộc phần
+  triển khai bắt buộc, không được hoãn cùng phần test.
+- Dịch vụ thiếu cấu hình phải được ghi rõ; không hiển thị thành công
+  giả hoặc coi giao dịch chưa xác minh là thanh toán thành công.
+- Giữ phạm vi theo tài liệu đã chốt, không tự thêm tính năng.
 
-Đã đọc tài liệu/source, kiểm Git và remote refs, kiểm cấu trúc XML, đối chiếu matrix, file ảnh và checksum ISBN mẫu.
-Chỉ tạo ERD backup và tài liệu bàn giao trong ProjectContext.
-Không sửa ERD đang làm việc, ma trận, HTML, kiến trúc, hai Word, sơ đồ kiểm duyệt, source/config/dependency/DB.
-Không cài dependency, build, chạy test ứng dụng, chạy app, migration, deploy, commit, push hoặc gửi tin nhắn cho thành viên.
+GIAI ĐOẠN 3 — HOÃN KIỂM THỬ
 
-Giới hạn: chưa render trực tiếp ERD trong draw.io/trình duyệt sau sửa; cấu trúc XML và nội dung đã được đối chiếu. Chưa có kết quả runtime và chưa truy cập được dữ liệu quản trị repo qua API GitHub.
+Trong lượt này:
+- Không viết hoặc chạy unit test, integration test, E2E test.
+- Không tạo bộ khung test, không làm coverage hoặc cấu hình CI test.
+- Không chạy lệnh test có sẵn chỉ để kiểm tra tổng quát.
+- Ghi các kịch bản cần kiểm thử vào TEST_BACKLOG.md để thực hiện sau.
+
+Được phép build, chạy ứng dụng và mở giao diện kiểm tra nhanh
+các luồng vừa làm bằng công cụ sẵn có.
+Nếu phát hiện lỗi khi build/chạy, sửa để sản phẩm hoạt động.
+Không tuyên bố “đã kiểm thử đầy đủ”.
+
+BÀN GIAO
+
+Cung cấp:
+- Chức năng đã chạy được và phần còn thiếu.
+- Hướng dẫn chạy, cấu hình cần điền và tài khoản demo nếu đã tạo.
+- Kết quả build/chạy thực tế; ghi rõ bước chưa thực hiện.
+- Danh sách kiểm thử đã hoãn.
+- Các quyết định còn cần tôi chốt.
+
+Cập nhật handoff theo hiện trạng thực tế.
+Không ghi đè bản backup gốc.
+Chưa commit, push hoặc deploy.
+~~~
 
