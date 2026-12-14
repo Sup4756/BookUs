@@ -1,5 +1,7 @@
 # Prompt bàn giao cho team BookUs
 
+Cập nhật 15/12/2026: bản bàn giao cùng lịch sử trao đổi `ProjectContext/Response.md` được đồng bộ lên cả `Thinh` và `master` theo yêu cầu người dùng. Nhánh `Thinh` vẫn là nền làm việc được chọn trong prompt bên dưới; không nhầm các nhận định lịch sử trong Response với hiện trạng.
+
 Bản nguồn: nhánh **Thinh** của https://github.com/Sup4756/BookUs. Nhánh này đã tích hợp main `214f3d3`, các sửa demo và UI. Đối chiếu commit thực tế bằng `git log -1`; không lấy main/master hoặc nhánh cũ làm nền rồi vô tình bỏ các sửa trên Thinh. Khi cập nhật máy có thay đổi riêng, kiểm tra `git status` và bảo toàn chúng trước khi pull; không dùng reset/clean để ép đồng bộ.
 
 Sao chép prompt dưới đây cho người hoặc agent nhận bàn giao:

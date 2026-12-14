@@ -2,6 +2,8 @@
 
 Bản bàn giao 15/12/2026 dùng nhánh **Thinh**, đã tích hợp main tại `214f3d3`, các sửa demo local và lượt hoàn thiện UI. Người dùng đã yêu cầu commit/push bản này lên `origin/Thinh`; các chỉ thị không commit/push trong ghi chú của những lượt trước là lịch sử.
 
+Cập nhật tiếp theo: người dùng yêu cầu đưa thêm `ProjectContext/Response.md` và đồng bộ bản bàn giao lên cả **Thinh** và **master**. Response là lịch sử tham khảo; không dùng các nhận định cũ trong đó thay cho source hoặc quyết định mới nhất.
+
 Đọc theo thứ tự:
 
 1. [TEAM_HANDOFF.md](docs/TEAM_HANDOFF.md): prompt cho team làm báo cáo và xử lý lỗi.

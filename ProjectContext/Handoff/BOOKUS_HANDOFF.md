@@ -1,5 +1,9 @@
 # BookUs — bàn giao để tiếp tục hoàn thiện sản phẩm
 
+## Bổ sung lịch sử trao đổi và nhánh master — 15/12/2026
+
+Theo yêu cầu tiếp theo của người dùng, đưa thêm phần cập nhật trong `ProjectContext/Response.md` vào bản bàn giao và đồng bộ bản này lên cả **origin/Thinh** và **origin/master** bằng fast-forward. File Response là lịch sử trao đổi; những nhận định cũ phải được đối chiếu với source và các cập nhật mới nhất. Chỉ thị giữ Response ở local trong mục bàn giao trước đó đã được yêu cầu này thay thế. Cấu hình local, Accounts.txt và database/backup vẫn không đưa lên Git.
+
 ## Bàn giao GitHub cho team — 15/12/2026
 
 Người dùng đã yêu cầu commit và push toàn bộ bản demo tích hợp/UI lên **origin/Thinh**. Bản này dựa trên main `214f3d3`, cộng các sửa được ghi trong DEMO.md, UI_REVIEW.md và BRANCH_ALIGNMENT.md. Prompt làm báo cáo và sửa lỗi ở [TEAM_HANDOFF.md](../../docs/TEAM_HANDOFF.md). Các câu “chưa commit/push” hoặc “không commit/push” bên dưới mô tả thời điểm/lượt làm trước, không phải trạng thái của bản bàn giao này.
