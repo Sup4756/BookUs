@@ -49,6 +49,10 @@
             } catch { appliedAmount = 0; couponFeedback.textContent = 'Chưa kiểm tra được mã. Vui lòng thử lại.'; }
             update();
         });
+        document.querySelectorAll('[data-coupon-code]').forEach(button => button.addEventListener('click', () => {
+            couponInput.value = button.dataset.couponCode;
+            document.getElementById('apply-coupon').click();
+        }));
         update();
         const saved = document.getElementById('saved-address');
         if (saved) {

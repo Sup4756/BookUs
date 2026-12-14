@@ -540,6 +540,16 @@ Check((await guestClient.GetAsync("/Account/Profile")).StatusCode == HttpStatusC
 Check((await guestClient.GetAsync("/Moderation/Queue")).StatusCode == HttpStatusCode.Redirect, "HTTP guest blocked from moderation");
 Check((await guestClient.PostAsync("/api/orders", new StringContent("{}", System.Text.Encoding.UTF8, "application/json"))).StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Redirect, "HTTP unauthenticated API blocked");
 using var customerClient = Client(); await Login(customerClient, "customer@example.test");
+await Do(customerId, async s =>
+{
+    var db = s.GetRequiredService<ApplicationDbContext>();
+    var bookId = await db.Books.Where(x => x.SKU == "VH-0001").Select(x => x.Id).SingleAsync();
+    await s.GetRequiredService<CartService>().SetAsync(bookId, 1, false);
+});
+Check((await customerClient.GetStringAsync("/Checkout")).Contains("data-coupon-code=\"SALE20\""),
+    "checkout lists active coupons for customers");
+Check((await customerClient.GetStringAsync("/Checkout?handler=CouponQuote&code=SALE20")).Contains("20000"),
+    "checkout coupon preview returns server-calculated discount");
 Check((await customerClient.GetAsync("/Account/Profile")).StatusCode == HttpStatusCode.OK, "HTTP owner can open profile");
 Check((await customerClient.GetAsync("/Orders")).StatusCode == HttpStatusCode.OK, "HTTP Customer can see own order list");
 Check((await customerClient.GetAsync("/Moderation/Queue")).StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.Redirect, "HTTP customer denied moderation queue");

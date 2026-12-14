@@ -14,6 +14,7 @@ public class CheckoutModel(CartService carts, OrderService orders, PaymentServic
     public long Points { get; set; }
     public decimal Shipping { get; set; }
     public List<ShippingAddress> SavedAddresses { get; set; } = [];
+    public List<DiscountCode> AvailableCodes { get; private set; } = [];
     public decimal CouponDiscount { get; private set; }
     public bool VnpayAvailable =>
         !string.IsNullOrWhiteSpace(config["Vnpay:TmnCode"]) &&
@@ -41,6 +42,8 @@ public class CheckoutModel(CartService carts, OrderService orders, PaymentServic
         Input.ReceiverEmail ??= user.Email;
         SavedAddresses = await db.ShippingAddresses.AsNoTracking().Where(x => x.UserId == user.Id)
             .OrderByDescending(x => x.IsDefault).ThenBy(x => x.Id).ToListAsync();
+        AvailableCodes = await db.DiscountCodes.AsNoTracking().Where(x => x.IsActive)
+            .OrderBy(x => x.MinimumSubtotal).ThenBy(x => x.Code).ToListAsync();
         if (!string.IsNullOrWhiteSpace(Input.DiscountCode))
         {
             try { CouponDiscount = await orders.QuoteDiscountAsync(Input.DiscountCode, Cart.Items.Sum(x => x.Book.SalePrice * x.Quantity)); }
