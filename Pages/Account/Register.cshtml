@@ -1,13 +1,23 @@
 @page
 @model BookUs.Pages.Account.RegisterModel
-<h1>Đăng ký</h1>
-<form method="post">
-    <div asp-validation-summary="All" role="alert"></div>
-    <input type="hidden" asp-for="ReturnUrl" />
-    <p><label asp-for="Input.Email">Email</label><input asp-for="Input.Email" autocomplete="username" /></p>
-    <p><label asp-for="Input.Password">Mật khẩu</label><input asp-for="Input.Password" autocomplete="new-password" /></p>
-    <p><label asp-for="Input.ConfirmPassword">Nhập lại mật khẩu</label><input asp-for="Input.ConfirmPassword" autocomplete="new-password" /></p>
-    <p>Ít nhất 12 ký tự, gồm chữ hoa, chữ thường, số và ký tự đặc biệt.</p>
-    <button type="submit">Tạo tài khoản</button>
-</form>
-
+@{ ViewData["Title"] = "Tạo tài khoản"; }
+<div class="ui-auth">
+    <h1>Bắt đầu cùng BookUs</h1>
+    <p>Tạo tài khoản để mua sách, quản lý đơn hàng và lưu những cuốn bạn quan tâm.</p>
+    <form method="post" class="ui-panel" data-ui-submit>
+        <div asp-validation-summary="All" role="alert"></div>
+        <input type="hidden" asp-for="ReturnUrl" />
+        <div class="ui-stack">
+            <div class="ui-field"><label asp-for="Input.Email">Email</label><input asp-for="Input.Email" type="email" autocomplete="username" maxlength="256" required placeholder="ban@example.com" /><span asp-validation-for="Input.Email"></span></div>
+            <div class="ui-field">
+                <label asp-for="Input.Password">Mật khẩu</label>
+                <div class="ui-password"><input asp-for="Input.Password" autocomplete="new-password" minlength="12" maxlength="128" aria-describedby="password-help" required /><button type="button" data-password-toggle="Input_Password" aria-controls="Input_Password" aria-pressed="false">Hiện</button></div>
+                <p id="password-help" class="ui-hint">Ít nhất 12 ký tự, có chữ hoa, chữ thường, số và ký tự đặc biệt.</p><span asp-validation-for="Input.Password"></span>
+            </div>
+            <div class="ui-field"><label asp-for="Input.ConfirmPassword">Nhập lại mật khẩu</label><input asp-for="Input.ConfirmPassword" autocomplete="new-password" required /><span asp-validation-for="Input.ConfirmPassword"></span></div>
+        </div>
+        <div class="ui-actions"><button type="submit">Tạo tài khoản</button></div>
+        <hr class="ui-divider" />
+        <p class="ui-small">Đã có tài khoản? <a asp-page="/Account/Login" asp-route-returnUrl="@Model.ReturnUrl">Đăng nhập</a></p>
+    </form>
+</div>

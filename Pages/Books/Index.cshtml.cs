@@ -21,7 +21,7 @@ public class IndexModel : PageModel
     [BindProperty(SupportsGet = true)] public decimal? MinPrice   { get; set; }
     [BindProperty(SupportsGet = true)] public decimal? MaxPrice   { get; set; }
     [BindProperty(SupportsGet = true)] public decimal? MinRating  { get; set; }
-    [BindProperty(SupportsGet = true)] public string  Sort        { get; set; } = "popular";
+    [BindProperty(SupportsGet = true)] public string? Sort        { get; set; } = "popular";
     [BindProperty(SupportsGet = true)] public bool    InStock     { get; set; }
     [BindProperty(SupportsGet = true)] public int     PageIndex   { get; set; } = 1;
 

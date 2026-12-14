@@ -1,45 +1,32 @@
 @page
 @model BookUs.Pages.ReadingLists.IndexModel
 @{ ViewData["Title"] = "Tủ sách của tôi"; }
-<h1 id="lists">Tủ sách của tôi</h1>
-<div class="reading-states" aria-label="Trạng thái đọc">
-@foreach (var state in new[] { "Muốn đọc", "Đang đọc", "Đã đọc" })
-{
-    var stateList = Model.Lists.FirstOrDefault(x => x.Name == state);
-    if (stateList is null)
-    {
-        <form method="post" asp-page-handler="Save"><input type="hidden" name="name" value="@state" /><button type="submit">Tạo kệ @state</button></form>
-    }
-    else
-    {
-        <a asp-page="/ReadingLists/Details" asp-route-id="@stateList.Id">@state (@stateList.Items.Count)</a>
-    }
-}
-</div>
-<p>Danh sách mới mặc định riêng tư. Chỉ bạn được sửa và xem danh sách riêng tư.</p>
-<form method="post" asp-page-handler="Save">
-    <label>Tên danh sách <input name="name" maxlength="100" required /></label>
-    <label><input type="checkbox" name="isPublic" value="true" /> Công khai</label>
-    <button type="submit">Tạo danh sách</button>
-</form>
-@if (Model.Lists.Count == 0) { <p>Chưa có danh sách nào. Hãy tạo một danh sách để lưu sách muốn đọc.</p> }
-@foreach (var list in Model.Lists)
-{
-    <section class="card" style="padding:1rem;margin:1rem 0">
-        <h2><a asp-page="/ReadingLists/Details" asp-route-id="@list.Id">@list.Name</a></h2>
-        <p>@(list.IsPublic ? "Công khai" : "Riêng tư") · @list.Items.Count sách</p>
-        <details><summary>Đổi tên và quyền xem</summary>
-            <form method="post" asp-page-handler="Save">
-                <input type="hidden" name="id" value="@list.Id" />
-                <label>Tên <input name="name" value="@list.Name" maxlength="100" required /></label>
-                <label><input type="checkbox" name="isPublic" value="true" checked="@list.IsPublic" /> Công khai</label>
-                <button type="submit">Lưu</button>
-            </form>
-        </details>
-        @if (Model.BookId.HasValue && !list.Items.Any(x => x.BookId == Model.BookId.Value))
+<div class="ui-page-head"><div><h1 id="lists">Tủ sách của tôi</h1><p>Lưu sách vào các danh sách theo cách của bạn. Danh sách mới mặc định riêng tư.</p></div><a class="btn btn-secondary" asp-page="/Books/Index">Tìm sách để thêm</a></div>
+@if (Model.SelectedBook is not null) { <div class="ui-notice">Bạn đang chọn <strong>@Model.SelectedBook.Title</strong>. Tạo hoặc chọn một danh sách bên dưới để thêm sách.</div> }
+<div class="ui-split">
+    <section class="ui-panel" aria-label="Các danh sách của tôi">
+        @if (Model.Lists.Count == 0) { <div class="ui-empty"><h2>Tủ sách đang chờ những cuốn đầu tiên</h2><p>Tạo danh sách có tên bạn thích, rồi thêm sách từ trang chi tiết.</p></div> }
+        @foreach (var list in Model.Lists)
         {
-            <form method="post" asp-page-handler="Book"><input type="hidden" name="listId" value="@list.Id" /><input type="hidden" name="bookId" value="@Model.BookId" /><input type="hidden" name="add" value="true" /><button type="submit">Thêm sách đang xem</button></form>
+            <article class="ui-record">
+                <div class="ui-record-head"><div><h2><a asp-page="/ReadingLists/Details" asp-route-id="@list.Id">@list.Name</a></h2><p class="ui-hint">@list.Items.Count sách</p></div><span class="ui-status">@(list.IsPublic ? "Công khai" : "Riêng tư")</span></div>
+                @if (Model.SelectedBook is not null && !list.Items.Any(x => x.BookId == Model.BookId))
+                {
+                    <form method="post" asp-page-handler="Book" data-ui-submit><input type="hidden" name="listId" value="@list.Id" /><input type="hidden" name="bookId" value="@Model.BookId" /><input type="hidden" name="add" value="true" /><button type="submit" class="btn btn-secondary">Thêm sách đang chọn</button></form>
+                }
+                else if (Model.SelectedBook is not null) { <p class="ui-hint">Sách đang chọn đã có trong danh sách này.</p> }
+                <details class="ui-disclosure"><summary>Đổi tên và quyền xem</summary>
+                    <form method="post" asp-page-handler="Save" asp-route-bookId="@Model.BookId" data-ui-submit><input type="hidden" name="id" value="@list.Id" /><div class="ui-field"><label for="list-name-@list.Id">Tên danh sách</label><input id="list-name-@list.Id" name="name" value="@list.Name" maxlength="100" required /></div><p><label class="ui-check"><input type="checkbox" name="isPublic" value="true" checked="@list.IsPublic" />Cho phép mọi người xem</label></p><button type="submit">Lưu thay đổi</button></form>
+                </details>
+                <form method="post" asp-page-handler="Delete" asp-route-bookId="@Model.BookId" data-confirm-form data-confirm-title="Xóa danh sách này?"><input type="hidden" name="id" value="@list.Id" /><p>Chỉ xóa danh sách “@list.Name”. Sách, đơn hàng và đánh giá của bạn vẫn được giữ.</p><button type="submit" class="btn btn-danger">Xóa danh sách</button></form>
+            </article>
         }
-        <form method="post" asp-page-handler="Delete" onsubmit="return confirm('Xóa danh sách này?')"><input type="hidden" name="id" value="@list.Id" /><button type="submit">Xóa danh sách</button></form>
     </section>
-}
+    <aside class="ui-panel">
+        <h2>Tạo danh sách mới</h2>
+        <form method="post" asp-page-handler="Save" asp-route-bookId="@Model.BookId" data-ui-submit>
+            <div class="ui-stack"><div class="ui-field"><label for="new-list-name">Tên danh sách</label><input id="new-list-name" name="name" maxlength="100" required placeholder="Ví dụ: Sách cho cuối tuần" /></div><label class="ui-check"><input type="checkbox" name="isPublic" value="true" />Cho phép mọi người xem</label><p class="ui-hint">Danh sách riêng tư chỉ mình bạn xem và quản lý được.</p></div>
+            <div class="ui-actions"><button type="submit">Tạo danh sách</button></div>
+        </form>
+    </aside>
+</div>

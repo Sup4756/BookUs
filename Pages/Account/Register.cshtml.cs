@@ -13,9 +13,9 @@ public class RegisterModel(ApplicationDbContext db, UserManager<ApplicationUser>
     [BindProperty(SupportsGet = true)] public string? ReturnUrl { get; set; }
     public class InputModel
     {
-        [Required, EmailAddress, MaxLength(256)] public string Email { get; set; } = "";
-        [Required, MinLength(12), MaxLength(128), DataType(DataType.Password)] public string Password { get; set; } = "";
-        [Required, Compare(nameof(Password)), DataType(DataType.Password)] public string ConfirmPassword { get; set; } = "";
+        [Required(ErrorMessage = "Nhập email của bạn."), EmailAddress(ErrorMessage = "Email chưa đúng định dạng."), MaxLength(256)] public string Email { get; set; } = "";
+        [Required(ErrorMessage = "Nhập mật khẩu."), MinLength(12, ErrorMessage = "Mật khẩu cần ít nhất 12 ký tự."), MaxLength(128), DataType(DataType.Password)] public string Password { get; set; } = "";
+        [Required(ErrorMessage = "Nhập lại mật khẩu."), Compare(nameof(Password), ErrorMessage = "Mật khẩu nhập lại chưa khớp."), DataType(DataType.Password)] public string ConfirmPassword { get; set; } = "";
     }
     public async Task<IActionResult> OnPostAsync()
     {

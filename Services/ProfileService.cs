@@ -11,16 +11,16 @@ public sealed class ProfileService(ApplicationDbContext db, CurrentActor actor, 
 {
     public sealed class ProfileInput
     {
-        [Required, MaxLength(100)] public string DisplayName { get; set; } = "";
-        [Required, EmailAddress, MaxLength(256)] public string Email { get; set; } = "";
-        [Phone, MaxLength(30)] public string? Phone { get; set; }
+        [Required(ErrorMessage = "Nhập tên hiển thị."), MaxLength(100)] public string DisplayName { get; set; } = "";
+        [Required(ErrorMessage = "Nhập email."), EmailAddress(ErrorMessage = "Email chưa đúng định dạng."), MaxLength(256)] public string Email { get; set; } = "";
+        [Phone(ErrorMessage = "Số điện thoại chưa đúng định dạng."), MaxLength(30)] public string? Phone { get; set; }
     }
 
     public sealed class AddressInput
     {
-        [Required, MaxLength(100)] public string ReceiverName { get; set; } = "";
-        [Required, MaxLength(30)] public string ReceiverPhone { get; set; } = "";
-        [Required, MaxLength(1000)] public string Address { get; set; } = "";
+        [Required(ErrorMessage = "Nhập tên người nhận."), MaxLength(100)] public string ReceiverName { get; set; } = "";
+        [Required(ErrorMessage = "Nhập số điện thoại người nhận."), MaxLength(30)] public string ReceiverPhone { get; set; } = "";
+        [Required(ErrorMessage = "Nhập địa chỉ giao hàng."), MaxLength(1000)] public string Address { get; set; } = "";
         public bool IsDefault { get; set; }
     }
 

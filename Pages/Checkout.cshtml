@@ -1,47 +1,44 @@
 @page
 @model BookUs.Pages.CheckoutModel
-@{ var subtotal = Model.Cart.Items.Sum(x => x.Book.SalePrice * x.Quantity); }
-<h1>Xác nhận đặt hàng</h1>
-<p>Tiền sách: @subtotal.ToString("N0")đ; phí giao hàng mô phỏng: @Model.Shipping.ToString("N0")đ.</p>
-<form method="post" id="checkout-form" data-subtotal="@subtotal" data-ship="@Model.Shipping">
-    @if (Model.SavedAddresses.Count > 0)
-    {
-        <p><label for="saved-address">Địa chỉ đã lưu</label>
-        <select id="saved-address"><option value="">Nhập địa chỉ khác</option>
-        @foreach (var item in Model.SavedAddresses)
+@{
+    ViewData["Title"] = "Xác nhận đặt hàng";
+    var subtotal = Model.Cart.Items.Sum(x => x.Book.SalePrice * x.Quantity);
+    var maxPoints = Math.Min(Model.Points, (long)decimal.Floor(subtotal / 200m));
+}
+<nav class="breadcrumb" aria-label="Đường dẫn"><a asp-page="/Cart">Giỏ hàng</a><span>/</span><span>Xác nhận đặt hàng</span></nav>
+<div class="ui-page-head"><div><h1>Xác nhận đặt hàng</h1><p>Kiểm tra thông tin giao nhận và tổng tiền trước khi xác nhận.</p></div></div>
+<form method="post" id="checkout-form" class="ui-split" data-subtotal="@subtotal.ToString(System.Globalization.CultureInfo.InvariantCulture)" data-ship="@Model.Shipping.ToString(System.Globalization.CultureInfo.InvariantCulture)" data-ui-submit>
+    <section class="ui-panel">
+        <div asp-validation-summary="All" role="alert"></div>
+        <h2>Thông tin người nhận</h2>
+        @if (Model.SavedAddresses.Count > 0)
         {
-            <option value="@item.Id" data-name="@item.ReceiverName" data-phone="@item.ReceiverPhone" data-address="@item.Address" selected="@item.IsDefault">@item.ReceiverName — @item.Address</option>
+            <div class="ui-field" style="margin-bottom:24px"><label for="saved-address">Dùng địa chỉ đã lưu</label>
+                <select id="saved-address"><option value="">Nhập địa chỉ khác</option>
+                @foreach (var item in Model.SavedAddresses) { <option value="@item.Id" data-name="@item.ReceiverName" data-phone="@item.ReceiverPhone" data-address="@item.Address">@item.ReceiverName — @item.Address</option> }
+                </select>
+            </div>
         }
-        </select></p>
-    }
-    <input type="hidden" asp-for="Input.Ticket" />
-    <p><label asp-for="Input.ReceiverName">Người nhận</label><input asp-for="Input.ReceiverName" required maxlength="100" /></p>
-    <p><label asp-for="Input.ReceiverPhone">Điện thoại</label><input asp-for="Input.ReceiverPhone" required maxlength="30" /></p>
-    <p><label asp-for="Input.ReceiverEmail">Email</label><input asp-for="Input.ReceiverEmail" /></p>
-    <p><label asp-for="Input.Address">Địa chỉ giao hàng</label><textarea asp-for="Input.Address" required maxlength="1000"></textarea></p>
-    <p><label asp-for="Input.Note">Ghi chú</label><textarea asp-for="Input.Note" maxlength="500"></textarea></p>
-    <p><label asp-for="Input.Method">Thanh toán</label><select asp-for="Input.Method"><option value="COD">COD</option><option value="VNPAY">VNPAY Sandbox</option></select></p>
-    <p><label asp-for="Input.UsedPoints">Dùng điểm (có @Model.Points điểm; 1 điểm = 100đ, tối đa 50% tiền sách)</label>
-       <input asp-for="Input.UsedPoints" type="number" min="0" max="@Math.Min(Model.Points, (long)decimal.Floor(subtotal / 200m))" /></p>
-    <p>Tổng thanh toán: <output id="checkout-total">@((subtotal + Model.Shipping).ToString("N0"))đ</output></p>
-    <button type="submit">Xác nhận đặt hàng</button>
+        <input type="hidden" asp-for="Input.Ticket" />
+        <div class="ui-fields">
+            <div class="ui-field"><label asp-for="Input.ReceiverName">Họ tên người nhận</label><input asp-for="Input.ReceiverName" autocomplete="shipping name" required maxlength="100" /><span asp-validation-for="Input.ReceiverName"></span></div>
+            <div class="ui-field"><label asp-for="Input.ReceiverPhone">Số điện thoại</label><input asp-for="Input.ReceiverPhone" type="tel" autocomplete="shipping tel" required maxlength="30" /><span asp-validation-for="Input.ReceiverPhone"></span></div>
+            <div class="ui-field ui-field-wide"><label asp-for="Input.ReceiverEmail">Email nhận thông tin</label><input asp-for="Input.ReceiverEmail" type="email" autocomplete="shipping email" /><span asp-validation-for="Input.ReceiverEmail"></span></div>
+            <div class="ui-field ui-field-wide"><label asp-for="Input.Address">Địa chỉ giao hàng</label><textarea asp-for="Input.Address" autocomplete="shipping street-address" required maxlength="1000" placeholder="Số nhà, tên đường, phường/xã, tỉnh/thành phố"></textarea><span asp-validation-for="Input.Address"></span></div>
+            <div class="ui-field ui-field-wide"><label asp-for="Input.Note">Ghi chú cho đơn hàng <span class="ui-muted">(không bắt buộc)</span></label><textarea asp-for="Input.Note" maxlength="500"></textarea><span asp-validation-for="Input.Note"></span></div>
+        </div>
+        <hr class="ui-divider" />
+        <h2>Thanh toán</h2>
+        <div class="ui-field"><label asp-for="Input.Method">Phương thức thanh toán</label><select asp-for="Input.Method"><option value="COD">Thanh toán khi nhận hàng (COD)</option><option value="VNPAY" disabled="@(!Model.VnpayAvailable)">VNPAY Sandbox @(!Model.VnpayAvailable ? "— chưa sẵn sàng" : "")</option></select><span asp-validation-for="Input.Method"></span></div>
+        <p class="ui-hint" style="margin-top:12px">Giao hàng được mô phỏng trong bản demo. Với COD, nhân viên ghi nhận thanh toán sau khi giao và thu tiền.</p>
+        @if (!Model.VnpayAvailable) { <p class="ui-hint">VNPAY Sandbox đang chờ cấu hình. Bạn có thể tiếp tục với COD.</p> }
+    </section>
+    <aside class="ui-panel ui-summary">
+        <h2>Đơn hàng của bạn</h2>
+        @foreach (var item in Model.Cart.Items) { <div class="ui-record"><strong>@item.Book.Title</strong><p class="ui-hint">@item.Quantity × @item.Book.SalePrice.ToString("N0")đ</p></div> }
+        <div class="ui-field" style="margin-top:20px"><label asp-for="Input.UsedPoints">Điểm muốn sử dụng</label><input asp-for="Input.UsedPoints" type="number" min="0" max="@maxPoints" step="1" aria-describedby="points-help" /><p id="points-help" class="ui-hint">Có @Model.Points điểm · Dùng tối đa @maxPoints điểm.<br />1 điểm = 100đ, giảm tối đa 50% tiền sách.</p><span asp-validation-for="Input.UsedPoints"></span></div>
+        <dl class="ui-definition"><div><dt>Tiền sách</dt><dd>@subtotal.ToString("N0")đ</dd></div><div><dt>Phí giao hàng</dt><dd>@Model.Shipping.ToString("N0")đ</dd></div><div><dt>Giảm từ điểm</dt><dd id="checkout-discount">@((Math.Max(0, Model.Input.UsedPoints) * 100).ToString("N0"))đ</dd></div><div class="ui-total"><dt>Cần thanh toán</dt><dd><output id="checkout-total">@((subtotal + Model.Shipping - Math.Max(0, Model.Input.UsedPoints) * 100).ToString("N0"))đ</output></dd></div></dl>
+        <div class="ui-actions"><button type="submit">Xác nhận đặt hàng</button><a asp-page="/Cart">Sửa giỏ hàng</a></div>
+        <p class="ui-hint" style="margin-top:16px">Giá, tồn kho và điểm sẽ được kiểm tra lại khi tạo đơn.</p>
+    </aside>
 </form>
-@section Scripts {
-<script>
-const checkout = document.getElementById('checkout-form');
-document.getElementById('saved-address')?.addEventListener('change', event => {
-    const selected = event.target.selectedOptions[0];
-    if (!selected.value) return;
-    document.getElementById('Input_ReceiverName').value = selected.dataset.name;
-    document.getElementById('Input_ReceiverPhone').value = selected.dataset.phone;
-    document.getElementById('Input_Address').value = selected.dataset.address;
-});
-const pointsInput = document.getElementById('Input_UsedPoints');
-function showTotal() {
-    const total = Number(checkout.dataset.subtotal) + Number(checkout.dataset.ship) - Number(pointsInput.value || 0) * 100;
-    document.getElementById('checkout-total').textContent = total.toLocaleString('vi-VN') + 'đ';
-}
-pointsInput.addEventListener('input', showTotal); showTotal();
-</script>
-}
-

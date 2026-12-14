@@ -122,6 +122,7 @@ public partial class ApplicationDbContext : IdentityDbContext<ApplicationUser>
         modelBuilder.Entity<ReadingList>().HasOne<ApplicationUser>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
         modelBuilder.Entity<ReadingList>().HasMany(x => x.Items).WithOne(x => x.ReadingList).HasForeignKey(x => x.ReadingListId).OnDelete(DeleteBehavior.Restrict);
         modelBuilder.Entity<ReadingListItem>().HasOne(x => x.Book).WithMany().HasForeignKey(x => x.BookId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<ReadingListItem>().HasQueryFilter(x => !x.Book.IsDeleted && x.Book.IsForSale);
         modelBuilder.Entity<ReadingListItem>().HasIndex(x => new { x.ReadingListId, x.BookId }).IsUnique();
         modelBuilder.Entity<InventoryAdjustment>().HasOne<Book>().WithMany().HasForeignKey(x => x.BookId).OnDelete(DeleteBehavior.Restrict);
         modelBuilder.Entity<InventoryAdjustment>().HasOne<ApplicationUser>().WithMany().HasForeignKey(x => x.ActorUserId).OnDelete(DeleteBehavior.Restrict);

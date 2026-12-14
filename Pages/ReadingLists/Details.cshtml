@@ -1,17 +1,23 @@
 @page "{id:long}"
 @model BookUs.Pages.ReadingLists.DetailsModel
-@{ ViewData["Title"] = Model.List.Name; }
-<nav class="breadcrumb"><a asp-page="/ReadingLists/Index">Tủ sách</a> / @Model.List.Name</nav>
-<h1>@Model.List.Name</h1>
-<p>@(Model.List.IsPublic ? "Danh sách công khai" : "Danh sách riêng tư")</p>
-@if (Model.List.Items.Count == 0) { <p>Danh sách này chưa có sách.</p> }
-@foreach (var item in Model.List.Items)
+@{
+    ViewData["Title"] = Model.List.Name;
+    var ownsList = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value == Model.List.UserId;
+}
+<nav class="breadcrumb" aria-label="Đường dẫn">@if (ownsList) { <a asp-page="/ReadingLists/Index">Tủ sách của tôi</a> } else { <a asp-page="/Readers/Details" asp-route-id="@Model.List.UserId">Trang độc giả</a> }<span>/</span><span>Danh sách đọc</span></nav>
+<div class="ui-page-head"><div><h1>@Model.List.Name</h1><p>@Model.List.Items.Count sách đang hiển thị</p></div><span class="ui-status">@(Model.List.IsPublic ? "Danh sách công khai" : "Danh sách riêng tư")</span></div>
+@if (Model.List.Items.Count == 0)
 {
-    <article class="card" style="padding:1rem;margin:.75rem 0">
-        <a asp-page="/Books/Details" asp-route-id="@item.BookId">@item.Book.Title</a>
-        @if (User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value == Model.List.UserId)
-        {
-            <form method="post" asp-page-handler="Remove" asp-route-id="@Model.List.Id"><input type="hidden" name="bookId" value="@item.BookId" /><button type="submit">Bỏ khỏi danh sách</button></form>
-        }
-    </article>
+    <div class="ui-empty"><h2>Danh sách chưa có sách đang hiển thị</h2><p>@(ownsList ? "Thêm sách từ trang chi tiết để bắt đầu danh sách của bạn." : "Chủ danh sách chưa thêm sách hoặc sách không còn hiển thị công khai.")</p><a class="btn btn-secondary" asp-page="/Books/Index">Khám phá sách</a></div>
+}
+else
+{
+    <section class="ui-panel">
+    @foreach (var item in Model.List.Items)
+    {
+        <article class="ui-record"><div class="ui-record-head"><div class="ui-item"><partial name="_BookCover" model="new BookCoverViewModel(item.Book.CoverImageUrl, item.Book.Title)" /><div><h2><a asp-page="/Books/Details" asp-route-id="@item.BookId">@item.Book.Title</a></h2><p class="ui-hint">@item.Book.SalePrice.ToString("N0")đ</p></div></div>
+        @if (ownsList) { <form method="post" asp-page-handler="Remove" asp-route-id="@Model.List.Id"><input type="hidden" name="bookId" value="@item.BookId" /><button type="submit" class="btn btn-secondary btn-sm">Bỏ khỏi danh sách</button></form> }
+        </div></article>
+    }
+    </section>
 }

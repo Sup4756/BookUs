@@ -3,13 +3,13 @@ namespace BookUs.Services;
 
 public sealed class CheckoutInput
 {
-    [Required, MaxLength(100)] public string ReceiverName { get; set; } = "";
-    [Required, MaxLength(30)] public string ReceiverPhone { get; set; } = "";
-    [EmailAddress, MaxLength(256)] public string? ReceiverEmail { get; set; }
-    [Required, MaxLength(1000)] public string Address { get; set; } = "";
+    [Required(ErrorMessage = "Vui lòng nhập tên người nhận."), MaxLength(100)] public string ReceiverName { get; set; } = "";
+    [Required(ErrorMessage = "Vui lòng nhập số điện thoại."), MaxLength(30)] public string ReceiverPhone { get; set; } = "";
+    [EmailAddress(ErrorMessage = "Email nhận thông tin chưa đúng định dạng."), MaxLength(256)] public string? ReceiverEmail { get; set; }
+    [Required(ErrorMessage = "Vui lòng nhập địa chỉ giao hàng."), MaxLength(1000)] public string Address { get; set; } = "";
     [MaxLength(500)] public string? Note { get; set; }
     [Required] public string Method { get; set; } = "COD";
-    [Range(0, long.MaxValue)] public long UsedPoints { get; set; }
+    [Range(0, long.MaxValue, ErrorMessage = "Số điểm phải là số nguyên không âm.")] public long UsedPoints { get; set; }
     [Required] public string Ticket { get; set; } = "";
 }
 public sealed record CheckoutLine(int BookId, int Quantity, decimal Price);

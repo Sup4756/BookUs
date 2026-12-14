@@ -20,31 +20,35 @@ public class IndexModel(ApplicationDbContext db, OrderService orders, PaymentSer
     public List<CancellationRequest> Requests { get; set; } = [];
     public List<RefundCase> Refunds { get; set; } = [];
     public List<PaymentTransaction> Payments { get; set; } = [];
+    public Dictionary<long, string> OrderCodes { get; set; } = [];
     public async Task OnGetAsync()
     {
         var query = db.Orders.Include(x => x.Items).AsQueryable();
         if (!string.IsNullOrWhiteSpace(Q)) query = query.Where(x => x.Code.Contains(Q));
         if (!string.IsNullOrWhiteSpace(Status)) query = query.Where(x => x.OrderStatus == Status);
-        if (Date.HasValue) { var day = Date.Value.Date; query = query.Where(x => x.CreatedAt >= day && x.CreatedAt < day.AddDays(1)); }
+        if (Date.HasValue) { var day = DateTime.SpecifyKind(Date.Value.Date, DateTimeKind.Local).ToUniversalTime(); query = query.Where(x => x.CreatedAt >= day && x.CreatedAt < day.AddDays(1)); }
         OrderPages = Math.Max(1, (int)Math.Ceiling(await query.CountAsync() / 20.0));
         OrderPage = Math.Clamp(OrderPage, 1, OrderPages);
         Orders = await query.OrderByDescending(x => x.Id).Skip((OrderPage - 1) * 20).Take(20).ToListAsync();
         Requests = await db.CancellationRequests.OrderByDescending(x => x.Id).Take(100).ToListAsync();
         Refunds = await db.RefundCases.OrderByDescending(x => x.Id).Take(100).ToListAsync();
         var paymentQuery = db.PaymentTransactions.AsQueryable();
+        if (!string.IsNullOrWhiteSpace(Q)) paymentQuery = paymentQuery.Where(x => db.Orders.Any(o => o.Id == x.OrderId && o.Code.Contains(Q)));
         if (!string.IsNullOrWhiteSpace(Transaction)) paymentQuery = paymentQuery.Where(x => x.MerchantReference.Contains(Transaction) || (x.ProviderTransactionNo != null && x.ProviderTransactionNo.Contains(Transaction)));
         if (!string.IsNullOrWhiteSpace(PaymentMethod)) paymentQuery = paymentQuery.Where(x => x.Method == PaymentMethod);
         if (!string.IsNullOrWhiteSpace(PaymentStatus)) paymentQuery = paymentQuery.Where(x => x.Status == PaymentStatus);
-        if (Date.HasValue) { var day = Date.Value.Date; paymentQuery = paymentQuery.Where(x => x.CreatedAt >= day && x.CreatedAt < day.AddDays(1)); }
+        if (Date.HasValue) { var day = DateTime.SpecifyKind(Date.Value.Date, DateTimeKind.Local).ToUniversalTime(); paymentQuery = paymentQuery.Where(x => x.CreatedAt >= day && x.CreatedAt < day.AddDays(1)); }
         PaymentPages = Math.Max(1, (int)Math.Ceiling(await paymentQuery.CountAsync() / 20.0));
         PaymentPage = Math.Clamp(PaymentPage, 1, PaymentPages);
         Payments = await paymentQuery.OrderByDescending(x => x.Id).Skip((PaymentPage - 1) * 20).Take(20).ToListAsync();
+        var ids = Requests.Select(x => x.OrderId).Concat(Refunds.Select(x => x.OrderId)).Concat(Payments.Select(x => x.OrderId)).Distinct().ToArray();
+        OrderCodes = await db.Orders.Where(x => ids.Contains(x.Id)).ToDictionaryAsync(x => x.Id, x => x.Code);
     }
     public Task<IActionResult> OnPostMoveAsync(long id, int version, string next, bool confirmCod, string reason) => RunAsync(async () =>
-    { await orders.MoveAsync(id, version, next, confirmCod, reason ?? ""); return RedirectToPage(new { Q, Status, Date, Transaction, PaymentMethod, PaymentStatus, OrderPage, PaymentPage }); });
+    { await orders.MoveAsync(id, version, next, confirmCod, reason ?? ""); return RedirectToPage(new { Q, Status, Date, Transaction, PaymentMethod, PaymentStatus, OrderPage, PaymentPage }); }, new { Q, Status, Date, Transaction, PaymentMethod, PaymentStatus, OrderPage, PaymentPage });
     public Task<IActionResult> OnPostCancelAsync(long requestId, bool accept, string reason) => RunAsync(async () =>
-    { await orders.DecideCancelAsync(requestId, accept, reason); return RedirectToPage(new { Q, Status, Date, Transaction, PaymentMethod, PaymentStatus, OrderPage, PaymentPage }); });
+    { await orders.DecideCancelAsync(requestId, accept, reason); return RedirectToPage(new { Q, Status, Date, Transaction, PaymentMethod, PaymentStatus, OrderPage, PaymentPage }); }, new { Q, Status, Date, Transaction, PaymentMethod, PaymentStatus, OrderPage, PaymentPage });
     public Task<IActionResult> OnPostRefundAsync(long refundId, string reference, string note) => RunAsync(async () =>
-    { await payments.ResolveRefundAsync(refundId, reference, note); return RedirectToPage(new { Q, Status, Date, Transaction, PaymentMethod, PaymentStatus, OrderPage, PaymentPage }); });
+    { await payments.ResolveRefundAsync(refundId, reference, note); return RedirectToPage(new { Q, Status, Date, Transaction, PaymentMethod, PaymentStatus, OrderPage, PaymentPage }); }, new { Q, Status, Date, Transaction, PaymentMethod, PaymentStatus, OrderPage, PaymentPage });
 }
 

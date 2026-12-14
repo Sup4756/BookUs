@@ -1,12 +1,27 @@
 @page
 @model BookUs.Pages.Account.LoginModel
-<h1>Đăng nhập</h1>
-<form method="post">
-    <div asp-validation-summary="All" role="alert"></div>
-    <input type="hidden" asp-for="ReturnUrl" />
-    <p><label asp-for="Input.Email">Email</label><input asp-for="Input.Email" autocomplete="username" /></p>
-    <p><label asp-for="Input.Password">Mật khẩu</label><input asp-for="Input.Password" autocomplete="current-password" /></p>
-    <button type="submit">Đăng nhập</button>
-</form>
-<a asp-page="/Account/Register" asp-route-returnUrl="@Model.ReturnUrl">Tạo tài khoản</a>
-
+@{ ViewData["Title"] = "Đăng nhập"; }
+<div class="ui-auth">
+    <h1>Chào mừng bạn trở lại</h1>
+    <p>Đăng nhập để tiếp tục đặt hàng, lưu tủ sách và trò chuyện cùng độc giả.</p>
+    <form method="post" class="ui-panel" data-ui-submit>
+        <div asp-validation-summary="All" role="alert"></div>
+        <input type="hidden" asp-for="ReturnUrl" />
+        <div class="ui-stack">
+            <div class="ui-field">
+                <label asp-for="Input.Email">Email</label>
+                <input asp-for="Input.Email" type="email" autocomplete="username" placeholder="ban@example.com" required />
+                <span asp-validation-for="Input.Email"></span>
+            </div>
+            <div class="ui-field">
+                <label asp-for="Input.Password">Mật khẩu</label>
+                <div class="ui-password"><input asp-for="Input.Password" autocomplete="current-password" required /><button type="button" data-password-toggle="Input_Password" aria-controls="Input_Password" aria-pressed="false">Hiện</button></div>
+                <span asp-validation-for="Input.Password"></span>
+            </div>
+        </div>
+        <div class="ui-actions"><button type="submit">Đăng nhập</button></div>
+        <hr class="ui-divider" />
+        <p class="ui-small">Chưa có tài khoản? <a asp-page="/Account/Register" asp-route-returnUrl="@Model.ReturnUrl">Đăng ký BookUs</a></p>
+    </form>
+    <p class="ui-small"><a asp-page="/Books/Index">Tiếp tục khám phá sách</a></p>
+</div>

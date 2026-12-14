@@ -12,6 +12,7 @@ public class DetailsModel(ApplicationDbContext db, CurrentActor actor, OrderServ
     public List<CancellationRequest> Requests { get; set; } = [];
     public List<PaymentTransaction> Payments { get; set; } = [];
     public List<RefundCase> Refunds { get; set; } = [];
+    public List<OrderStatusHistory> History { get; set; } = [];
     public async Task<IActionResult> OnGetAsync(long id)
     {
         var user = await actor.RequireUserAsync();
@@ -21,6 +22,7 @@ public class DetailsModel(ApplicationDbContext db, CurrentActor actor, OrderServ
         Requests = await db.CancellationRequests.Where(x => x.OrderId == id).OrderByDescending(x => x.Id).ToListAsync();
         Payments = await db.PaymentTransactions.Where(x => x.OrderId == id).OrderByDescending(x => x.Id).ToListAsync();
         Refunds = await db.RefundCases.Where(x => x.OrderId == id).OrderByDescending(x => x.Id).ToListAsync();
+        History = await db.OrderStatusHistories.Where(x => x.OrderId == id).OrderBy(x => x.Id).ToListAsync();
         return Page();
     }
     public Task<IActionResult> OnPostCancelAsync(long id, string reason) => RunAsync(async () =>

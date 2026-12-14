@@ -1,5 +1,9 @@
 # BookUs — TEST_BACKLOG
 
+## Chỉ thị hiện hành 15/12/2026
+
+Ưu tiên bản demo hoạt động trước, hoãn kiểm thử tự động. Lượt này chỉ build và thao tác nhanh giao diện ứng dụng thật; không viết/chạy unit/integration/E2E, runner hoặc CI test. Các kết quả 14/12 bên dưới là lịch sử, không phải lệnh chạy lại hay bằng chứng đã kiểm thử các sửa lỗi hôm nay. Ca mới TB-37–42 ở cuối tài liệu.
+
 ## Kết quả mới 14/12/2026 theo yêu cầu kiểm thử hiện hành
 
 - Bản kiểm tra quyền Identity tiếp theo: Release build **0 warning/0 error**; runner **157/157** trên SQLite RAM + TestServer. Bao gồm seed role idempotent, bootstrap/demo account không ghi đè, mật khẩu yếu bị từ chối, nâng cấp OrderStaff→Staff, alias tương thích đến lần initialize, ma trận truy cập URL Customer/Staff/Moderator/Admin/Guest, owner-only order, và chặn Moderator/Staff khỏi quản trị trái quyền. Không chạy LocalDB smoke/VNPAY thật.
@@ -77,6 +81,35 @@ Các chức năng chưa có phải triển khai trước; việc ghi backlog kh�
 | TB-36 | G6 | Hướng dẫn clone/config/initialize/chạy trên máy thứ hai; demo COD + Sandbox; thiếu cấu hình dịch vụ/ảnh | Chạy tái tạo được trên SQL Server, trạng thái/thiếu cấu hình nói thật; không giả tài khoản/đã trả tiền; handoff khớp source và backup gốc còn nguyên. |
 
 ## Cách cập nhật trong lượt triển khai
+
+### Bổ sung cho bản demo 15/12/2026 — hoãn kiểm thử tự động
+
+| ID | Nguồn | Kịch bản | Kết quả mong đợi |
+|---|---|---|---|
+| TB-37 | FR-15, bộ lọc giao dịch | Lọc giao dịch thành công và kết hợp mã đơn/phương thức/ngày; giao dịch đã hủy | Giá trị thành công là Succeeded; bộ lọc mã đơn áp dụng cho cả giao dịch; kết quả đúng khi kết hợp điều kiện. |
+| TB-38 | FR-10/13, kiểm duyệt | Moderator xóa review, tác giả sửa/đăng lại; xóa review của chính mình rồi đăng lại | Không tự hiện lại nội dung đã bị kiểm duyệt xóa, không tăng rating công khai; việc xóa của tác giả vẫn theo nghiệp vụ hiện có; audit còn nguyên. |
+| TB-39 | FR-17, bộ lọc sách | List có sách ẩn/ngừng bán; xem list công khai; chủ xóa list hoặc bỏ sách đã ẩn | Không lộ sách không còn công khai; xóa hết liên kết thuộc list kể cả sách bị lọc, không lỗi FK; không thay quyền owner. |
+| TB-40 | FR-13 | Báo review/comment với lý do Spoiler và mã lý do không hợp lệ | Tiết lộ tình tiết được chọn từ UI và backend chấp nhận; mã lạ bị từ chối; báo cáo không tự ẩn nội dung. |
+| TB-41 | FR-13, lịch sử kiểm duyệt | Báo cáo có nhiều action: chuyển cấp rồi Admin kết luận | Hàng đợi và người gửi thấy lý do action mới nhất theo Id; người gửi chỉ đọc lý do của báo cáo thuộc mình. |
+| TB-42 | FR-17, thêm sách từ chi tiết | Từ trang sách mở tủ, tạo danh sách rồi thêm sách ngay; đổi tên hoặc xóa list khi đang chọn sách | BookId được giữ sau POST/redirect; vẫn có thao tác thêm sách đang xem, không phải quay lại trang sách. |
+| TB-43 | Hợp nhất 214f3d3, UI quản trị | Dialog chuyển trạng thái/hủy/refund, điều hướng phân trang/lọc; JavaScript bị tắt | Backend và CSRF vẫn kiểm tra đầy đủ; giữ bộ lọc sau POST; không bỏ form hoặc guard COD; bàn phím/focus dùng được. |
+| TB-44 | Quyết định giữ seed team | Bật/tắt Demo:Accounts:Seed trong Development/BookUs_Demo và môi trường/DB khác | Chỉ reset hai tài khoản demo khi chủ động initialize với cờ bật; giữ guard môi trường/DB; không ảnh hưởng tài khoản khác hoặc password policy đăng ký. |
+| TB-45 | Nhãn trạng thái chung | Order/payment/refund/point/report và giá trị chưa biết | RefundRequired, Succeeded và các trạng thái thực tế hiển thị đúng; không còn hai bộ nhãn lệch nhau. |
+| TB-46 | Tủ sách và font sau hợp nhất | Tạo nhiều list public/private; menu/tên nhất quán; mobile và form/iframe quản trị | Không có workflow ba trạng thái riêng; giữ list đã có, owner/visibility; font đồng nhất, không phụ thuộc Google Fonts. |
+
+### Hoàn thiện UI 15/12/2026 — kiểm thử tự động tiếp tục hoãn
+
+| ID | Nguồn | Kịch bản | Kết quả mong đợi |
+|---|---|---|---|
+| TB-47 | UI checkout | Tên trắng, email sai, điểm vượt số dư/50%, ticket cũ, giỏ đổi khi đang mở form, gửi lại | Hiển thị lỗi dễ sửa, giữ thông tin người nhận/ghi chú; ticket được xử lý đúng, không tạo đơn lặp; tiền và điểm do backend quyết định. |
+| TB-48 | UI hồ sơ | Form hồ sơ và địa chỉ độc lập; email trùng/sai, sửa địa chỉ lỗi rồi sửa lại, xóa mặc định | Chỉ validation form đang gửi; giữ dữ liệu nhập và đúng Id địa chỉ; không thay snapshot đơn hoặc quyền sở hữu. |
+| TB-49 | Quản trị sách | 0/20/21 sách, trang vượt giới hạn; bộ lọc ngừng bán/hết hàng/ẩn, ẩn/khôi phục từ trang 2 | Phân trang và thống kê đúng IsForSale/IsDeleted; giữ bộ lọc/trang; nút thao tác truy cập được desktop/mobile. |
+| TB-50 | UI đơn, kiểm duyệt, tài khoản | Gửi hành động thất bại/xung đột version ở bộ lọc hiện tại; ngày theo múi giờ máy chủ | Giữ bộ lọc/phân trang sau lỗi; không mất guard COD/role/reason; lọc ngày khớp ngày hiển thị. |
+| TB-51 | Trang theo dõi | Có/không profile, tài khoản khóa, tên trùng/dài; SQL Server thật | Truy vấn dịch được, sắp xếp theo tên; không hiển thị email/UserName làm tên công khai; trạng thái rỗng rõ ràng. |
+| TB-52 | Responsive, bàn phím và không JS | 320/390/768/834/1440px, zoom 200%, Tab/Shift+Tab/Escape/phím mũi tên; JS tắt | Không mất nội dung hoặc hành động; dialog đúng focus, tab ARIA khớp panel; menu/form/lọc và các luồng chính vẫn truy cập được. |
+| TB-53 | Trang lỗi và riêng tư | 400/403/404/500, URL giả, private list và đơn người khác, API/payment callback | Trang HTML có hướng quay lại, status đúng, không lộ dữ liệu; hợp đồng API/callback và phân quyền không đổi. |
+
+H-04/tự hết hạn đơn được người dùng xác định ngoài scope trong phiên hiện tại. Không triển khai hoặc đưa TB-23 thành điều kiện chặn demo.
 
 Thêm hoặc chỉnh ca liên quan luồng vừa thay đổi, dùng ID mới ổn định, ghi nguồn yêu cầu và expected behavior. Đưa câu hỏi chưa chốt vào handoff; không đoán rồi ghi expected behavior như đã chốt.
 Khi được yêu cầu kiểm thử lượt sau, ưu tiên P0 trên SQL Server, tiếp đến cộng đồng/phân quyền và bàn giao; chạy lại bộ test hiện hữu nếu còn phù hợp. Chỉ lúc đó mới chọn công cụ/thêm test cần thiết, không tạo khung trước trong lượt hiện hành.

@@ -1,12 +1,17 @@
 @page "{id}"
 @model BookUs.Pages.Readers.DetailsModel
-@{ ViewData["Title"] = Model.Name; }
-<h1>@Model.Name</h1>
-<p>@Model.FollowerCount người theo dõi</p>
-@if (User.Identity?.IsAuthenticated == true && User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value != Model.ReaderId)
-{
-    <form method="post" asp-page-handler="Follow" asp-route-id="@Model.ReaderId"><input type="hidden" name="follow" value="@(Model.Following ? "false" : "true")" /><button type="submit">@(Model.Following ? "Bỏ theo dõi" : "Theo dõi")</button></form>
-}
-<h2>Tủ sách công khai</h2>
-@if (Model.Lists.Count == 0) { <p>Chưa có danh sách nào để xem.</p> }
-@foreach (var list in Model.Lists) { <p><a asp-page="/ReadingLists/Details" asp-route-id="@list.Id">@list.Name</a></p> }
+@{ ViewData["Title"] = "Trang độc giả — " + Model.Name; }
+<nav class="breadcrumb" aria-label="Đường dẫn"><a asp-page="/Books/Index">Khám phá sách</a><span>/</span><span>Trang độc giả</span></nav>
+<div class="ui-reader">
+    <div><h1>@Model.Name</h1><p>@Model.FollowerCount người theo dõi</p></div>
+    @if (User.Identity?.IsAuthenticated == true && User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value != Model.ReaderId)
+    { <form method="post" asp-page-handler="Follow" asp-route-id="@Model.ReaderId" data-ui-submit><input type="hidden" name="follow" value="@(Model.Following ? "false" : "true")" /><button type="submit" class="@(Model.Following ? "btn btn-secondary" : "btn btn-primary")">@(Model.Following ? "Bỏ theo dõi" : "Theo dõi độc giả")</button></form> }
+    else if (User.Identity?.IsAuthenticated != true)
+    { <a class="btn btn-secondary" asp-page="/Account/Login" asp-route-returnUrl="@Request.Path">Đăng nhập để theo dõi</a> }
+</div>
+<section class="ui-panel">
+    <h2>Tủ sách</h2>
+    <p class="ui-hint">Bạn chỉ thấy danh sách công khai hoặc danh sách riêng tư do chính bạn sở hữu.</p>
+    @if (Model.Lists.Count == 0) { <div class="ui-empty" style="margin-top:20px"><h3>Chưa có danh sách để xem</h3><p>Các danh sách được chia sẻ sẽ xuất hiện ở đây.</p></div> }
+    @foreach (var list in Model.Lists) { <article class="ui-record"><div class="ui-record-head"><h3><a asp-page="/ReadingLists/Details" asp-route-id="@list.Id">@list.Name</a></h3><span class="ui-status">@(list.IsPublic ? "Công khai" : "Riêng tư")</span></div></article> }
+</section>

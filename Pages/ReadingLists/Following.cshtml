@@ -1,10 +1,12 @@
 @page
 @model BookUs.Pages.ReadingLists.FollowingModel
-@{ ViewData["Title"] = "Đang theo dõi"; }
-<h1>Độc giả đang theo dõi</h1>
-@if (Model.Readers.Count == 0) { <p>Bạn chưa theo dõi độc giả nào. Bạn có thể mở hồ sơ độc giả từ phần đánh giá sách.</p> }
-@foreach (var reader in Model.Readers)
+@{ ViewData["Title"] = "Độc giả đang theo dõi"; }
+<div class="ui-page-head"><div><h1>Độc giả đang theo dõi</h1><p>Tìm lại những độc giả bạn quan tâm và xem các danh sách họ chia sẻ.</p></div></div>
+@if (Model.Readers.Count == 0)
 {
-    var name = reader.UserName ?? "Độc giả";
-    <p class="card following-reader"><span class="account-avatar" aria-hidden="true">@name[..1].ToUpperInvariant()</span><a asp-page="/Readers/Details" asp-route-id="@reader.Id">@name</a></p>
+    <div class="ui-empty"><h2>Bạn chưa theo dõi độc giả nào</h2><p>Mở tên độc giả trong một đánh giá sách để xem trang của họ và bắt đầu theo dõi.</p><a class="btn btn-primary" asp-page="/Books/Index">Khám phá đánh giá sách</a></div>
+}
+else
+{
+    <section class="ui-panel">@foreach (var reader in Model.Readers) { <article class="ui-record"><div class="ui-record-head"><h2>@reader.DisplayName</h2><a class="btn btn-secondary btn-sm" asp-page="/Readers/Details" asp-route-id="@reader.Id">Xem trang độc giả</a></div></article> }</section>
 }

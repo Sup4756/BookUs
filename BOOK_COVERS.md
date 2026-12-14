@@ -8,6 +8,7 @@ SeedBookId giữ nhãn ID 1–9 của seed cũ. Book.Id trong database mới có
 Seed hiện được định nghĩa trong [Data/SeedCatalog.cs](Data/SeedCatalog.cs); đường dẫn ứng dụng vẫn lưu ở **Books.CoverImageUrl**.
 
 Tại lần khảo sát 14/12/2026: cả 9 file bên dưới đều chưa có. Chưa tải ảnh bên ngoài, chưa tạo bìa thay thế.
+Cập nhật 15/12/2026: commit 214f3d3 của team đã bổ sung đủ 9 file tại đúng đường dẫn mapping, header khớp JPEG. Chưa có nguồn ảnh và chưa xác minh ấn bản; CSV chuyển sang “cần xác minh đúng phiên bản”. Catalog demo có thêm 48 ảnh WebP do team cung cấp, độc lập với 9 dòng CSV này.
 Bản fallback chỉ hiển thị chữ “Chưa có ảnh bìa”, không phải ảnh bìa giả.
 Khi có ảnh, sửa Status và SourceImageUrl trong CSV để nhóm theo dõi; ứng dụng đọc file ảnh/DB, không đọc trạng thái CSV.
 

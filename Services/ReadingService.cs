@@ -44,7 +44,7 @@ public class ReadingService(ApplicationDbContext db, CurrentActor actor)
     public async Task DeleteListAsync(long id)
     {
         var user = await actor.RequireUserAsync();
-        var list = await db.ReadingLists.Include(x => x.Items).SingleOrDefaultAsync(x => x.Id == id && x.UserId == user.Id)
+        var list = await db.ReadingLists.IgnoreQueryFilters().Include(x => x.Items).SingleOrDefaultAsync(x => x.Id == id && x.UserId == user.Id)
             ?? throw new UnauthorizedAccessException();
         db.ReadingListItems.RemoveRange(list.Items);
         db.ReadingLists.Remove(list);
@@ -55,7 +55,7 @@ public class ReadingService(ApplicationDbContext db, CurrentActor actor)
     {
         var user = await actor.RequireUserAsync();
         if (!await db.ReadingLists.AnyAsync(x => x.Id == listId && x.UserId == user.Id)) throw new UnauthorizedAccessException();
-        var item = await db.ReadingListItems.SingleOrDefaultAsync(x => x.ReadingListId == listId && x.BookId == bookId);
+        var item = await db.ReadingListItems.IgnoreQueryFilters().SingleOrDefaultAsync(x => x.ReadingListId == listId && x.BookId == bookId);
         if (add && item is null)
         {
             if (!await db.Books.AnyAsync(x => x.Id == bookId)) throw new InvalidOperationException("Sách không còn hiển thị.");

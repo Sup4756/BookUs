@@ -12,7 +12,7 @@ public class IndexModel(ApplicationDbContext db) : UiPage
     public List<Publisher> Publishers { get; private set; } = [];
     [BindProperty] public Entry Input { get; set; } = new();
     [BindProperty] public string Editor { get; set; } = "";
-    [BindProperty(SupportsGet = true)] public string Tab { get; set; } = "authors";
+    [BindProperty(SupportsGet = true)] public string? Tab { get; set; } = "authors";
     public bool ShowPublishers => Tab == "publishers";
     public class Entry
     {
@@ -20,11 +20,18 @@ public class IndexModel(ApplicationDbContext db) : UiPage
         [Required, MaxLength(200)] public string Name { get; set; } = "";
         [MaxLength(2000)] public string? Bio { get; set; }
     }
-    public async Task OnGetAsync()
+    public async Task OnGetAsync(int? editId = null)
     {
         Tab = ShowPublishers ? "publishers" : "authors";
         if (ShowPublishers) Publishers = await db.Publishers.OrderBy(x => x.Name).ToListAsync();
         else Authors = await db.Authors.OrderBy(x => x.FullName).ToListAsync();
+        if (editId.HasValue)
+        {
+            if (ShowPublishers && Publishers.FirstOrDefault(x => x.Id == editId) is { } publisher)
+                Input = new() { Id = publisher.Id, Name = publisher.Name };
+            else if (!ShowPublishers && Authors.FirstOrDefault(x => x.Id == editId) is { } author)
+                Input = new() { Id = author.Id, Name = author.FullName, Bio = author.Bio };
+        }
     }
     public Task<IActionResult> OnPostAuthorAsync() => RunFormAsync(async () =>
     {

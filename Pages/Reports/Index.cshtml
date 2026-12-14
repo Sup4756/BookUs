@@ -1,16 +1,23 @@
 @page
 @model BookUs.Pages.Reports.IndexModel
 @{ ViewData["Title"] = "Báo cáo của tôi"; }
-<h1>Báo cáo của tôi</h1>
-<p>Báo cáo không tự ẩn nội dung. Kết quả sẽ hiển thị tại đây sau khi được xử lý.</p>
-@if (Model.Reports.Count == 0) { <p>Bạn chưa gửi báo cáo nào.</p> }
-@foreach (var report in Model.Reports)
+<div class="ui-page-head"><div><h1>Báo cáo của tôi</h1><p>Theo dõi kết quả xem xét nội dung bạn đã báo cáo. Gửi báo cáo không tự làm ẩn nội dung.</p></div></div>
+@if (Model.Reports.Count == 0)
 {
-    <article>
-        <h2>Báo cáo #@report.Id — @(report.ReviewId is null ? "Bình luận" : "Đánh giá")</h2>
-        <p>Lý do: @report.ReasonCode — Trạng thái: @report.Status</p>
-        @if (report.Description is not null) { <p>@report.Description</p> }
-        <p>Gửi lúc: @report.CreatedAt.ToLocalTime()</p>
-        @if (report.ResolvedAt is not null) { <p>Xử lý lúc: @report.ResolvedAt.Value.ToLocalTime()</p> }
-    </article>
+    <div class="ui-empty"><h2>Bạn chưa gửi báo cáo nào</h2><p>Khi thấy đánh giá hoặc bình luận cần xem xét, bạn có thể báo cáo ngay bên dưới nội dung đó.</p><a class="btn btn-secondary" asp-page="/Books/Index">Khám phá sách</a></div>
+}
+else
+{
+    <section class="ui-panel" aria-label="Các báo cáo đã gửi">
+    @foreach (var report in Model.Reports)
+    {
+        <article class="ui-record">
+            <div class="ui-record-head"><div><h2>Báo cáo #@report.Id</h2><p class="ui-hint">@(report.ReviewId is null ? "Bình luận" : "Đánh giá") · Gửi lúc @report.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</p></div><span class="ui-status" data-state="@report.Status">@BookUs.Services.OrderLabels.Text(report.Status)</span></div>
+            <p><strong>Lý do:</strong> @BookUs.Services.OrderLabels.Text(report.ReasonCode)</p>
+            @if (!string.IsNullOrWhiteSpace(report.Description)) { <p>@report.Description</p> }
+            @if (Model.ResultReasons.TryGetValue(report.Id, out var reason)) { <div class="ui-notice"><strong>Kết quả xử lý</strong><p>@reason</p>@if (report.ResolvedAt is not null) { <time class="ui-small">@report.ResolvedAt.Value.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</time> }</div> }
+            else { <p class="ui-hint">Kiểm duyệt viên sẽ xem xét nội dung và cập nhật kết quả tại đây.</p> }
+        </article>
+    }
+    </section>
 }

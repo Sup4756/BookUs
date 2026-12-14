@@ -1,26 +1,12 @@
-﻿@page
+@page
 @model ErrorModel
 @{
-    ViewData["Title"] = "Error";
+    var status = int.TryParse(Request.Query["statusCode"].ToString(), out var code) ? code : 500;
+    var title = status == 404 ? "Không tìm thấy trang" : status == 403 ? "Bạn chưa có quyền truy cập" : status == 400 ? "Yêu cầu chưa hợp lệ" : "Chưa thể tải nội dung";
+    ViewData["Title"] = title;
 }
-
-<h1 class="text-danger">Error.</h1>
-<h2 class="text-danger">An error occurred while processing your request.</h2>
-
-@if (Model.ShowRequestId)
-{
-    <p>
-        <strong>Request ID:</strong> <code>@Model.RequestId</code>
-    </p>
-}
-
-<h3>Development Mode</h3>
-<p>
-    Swapping to the <strong>Development</strong> environment displays detailed information about the error that occurred.
-</p>
-<p>
-    <strong>The Development environment shouldn't be enabled for deployed applications.</strong>
-    It can result in displaying sensitive information from exceptions to end users.
-    For local debugging, enable the <strong>Development</strong> environment by setting the <strong>ASPNETCORE_ENVIRONMENT</strong> environment variable to <strong>Development</strong>
-    and restarting the app.
-</p>
+<div class="ui-empty ui-prose"><h1>@title</h1>
+<p>@(status == 404 ? "Trang hoặc nội dung này không tồn tại, không còn hiển thị hoặc bạn chưa được phép xem." : status == 403 ? "Tài khoản hiện tại chưa được cấp quyền sử dụng chức năng này." : status == 400 ? "Thông tin gửi lên chưa hợp lệ hoặc phiên làm việc đã thay đổi. Hãy mở lại trang và thử lại." : "Đã có lỗi khi xử lý yêu cầu. Bạn có thể quay lại cửa hàng và thử lại sau.")</p>
+<div class="ui-actions" style="justify-content:center"><a class="btn btn-primary" asp-page="/Index">Về trang chủ</a><a class="btn btn-secondary" asp-page="/Books/Index">Khám phá sách</a></div>
+@if (Model.ShowRequestId) { <p class="ui-hint" style="margin-top:24px">Mã tham chiếu lỗi: <span class="ui-code">@Model.RequestId</span></p> }
+</div>

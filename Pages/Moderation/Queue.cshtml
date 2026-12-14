@@ -1,33 +1,37 @@
 @page
 @model BookUs.Pages.Moderation.QueueModel
 @{ ViewData["Title"] = "Hàng đợi kiểm duyệt"; }
-<h1>Hàng đợi kiểm duyệt</h1>
-@if (TempData["Notice"] is string notice) { <p role="status">@notice</p> }
-<form method="get">
-    <label>Trạng thái <select name="status"><option value="">Tất cả</option><option value="Pending">Chờ xử lý</option><option value="Escalated">Đã chuyển Admin</option><option value="ClosedNoViolation">Không vi phạm</option><option value="Resolved">Đã xử lý</option></select></label>
-    <label>Loại <select name="kind"><option value="">Tất cả</option><option value="review">Đánh giá</option><option value="comment">Bình luận</option></select></label>
-    <button type="submit">Lọc</button>
+<div class="ui-page-head"><div><h1>Hàng đợi kiểm duyệt</h1><p>Xem nội dung và căn cứ trước khi kết luận. Báo cáo không đồng nghĩa với vi phạm.</p></div></div>
+<form method="get" class="ui-filter">
+    <div class="ui-field"><label asp-for="Status">Trạng thái</label><select asp-for="Status"><option value="">Tất cả</option><option value="Pending">Chờ xử lý</option><option value="Escalated">Đã chuyển Admin</option><option value="ClosedNoViolation">Không vi phạm</option><option value="Resolved">Đã xử lý</option></select></div>
+    <div class="ui-field"><label asp-for="Kind">Loại nội dung</label><select asp-for="Kind"><option value="">Tất cả</option><option value="review">Đánh giá</option><option value="comment">Bình luận</option></select></div>
+    <button type="submit">Lọc báo cáo</button><a asp-page="/Moderation/Queue">Xóa lọc</a>
 </form>
+@if (Model.Reports.Count == 0) { <div class="ui-empty"><h2>Không có báo cáo phù hợp</h2><p>Thử thay đổi bộ lọc hoặc quay lại khi có báo cáo mới.</p></div> }
+else
+{
+<section class="ui-panel">
 @foreach (var report in Model.Reports)
 {
-    <article style="padding:1rem;border-bottom:1px solid #ddd">
-        <h2>Báo cáo #@report.Id — @report.Status</h2>
-        <p>Loại: @(report.ReviewId is null ? "Bình luận" : "Đánh giá") — Lý do báo cáo: @report.ReasonCode</p>
-        <p>Mô tả: @report.Description</p>
-        <p>Nội dung: @(report.ReviewId is long reviewId ? Model.ReviewContents.GetValueOrDefault(reviewId) : Model.CommentContents.GetValueOrDefault(report.CommentId!.Value))</p>
-        @if (Model.LastReasons.TryGetValue(report.Id, out var lastReason)) { <p>Kết quả gần nhất: @lastReason</p> }
-        @if ((report.Status == "Pending" && User.IsInRole("Moderator")) || (report.Status == "Escalated" && User.IsInRole("Admin")))
+    var canDecide = (report.Status == "Pending" && User.IsInRole("Moderator")) || (report.Status == "Escalated" && User.IsInRole("Admin"));
+    <article class="ui-record">
+        <div class="ui-record-head"><div><h2>Báo cáo #@report.Id</h2><p class="ui-hint">@(report.ReviewId is null ? "Bình luận" : "Đánh giá") · @report.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</p></div><span class="ui-status" data-state="@report.Status">@BookUs.Services.OrderLabels.Text(report.Status)</span></div>
+        <p><strong>Lý do:</strong> @BookUs.Services.OrderLabels.Text(report.ReasonCode)</p>
+        @if (!string.IsNullOrWhiteSpace(report.Description)) { <p>@report.Description</p> }
+        <div class="ui-notice"><strong>Nội dung được báo cáo</strong><p style="white-space:pre-wrap">@(report.ReviewId is long reviewId ? Model.ReviewContents.GetValueOrDefault(reviewId, "Nội dung không còn khả dụng.") : Model.CommentContents.GetValueOrDefault(report.CommentId!.Value, "Nội dung không còn khả dụng."))</p></div>
+        @if (Model.LastReasons.TryGetValue(report.Id, out var reason)) { <p class="ui-hint"><strong>Kết quả gần nhất:</strong> @reason</p> }
+        @if (canDecide)
         {
             <form method="post" asp-page-handler="Decide" data-confirm-form data-confirm-title="Xử lý báo cáo #@report.Id">
-                <input type="hidden" name="reportId" value="@report.Id" />
-                <input type="hidden" name="version" value="@report.Version" />
+                <input type="hidden" name="reportId" value="@report.Id" /><input type="hidden" name="version" value="@report.Version" /><input type="hidden" name="Status" value="@Model.Status" /><input type="hidden" name="Kind" value="@Model.Kind" />
+                <label>Quyết định <select name="decision" required><option value="close">Không vi phạm</option><option value="hide">Ẩn nội dung</option><option value="delete">Xóa nội dung</option>@if (report.Status == "Pending") { <option value="escalate">Chuyển Admin xem xét</option> }</select></label>
                 <label>Lý do xử lý <textarea name="reason" maxlength="1000" required></textarea></label>
-                <label>Quyết định <select name="decision" required>
-                    <option value="close">Không vi phạm</option><option value="hide">Ẩn nội dung</option><option value="delete">Xóa mềm nội dung</option>
-                    @if (report.Status == "Pending") { <option value="escalate">Chuyển Admin</option> }
-                </select></label>
-                <button type="submit">Lưu quyết định</button>
+                <p class="ui-hint">Quyết định và lý do được lưu vào lịch sử xử lý.</p><button type="submit">Lưu quyết định</button>
             </form>
         }
+        else if (report.Status == "Pending") { <p class="ui-hint">Báo cáo thông thường do tài khoản có vai trò Kiểm duyệt viên xử lý.</p> }
+        else if (report.Status == "Escalated") { <p class="ui-hint">Báo cáo đã chuyển cho Admin xem xét.</p> }
     </article>
+}
+</section>
 }

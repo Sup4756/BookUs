@@ -33,7 +33,7 @@
 @if (TempData["CartMsg"] is string msg)
 {
     <div class="badge badge-success" style="margin-bottom:1rem;font-size:.875rem;padding:.5rem 1rem">
-        ✅ @msg
+        @msg
     </div>
 }
 
@@ -100,27 +100,28 @@
             <div class="book-detail__qty">
                 <span class="book-detail__qty-label">Số lượng</span>
                 <div class="book-detail__qty-ctrl" data-max="@book.StockQuantity">
-                    <button type="button" data-qty="minus" @(book.IsOutOfStock ? "disabled" : "")>−</button>
+                    <button type="button" aria-label="Giảm số lượng" data-qty="minus" @(book.IsOutOfStock ? "disabled" : "")>−</button>
                     <span data-qty="display">1</span>
-                    <button type="button" data-qty="plus" @(book.IsOutOfStock ? "disabled" : "")>+</button>
+                    <button type="button" aria-label="Tăng số lượng" data-qty="plus" @(book.IsOutOfStock ? "disabled" : "")>+</button>
                 </div>
                 <span class="book-detail__stock @stockClass">@stockLabel</span>
             </div>
 
             <!-- Action buttons -->
+            <noscript><p class="ui-hint">Bạn có thể đổi số lượng trong giỏ hàng.</p></noscript>
             <div class="book-detail__actions">
                 <form method="post" asp-page-handler="AddToCart" asp-route-id="@book.Id">
                     <input type="hidden" name="qty" value="1" />
                     <button type="submit" class="btn btn-secondary btn-lg"
                             @(book.IsOutOfStock ? "disabled" : "")>
-                        🛒 Thêm vào giỏ hàng
+                        Thêm vào giỏ hàng
                     </button>
                 </form>
                 <form method="post" asp-page-handler="BuyNow" asp-route-id="@book.Id">
                     <input type="hidden" name="qty" value="1" />
                     <button type="submit" class="btn btn-primary btn-lg"
                             @(book.IsOutOfStock ? "disabled" : "")>
-                        ⚡ Mua ngay
+                        Mua ngay
                     </button>
                 </form>
             </div>
@@ -132,19 +133,19 @@
 <!-- ===== TABS: Mô tả / Thông tin / Đánh giá ===== -->
 <section class="card" style="padding:1.5rem;margin-bottom:1.5rem" aria-label="Chi tiết sách">
     <div class="tabs">
-        <div class="tabs__nav" role="tablist">
-            <button class="tabs__btn" data-tab="tab-desc"    role="tab">Mô tả</button>
-            <button class="tabs__btn active" data-tab="tab-specs" role="tab">Thông tin chi tiết</button>
-            <button class="tabs__btn" data-tab="tab-reviews" role="tab">Đánh giá (@book.ReviewCount)</button>
+        <div class="tabs__nav" role="tablist" aria-label="Thông tin về sách">
+            <button class="tabs__btn" id="tab-button-desc" aria-controls="tab-desc" data-tab="tab-desc"    role="tab">Mô tả</button>
+            <button class="tabs__btn active" id="tab-button-specs" aria-controls="tab-specs" data-tab="tab-specs" role="tab">Thông tin chi tiết</button>
+            <button class="tabs__btn" id="tab-button-reviews" aria-controls="tab-reviews" data-tab="tab-reviews" role="tab">Đánh giá (@book.ReviewCount)</button>
         </div>
 
-        <div id="tab-desc" class="tabs__panel">
+        <div id="tab-desc" role="tabpanel" aria-labelledby="tab-button-desc" tabindex="0" class="tabs__panel">
             <p style="max-width:800px;font-size:.9rem;line-height:1.7;color:#444">
                 @(book.Description ?? "Chưa có mô tả cho cuốn sách này.")
             </p>
         </div>
 
-        <div id="tab-specs" class="tabs__panel active">
+        <div id="tab-specs" role="tabpanel" aria-labelledby="tab-button-specs" tabindex="0" class="tabs__panel active">
             <dl class="specs">
                 <dt>ISBN</dt>      <dd>@(book.ISBN ?? "—")</dd>
                 <dt>SKU</dt>       <dd>@(book.SKU  ?? "—")</dd>
@@ -157,7 +158,7 @@
             </dl>
         </div>
 
-        <div id="tab-reviews" class="tabs__panel">
+        <div id="tab-reviews" role="tabpanel" aria-labelledby="tab-button-reviews" tabindex="0" class="tabs__panel">
             <!-- Tóm tắt điểm -->
             <div style="display:flex;align-items:center;gap:1.5rem;margin-bottom:1.5rem">
                 <div style="text-align:center">
@@ -172,18 +173,18 @@
             @if (book.ReviewCount == 0)
             {
                 <div class="empty-state">
-                    <div class="empty-state__icon">💬</div>
                     <p class="empty-state__title">Chưa có đánh giá nào</p>
-                    <p class="empty-state__desc">Hãy là người đầu tiên đánh giá cuốn sách này!</p>
+                    <p class="empty-state__desc">Bạn có thể đánh giá sau khi hoàn tất đơn hàng chứa sách này.</p>
                 </div>
             }
+            <p><a href="#reader-reviews">Xem đánh giá và trao đổi của độc giả ↓</a></p>
         </div>
     </div>
 </section>
 
-<section class="card" style="padding:1rem">
-<h2>Đánh giá của độc giả</h2>
-@if (TempData["Notice"] is string notice) { <p role="status">@notice</p> }
+<section id="reader-reviews" class="ui-panel ui-community">
+<h2>Đánh giá và trao đổi</h2>
+@if (Model.Reviews.Count == 0) { <p class="ui-hint">Chưa có đánh giá công khai cho cuốn sách này.</p> }
 <p>@Model.BookLikeCount lượt thích sách</p>
 @if (Model.ViewerId is not null)
 {
@@ -210,7 +211,7 @@
             </form>
             <form method="post" asp-page-handler="Comment" asp-route-id="@book.Id">
                 <input type="hidden" name="reviewId" value="@review.Id" />
-                <label>Bình luận <textarea name="content" maxlength="2000" required></textarea></label>
+                <label>Bình luận <textarea rows="3" name="content" maxlength="2000" required></textarea></label>
                 <button type="submit">Gửi bình luận</button>
             </form>
             <details><summary>Báo cáo đánh giá</summary>
@@ -237,15 +238,18 @@
 }
 @if (Model.CanReview)
 {
+    @if (Model.OwnReview?.IsHidden == true) { <p class="ui-notice">Đánh giá của bạn đang bị ẩn. Việc chỉnh sửa không tự khôi phục hiển thị công khai.</p> }
+    <hr class="ui-divider" /><h3>@(Model.OwnReview is null ? "Đánh giá của bạn" : "Chỉnh sửa đánh giá của bạn")</h3>
     <form method="post" asp-page-handler="Review" asp-route-id="@book.Id">
         <label>Số sao <input type="number" name="rating" min="1" max="5" value="@(Model.OwnReview?.Rating ?? 5)" required /></label>
         <label>Nội dung <textarea name="content" maxlength="5000" required>@Model.OwnReview?.Content</textarea></label>
         <button type="submit">@(Model.OwnReview is null ? "Viết đánh giá" : "Lưu đánh giá của tôi")</button>
     </form>
     @if (Model.OwnReview is not null)
-    { <form method="post" asp-page-handler="DeleteReview" asp-route-id="@book.Id"><button type="submit">Xóa đánh giá của tôi</button></form> }
+    { <form method="post" asp-page-handler="DeleteReview" asp-route-id="@book.Id" onsubmit="return confirm('Xóa đánh giá của bạn?')"><button type="submit">Xóa đánh giá của tôi</button></form> }
 }
-else if (Model.ViewerId is not null) { <p>Bạn cần có đơn Hoàn tất chứa sách này để viết đánh giá.</p> }
+else if (Model.ViewerId is not null) { <p class="ui-notice">Bạn cần có đơn Hoàn tất chứa sách này để viết đánh giá.</p> }
+else { <p class="ui-notice"><a asp-page="/Account/Login" asp-route-returnUrl="@($"/Books/Details/{book.Id}")">Đăng nhập</a> để thích, bình luận và lưu sách vào tủ sách của bạn.</p> }
 </section>
 <!-- ===== RELATED BOOKS ===== -->
 @if (Model.RelatedBooks.Any())

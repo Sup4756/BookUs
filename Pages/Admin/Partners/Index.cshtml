@@ -20,6 +20,7 @@
             {
                 <tr><td>@item.Name</td><td><div class="admin-partners__actions">
                     <button type="button" class="btn btn-secondary btn-sm" data-edit-publisher data-id="@item.Id" data-name="@item.Name">Sửa</button>
+                    <noscript><a class="btn btn-secondary btn-sm" asp-page="./Index" asp-route-tab="publishers" asp-route-editId="@item.Id" asp-fragment="publisher-dialog">Sửa nhà xuất bản</a></noscript>
                     <form method="post" asp-page-handler="DeletePublisher" asp-route-tab="publishers" onsubmit="return confirm('Xóa nhà xuất bản này?')"><input type="hidden" name="id" value="@item.Id" /><button type="submit" class="btn btn-sm admin-partners__delete">Xóa</button></form>
                 </div></td></tr>
             }
@@ -30,6 +31,7 @@
             {
                 <tr><td>@item.FullName</td><td><div class="admin-partners__actions">
                     <button type="button" class="btn btn-secondary btn-sm" data-edit-author data-id="@item.Id" data-name="@item.FullName" data-bio="@item.Bio">Sửa</button>
+                    <noscript><a class="btn btn-secondary btn-sm" asp-page="./Index" asp-route-tab="authors" asp-route-editId="@item.Id" asp-fragment="author-dialog">Sửa tác giả</a></noscript>
                     <form method="post" asp-page-handler="DeleteAuthor" asp-route-tab="authors" onsubmit="return confirm('Xóa tác giả này?')"><input type="hidden" name="id" value="@item.Id" /><button type="submit" class="btn btn-sm admin-partners__delete">Xóa</button></form>
                 </div></td></tr>
             }
@@ -39,6 +41,7 @@
     @if (publisher && Model.Publishers.Count == 0) { <p class="admin-partners__empty">Chưa có nhà xuất bản nào.</p> }
     @if (!publisher && Model.Authors.Count == 0) { <p class="admin-partners__empty">Chưa có tác giả nào.</p> }
 </section>
+<noscript><style>.admin-partners-dialog { display:block; position:static; width:100%; max-height:none; height:auto; transform:none; margin-top:24px; } .admin-partners-dialog button[type=button] { display:none; }</style></noscript>
 @if (!publisher)
 {
 <dialog id="author-dialog" class="admin-dialog admin-dialog--small admin-partners-dialog" aria-labelledby="author-title">

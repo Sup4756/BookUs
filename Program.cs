@@ -139,6 +139,8 @@ if (!app.Environment.IsDevelopment())
     app.UseHsts();
 }
 app.UseHttpsRedirection();
+app.UseWhen(context => !context.Request.Path.StartsWithSegments("/api") && !context.Request.Path.StartsWithSegments("/payments"),
+    pages => pages.UseStatusCodePagesWithReExecute("/Error", "?statusCode={0}"));
 // Serve covers added after build as well as files in the build-time static asset manifest.
 app.UseStaticFiles();
 app.UseRouting();

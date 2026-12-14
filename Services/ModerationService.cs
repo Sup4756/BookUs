@@ -80,7 +80,7 @@ public sealed class ModerationService(ApplicationDbContext db, CurrentActor acto
             {
                 var review = await db.BookReviews.SingleAsync(x => x.Id == reviewId);
                 if (decision == "hide") review.IsHidden = true;
-                else { review.IsDeleted = true; review.DeletedAt = DateTime.UtcNow; review.DeletedByUserId = user.Id; }
+                else { review.IsHidden = true; review.IsDeleted = true; review.DeletedAt = DateTime.UtcNow; review.DeletedByUserId = user.Id; }
                 await db.SaveChangesAsync();
                 await books.RecalculateRatingAsync(review.BookId);
             }
@@ -88,7 +88,7 @@ public sealed class ModerationService(ApplicationDbContext db, CurrentActor acto
             {
                 var comment = await db.Comments.SingleAsync(x => x.Id == commentId);
                 if (decision == "hide") comment.IsHidden = true;
-                else { comment.IsDeleted = true; comment.DeletedAt = DateTime.UtcNow; comment.DeletedByUserId = user.Id; }
+                else { comment.IsHidden = true; comment.IsDeleted = true; comment.DeletedAt = DateTime.UtcNow; comment.DeletedByUserId = user.Id; }
                 comment.UpdatedAt = DateTime.UtcNow;
             }
         }

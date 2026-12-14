@@ -16,7 +16,6 @@
 
         <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:.5rem;margin-bottom:1.5rem">
             <div>
-                <p class="text-mono" style="font-size:.75rem;color:#888;text-transform:uppercase;margin:0">Quản trị / Sách / #@Model.BookId</p>
                 <h1 style="font-size:1.75rem;font-weight:800;margin:.25rem 0 0">Sửa sách: @Model.CurrentTitle</h1>
             </div>
         </div>
@@ -29,13 +28,13 @@
             </div>
         }
 
-        <div style="display:grid;grid-template-columns:1fr 300px;gap:1.5rem">
+        <div class="admin-form-columns" style="display:grid;grid-template-columns:1fr 300px;gap:1.5rem">
             <!-- Cột chính -->
             <div style="display:flex;flex-direction:column;gap:1.5rem">
                 <!-- 1. Thông tin cơ bản -->
                 <div class="admin-card" style="margin:0;padding:1.25rem">
-                    <h2 style="font-size:.8rem;font-family:'Courier New',monospace;text-transform:uppercase;color:#888;margin:0 0 1rem">
-                        1. Thông tin cơ bản
+                    <h2 style="font-size:.8rem;font-family:inherit;text-transform:uppercase;color:#888;margin:0 0 1rem">
+                        Thông tin cơ bản
                     </h2>
 
                     <div class="admin-form-group">
@@ -69,8 +68,8 @@
 
                 <!-- 2. Phân loại Nhiều - Nhiều -->
                 <div class="admin-card" style="margin:0;padding:1.25rem">
-                    <h2 style="font-size:.8rem;font-family:'Courier New',monospace;text-transform:uppercase;color:#888;margin:0 0 1rem">
-                        2. Phân loại tác giả & Danh mục (Quan hệ Many-to-Many)
+                    <h2 style="font-size:.8rem;font-family:inherit;text-transform:uppercase;color:#888;margin:0 0 1rem">
+                        Tác giả và danh mục
                     </h2>
 
                     <div class="admin-form-group">
@@ -109,8 +108,8 @@
 
                 <!-- 3. Giá bán & Tồn kho -->
                 <div class="admin-card" style="margin:0;padding:1.25rem">
-                    <h2 style="font-size:.8rem;font-family:'Courier New',monospace;text-transform:uppercase;color:#888;margin:0 0 1rem">
-                        3. Giá bán & Tồn kho
+                    <h2 style="font-size:.8rem;font-family:inherit;text-transform:uppercase;color:#888;margin:0 0 1rem">
+                        Giá bán và tồn kho
                     </h2>
 
                     <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:1rem">
@@ -151,7 +150,7 @@
             <div style="display:flex;flex-direction:column;gap:1.5rem">
                 <!-- Ảnh bìa -->
                 <div class="admin-card" style="margin:0;padding:1.25rem">
-                    <h2 style="font-size:.8rem;font-family:'Courier New',monospace;text-transform:uppercase;color:#888;margin:0 0 1rem">
+                    <h2 style="font-size:.8rem;font-family:inherit;text-transform:uppercase;color:#888;margin:0 0 1rem">
                         Ảnh bìa sách
                     </h2>
 
@@ -172,7 +171,6 @@
                              style="width:100%;height:100%;object-fit:cover;display:@(!string.IsNullOrEmpty(Model.Input.CoverImageUrl) ? "block" : "none")"
                              onerror="this.style.display='none';document.getElementById('cover-fallback').style.display='block'" />
                         <div id="cover-fallback" style="text-align:center;color:#888;font-size:.8rem;display:@(string.IsNullOrEmpty(Model.Input.CoverImageUrl) ? "block" : "none")">
-                            <div style="font-size:2rem;margin-bottom:.25rem">📖</div>
                             <span>Khung xem trước ảnh</span>
                         </div>
                     </div>
@@ -180,12 +178,12 @@
 
                 <!-- Trạng thái sách -->
                 <div class="admin-card" style="margin:0;padding:1.25rem">
-                    <h2 style="font-size:.8rem;font-family:'Courier New',monospace;text-transform:uppercase;color:#888;margin:0 0 1rem">
+                    <h2 style="font-size:.8rem;font-family:inherit;text-transform:uppercase;color:#888;margin:0 0 1rem">
                         Trạng thái hiển thị
                     </h2>
                     <label style="display:flex;align-items:center;gap:.5rem;cursor:pointer;font-size:.875rem">
                         <input type="checkbox" asp-for="Input.IsDeleted" />
-                        <span style="color:#b91c1c;font-weight:600">Đã xóa mềm (Ẩn khỏi cửa hàng)</span>
+                        <span style="color:#b91c1c;font-weight:600">Ẩn khỏi cửa hàng</span>
                     </label>
                     <div class="admin-form-hint" style="margin-top:.5rem">
                         Nếu tích chọn, sách sẽ không xuất hiện với khách hàng nhưng vẫn lưu giữ trong dữ liệu đơn hàng.

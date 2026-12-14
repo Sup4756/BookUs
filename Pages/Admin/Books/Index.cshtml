@@ -19,7 +19,7 @@
         </div>
         <div style="display:flex;gap:.5rem">
             <a asp-page="/Admin/Categories/Index" class="btn btn-secondary btn-sm">
-                🗂️ Quản lý danh mục
+                Quản lý danh mục
             </a>
             <a asp-page="/Admin/Books/Create" class="btn btn-primary btn-sm" data-book-dialog>
                 + Thêm sách mới
@@ -31,13 +31,13 @@
     @if (!string.IsNullOrEmpty(Model.SuccessMessage))
     {
         <div style="margin-top:1rem;padding:.75rem 1rem;background:#dcfce7;border:1px solid #86efac;border-radius:6px;color:#166534;font-size:.875rem">
-            ✅ @Model.SuccessMessage
+            @Model.SuccessMessage
         </div>
     }
     @if (!string.IsNullOrEmpty(Model.ErrorMessage))
     {
         <div style="margin-top:1rem;padding:.75rem 1rem;background:#fee2e2;border:1px solid #fca5a5;border-radius:6px;color:#991b1b;font-size:.875rem">
-            ❌ @Model.ErrorMessage
+            @Model.ErrorMessage
         </div>
     }
 
@@ -60,7 +60,7 @@
             </div>
         </div>
         <div class="admin-stat-card">
-            <div class="admin-stat-card__label">Đã xóa mềm (ẩn)</div>
+            <div class="admin-stat-card__label">Đã ẩn</div>
             <div class="admin-stat-card__value" style="color:#6b7280">
                 @Model.TotalDeleted
             </div>
@@ -76,10 +76,10 @@
                        name="q"
                        value="@Model.Q"
                        class="admin-form-control"
-                       placeholder="🔍 Tìm theo tên sách, ISBN, SKU..." />
+                       aria-label="Tìm sách theo tên, ISBN hoặc SKU" placeholder="Tên sách, ISBN, SKU..." />
             </div>
             <div style="width:200px">
-                <select name="categoryId" class="admin-form-control" onchange="this.form.submit()">
+                <select name="categoryId" aria-label="Danh mục" class="admin-form-control" onchange="this.form.submit()">
                     <option value="">Tất cả danh mục</option>
                     @foreach (var c in Model.Categories)
                     {
@@ -88,13 +88,15 @@
                 </select>
             </div>
             <div style="width:180px">
-                <select name="status" class="admin-form-control" onchange="this.form.submit()">
+                <select name="status" aria-label="Trạng thái sách" class="admin-form-control" onchange="this.form.submit()">
                     <!option value="all"     @(Model.Status == "all"     ? "selected" : "")>Tất cả trạng thái</!option>
                     <!option value="active"  @(Model.Status == "active"  ? "selected" : "")>Đang bán</!option>
                     <!option value="out"     @(Model.Status == "out"     ? "selected" : "")>Hết hàng</!option>
-                    <!option value="deleted" @(Model.Status == "deleted" ? "selected" : "")>Đã xóa mềm</!option>
+                    <!option value="paused" @(Model.Status == "paused" ? "selected" : "")>Ngừng bán</!option>
+                    <!option value="deleted" @(Model.Status == "deleted" ? "selected" : "")>Đã ẩn</!option>
                 </select>
             </div>
+            <button type="submit" class="btn btn-primary btn-sm">Tìm sách</button>
             @if (!string.IsNullOrEmpty(Model.Q) || Model.CategoryId.HasValue || Model.Status != "all")
             {
                 <a asp-page="/Admin/Books/Index" class="btn btn-secondary btn-sm">Xóa lọc</a>
@@ -121,7 +123,7 @@
                     {
                         <tr>
                             <td colspan="8" style="text-align:center;padding:3rem 1rem;color:#888">
-                                🔍 Không tìm thấy cuốn sách nào phù hợp với bộ lọc hiện tại.
+                                Không tìm thấy cuốn sách nào phù hợp với bộ lọc hiện tại.
                             </td>
                         </tr>
                     }
@@ -178,14 +180,18 @@
                                     <span class="text-mono" style="font-weight:600">@book.StockQuantity</span>
                                 }
                             </td>
-                            <td style="text-align:center" class="text-mono" style="font-size:.75rem">
-                                ⭐ @book.AverageRating.ToString("0.0")
+                            <td style="text-align:center" class="text-mono">
+                                @book.AverageRating.ToString("0.0")
                                 <div style="color:#888;font-size:.7rem">(@book.ReviewCount)</div>
                             </td>
                             <td style="text-align:center">
                                 @if (book.IsDeleted)
                                 {
-                                    <span class="badge badge-error">Đã xóa mềm</span>
+                                    <span class="badge badge-error">Đã ẩn</span>
+                                }
+                                else if (!book.IsForSale)
+                                {
+                                    <span class="badge badge-warning">Ngừng bán</span>
                                 }
                                 else if (book.StockQuantity == 0)
                                 {
@@ -199,23 +205,23 @@
                             <td style="text-align:right">
                                 <div class="admin-book-actions">
                                     <a asp-page="/Admin/Books/Edit" asp-route-id="@book.Id" class="btn btn-secondary btn-sm" title="Chỉnh sửa" data-book-dialog>
-                                        ✏️ Sửa
+                                        Sửa
                                     </a>
                                     <a asp-page="/Admin/Books/Edit" asp-route-id="@book.Id" asp-fragment="stock-adjustment" class="btn btn-secondary btn-sm">Tồn kho</a>
 
                                     @if (!book.IsDeleted)
                                     {
-                                        <form method="post" asp-page-handler="SoftDelete" asp-route-id="@book.Id" style="display:inline" onsubmit="return confirm('Bạn có chắc muốn ẩn cuốn sách này khỏi cửa hàng (Xóa mềm)?')">
-                                            <button type="submit" class="btn btn-secondary btn-sm" style="color:#dc2626" title="Xóa mềm (ẩn khỏi cửa hàng)">
-                                                🗑️ Ẩn
+                                        <form method="post" asp-page-handler="SoftDelete" asp-route-id="@book.Id" asp-route-Q="@Model.Q" asp-route-CategoryId="@Model.CategoryId" asp-route-Status="@Model.Status" asp-route-PageNumber="@Model.PageNumber" style="display:inline" onsubmit="return confirm('Bạn có chắc muốn ẩn cuốn sách này khỏi cửa hàng ?')">
+                                            <button type="submit" class="btn btn-secondary btn-sm" style="color:#dc2626" title="Ẩn khỏi cửa hàng">
+                                                Ẩn
                                             </button>
                                         </form>
                                     }
                                     else
                                     {
-                                        <form method="post" asp-page-handler="Restore" asp-route-id="@book.Id" style="display:inline">
+                                        <form method="post" asp-page-handler="Restore" asp-route-id="@book.Id" asp-route-Q="@Model.Q" asp-route-CategoryId="@Model.CategoryId" asp-route-Status="@Model.Status" asp-route-PageNumber="@Model.PageNumber" style="display:inline">
                                             <button type="submit" class="btn btn-secondary btn-sm" style="color:#16a34a" title="Khôi phục lại sách">
-                                                🔄 Hiện lại
+                                                Hiện lại
                                             </button>
                                         </form>
                                     }
@@ -228,6 +234,11 @@
         </div>
     </div>
 </div>
+<nav class="admin-pagination" aria-label="Trang danh sách sách">
+    @if (Model.PageNumber > 1) { <a class="btn btn-secondary" asp-page="./Index" asp-route-Q="@Model.Q" asp-route-CategoryId="@Model.CategoryId" asp-route-Status="@Model.Status" asp-route-PageNumber="@(Model.PageNumber - 1)">Trang trước</a> }
+    <span>@Model.TotalCount sách · Trang @Model.PageNumber / @Model.TotalPages</span>
+    @if (Model.PageNumber < Model.TotalPages) { <a class="btn btn-secondary" asp-page="./Index" asp-route-Q="@Model.Q" asp-route-CategoryId="@Model.CategoryId" asp-route-Status="@Model.Status" asp-route-PageNumber="@(Model.PageNumber + 1)">Trang sau</a> }
+</nav>
 <dialog id="book-dialog" class="admin-dialog admin-dialog--book" aria-labelledby="book-dialog-title">
     <div class="admin-dialog__head"><h2 id="book-dialog-title">Thông tin sách</h2><button type="button" class="admin-dialog__close" aria-label="Đóng">Đóng</button></div>
     <iframe title="Biểu mẫu sách" loading="lazy"></iframe>

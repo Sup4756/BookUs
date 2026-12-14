@@ -1,4 +1,6 @@
 @page
 @model BookUs.Pages.Account.LogoutModel
+@{ ViewData["Title"] = "Đăng xuất"; }
+<div class="ui-auth"><h1>Đăng xuất khỏi BookUs?</h1><p>Bạn có thể đăng nhập lại để xem đơn hàng và tủ sách của mình.</p><form method="post" class="ui-panel" data-ui-submit><div class="ui-actions"><button type="submit">Đăng xuất</button><a asp-page="/Account/Profile">Quay lại tài khoản</a></div></form></div>
 <h1>Đăng xuất</h1><form method="post"><button type="submit">Xác nhận đăng xuất</button></form>
 

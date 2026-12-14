@@ -23,13 +23,13 @@ public class QueueModel(ModerationService moderation, ApplicationDbContext db) :
         CommentContents = await db.Comments.AsNoTracking().Where(x => commentIds.Contains(x.Id)).ToDictionaryAsync(x => x.Id, x => x.Content);
         var ids = Reports.Select(x => x.Id).ToArray();
         LastReasons = await db.ModerationActions.AsNoTracking().Where(x => ids.Contains(x.ReportId))
-            .OrderByDescending(x => x.Id).GroupBy(x => x.ReportId).Select(x => x.First())
+            .GroupBy(x => x.ReportId).Select(x => x.OrderByDescending(a => a.Id).First())
             .ToDictionaryAsync(x => x.ReportId, x => x.Reason);
     }
     public Task<IActionResult> OnPostDecideAsync(long reportId, int version, string decision, string reason) => RunAsync(async () =>
     {
         await moderation.DecideAsync(reportId, version, decision, reason);
         TempData["Notice"] = "Đã lưu kết quả kiểm duyệt.";
-        return RedirectToPage();
-    });
+        return RedirectToPage(new { Status, Kind });
+    }, new { Status, Kind });
 }

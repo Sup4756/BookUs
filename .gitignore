@@ -12,6 +12,7 @@
 
 # SQLite local databases
 appsettings.Local.json
+/Accounts.txt
 *.db
 *.db-shm
 *.db-wal
@@ -26,6 +27,7 @@ DemoGiaoDien/
 mono_crash.*
 
 # Build results
+/artifacts/
 [Dd]ebug/
 [Dd]ebugPublic/
 [Rr]elease/

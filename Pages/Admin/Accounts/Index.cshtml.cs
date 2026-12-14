@@ -15,6 +15,7 @@ public class IndexModel(ApplicationDbContext db, UserManager<ApplicationUser> us
     public int TotalPages { get; set; }
     public List<(ApplicationUser User, IList<string> Roles)> Accounts { get; set; } = [];
     public List<AdminAuditLog> Audit { get; set; } = [];
+    public Dictionary<string, string> AccountNames { get; set; } = [];
     public async Task OnGetAsync()
     {
         var query = db.Users.AsQueryable();
@@ -31,10 +32,13 @@ public class IndexModel(ApplicationDbContext db, UserManager<ApplicationUser> us
             Accounts.Add((user, roles));
         }
         Audit = await db.AdminAuditLogs.OrderByDescending(x => x.Id).Take(100).ToListAsync();
+        var ids = Audit.Select(x => x.ActorUserId).Concat(Audit.Select(x => x.TargetUserId)).Distinct().ToArray();
+        AccountNames = await db.Users.Where(x => ids.Contains(x.Id))
+            .ToDictionaryAsync(x => x.Id, x => x.Email ?? x.UserName ?? "Tài khoản");
     }
     public Task<IActionResult> OnPostAsync(string id, string[] roles, bool locked, string reason) => RunAsync(async () =>
     {
         await admin.ChangeAsync(id, roles, locked, reason); return RedirectToPage(new { Q, Role, LockState, PageNumber });
-    });
+    }, new { Q, Role, LockState, PageNumber });
 }
 

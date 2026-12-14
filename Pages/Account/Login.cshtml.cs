@@ -11,8 +11,8 @@ public class LoginModel(SignInManager<ApplicationUser> signIn, UserManager<Appli
     [BindProperty(SupportsGet = true)] public string? ReturnUrl { get; set; }
     public class InputModel
     {
-        [Required, EmailAddress] public string Email { get; set; } = "";
-        [Required, DataType(DataType.Password)] public string Password { get; set; } = "";
+        [Required(ErrorMessage = "Nhập email của bạn."), EmailAddress(ErrorMessage = "Email chưa đúng định dạng.")] public string Email { get; set; } = "";
+        [Required(ErrorMessage = "Nhập mật khẩu."), DataType(DataType.Password)] public string Password { get; set; } = "";
     }
     public async Task<IActionResult> OnPostAsync()
     {

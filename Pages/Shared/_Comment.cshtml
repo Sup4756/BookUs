@@ -1,6 +1,6 @@
 @model BookUs.Models.CommentViewModel
-<article style="margin:0.75rem 0 0.75rem @(Model.Comment.ParentCommentId == null ? "0" : "2rem");padding:0.75rem;border-left:2px solid #ddd">
-    <p><strong>@Model.AuthorName</strong>
+<article class="ui-comment @(Model.Comment.ParentCommentId is null ? "" : "ui-comment-reply")">
+    <p><strong><a asp-page="/Readers/Details" asp-route-id="@Model.Comment.UserId">@Model.AuthorName</a></strong>
     @if (Model.ReplyToName is not null) { <span>trả lời @Model.ReplyToName</span> }
     </p>
     <p style="white-space:pre-wrap">@Model.Comment.Content</p>
@@ -39,7 +39,7 @@
                     <button type="submit">Lưu</button>
                 </form>
             </details>
-            <form method="post" asp-page-handler="DeleteComment" asp-route-id="@Model.BookId">
+            <form method="post" asp-page-handler="DeleteComment" asp-route-id="@Model.BookId" onsubmit="return confirm('Xóa bình luận này?')">
                 <input type="hidden" name="commentId" value="@Model.Comment.Id" />
                 <button type="submit">Xóa bình luận</button>
             </form>

@@ -1,12 +1,14 @@
 # BookUs — điểm vào bàn giao
 
-Đọc đầy đủ [handoff hiện hành](ProjectContext/Handoff/BOOKUS_HANDOFF.md) trước khi làm tiếp.
+Bản bàn giao 15/12/2026 dùng nhánh **Thinh**, đã tích hợp main tại `214f3d3`, các sửa demo local và lượt hoàn thiện UI. Người dùng đã yêu cầu commit/push bản này lên `origin/Thinh`; các chỉ thị không commit/push trong ghi chú của những lượt trước là lịch sử.
 
-- Mục 1: mục tiêu và quy trình ba giai đoạn; mục 2: hai Word, ERD, ma trận và các nguồn cần đọc.
-- Mục 5: H-01–H-03 và H-04–H-05; mục 6–8: hiện trạng, bảng vướng mắc và goal.
-- Mục 10–12: cách chạy, bằng chứng/giới hạn và yêu cầu bàn giao.
-- Mục 13: prompt tiếp tục nguyên văn của người dùng.
-- [TEST_BACKLOG.md](TEST_BACKLOG.md): kiểm thử hoãn cho lượt sau.
+Đọc theo thứ tự:
 
-Ưu tiên hoàn thành sản phẩm chạy được. Lượt theo prompt không viết/chạy test; được build/chạy app và kiểm tra UI nhanh. Không commit/push/deploy hoặc ghi đè backup gốc.
-Đây chỉ là đường dẫn vào tài liệu, không thay nội dung handoff đầy đủ.
+1. [TEAM_HANDOFF.md](docs/TEAM_HANDOFF.md): prompt cho team làm báo cáo và xử lý lỗi.
+2. Các mục cập nhật mới nhất ở [handoff chi tiết](ProjectContext/Handoff/BOOKUS_HANDOFF.md). Các mốc ở phần dưới là lịch sử, không dùng để kết luận module hiện tại còn thiếu.
+3. [DEMO.md](DEMO.md): cấu hình, khởi tạo máy mới, tài khoản và kịch bản chạy.
+4. [UI_REVIEW.md](docs/UI_REVIEW.md): phạm vi UI, các bước đã kiểm tra và giới hạn.
+5. [BRANCH_ALIGNMENT.md](docs/BRANCH_ALIGNMENT.md): phần đã tiếp nhận hoặc chỉ tham khảo từ các nhánh team.
+6. [TEST_BACKLOG.md](TEST_BACKLOG.md): các ca kiểm thử còn hoãn.
+
+Ưu tiên demo chính chạy được và báo cáo phản ánh đúng source. Giữ toàn bộ nghiệp vụ, validation, phân quyền và kiến trúc hiện có. Build và thao tác nhanh qua UI đã được thực hiện; chưa chạy lại bộ test tự động hoặc VNPAY Sandbox thật. Tự hết hạn đơn nằm ngoài scope. Không ghi đè tài liệu đăng ký chức năng đã nộp, cấu hình riêng hoặc backup.

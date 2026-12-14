@@ -1,25 +1,54 @@
 @page
 @model BookUs.Pages.CartModel
-<h1>Giỏ hàng</h1>
-@if (!Model.Cart.Items.Any()) { <div class="empty-state"><p class="empty-state__title">Giỏ hàng trống</p><p>Chọn một cuốn sách để bắt đầu đơn hàng.</p><a class="btn btn-primary" asp-page="/Books/Index">Khám phá sách</a></div> }
+@{
+    ViewData["Title"] = "Giỏ hàng";
+    var subtotal = Model.Cart.Items.Sum(x => x.Book.SalePrice * x.Quantity);
+    var needsReview = Model.Cart.Items.Any(x => x.Book.IsDeleted || !x.Book.IsForSale || x.Quantity > x.Book.StockQuantity);
+}
+<div class="ui-page-head"><div><h1>Giỏ hàng của bạn</h1><p>Kiểm tra sách và số lượng trước khi đặt hàng. Giỏ được giữ lại khi bạn đăng nhập.</p></div><a class="btn btn-secondary" asp-page="/Books/Index">Tiếp tục chọn sách</a></div>
+@if (Model.Cart.Items.Count == 0)
+{
+    <div class="ui-empty"><h2>Chưa có sách trong giỏ</h2><p>Một cuốn sách hay đang chờ bạn. Khám phá danh mục và chọn cuốn đầu tiên.</p><a class="btn btn-primary" asp-page="/Books/Index">Khám phá sách</a></div>
+}
 else
 {
-    <p>Giỏ được giữ qua đăng nhập/đăng ký. Giá và tồn được kiểm tra lại khi đặt hàng.</p>
-    <table><thead><tr><th>Sách</th><th>Giá hiện tại</th><th>Số lượng</th><th>Điều chỉnh</th></tr></thead><tbody>
-    @foreach (var line in Model.Cart.Items)
-    {
-        <tr><td>@line.Book.Title
-            @if (line.Book.IsDeleted || !line.Book.IsForSale) { <strong>— Sách đã ngừng bán, cần bỏ khỏi giỏ.</strong> }
-            else if (line.Quantity > line.Book.StockQuantity) { <strong>— Chỉ còn @line.Book.StockQuantity cuốn, cần điều chỉnh.</strong> }
-        </td><td>@line.Book.SalePrice.ToString("N0")đ</td><td>@line.Quantity</td>
-        <td><form method="post">
-            <input type="hidden" name="bookId" value="@line.BookId" />
-            <label>Số lượng mới (0 để bỏ)<input type="number" name="quantity" min="0" value="@line.Quantity" required /></label>
-            <button type="submit">Cập nhật</button>
-        </form></td></tr>
-    }
-    </tbody></table>
-    <p>Tạm tính: @Model.Cart.Items.Sum(x => x.Book.SalePrice * x.Quantity).ToString("N0")đ</p>
-    <a asp-page="/Checkout">Tiếp tục đặt hàng</a>
+    @if (needsReview) { <div class="ui-notice ui-notice-error" role="alert">Một số sách đã thay đổi tình trạng bán hoặc tồn kho. Hãy cập nhật các dòng được đánh dấu trước khi đặt hàng.</div> }
+    <div class="ui-split">
+        <section class="ui-panel" aria-label="Sách trong giỏ">
+            @foreach (var line in Model.Cart.Items)
+            {
+                <article class="ui-cart-line">
+                    <div>
+                        <div class="ui-item">
+                            <partial name="_BookCover" model="new BookCoverViewModel(line.Book.CoverImageUrl, line.Book.Title)" />
+                            <div>
+                                <h2>@if (!line.Book.IsDeleted && line.Book.IsForSale) { <a asp-page="/Books/Details" asp-route-id="@line.BookId">@line.Book.Title</a> } else { @line.Book.Title }</h2>
+                                <p class="ui-hint">Đơn giá <span class="ui-money">@line.Book.SalePrice.ToString("N0")đ</span></p>
+                                @if (line.Book.IsDeleted || !line.Book.IsForSale) { <p class="field-validation-error">Sách đã ngừng bán. Vui lòng bỏ khỏi giỏ.</p> }
+                                else if (line.Quantity > line.Book.StockQuantity) { <p class="field-validation-error">Hiện chỉ còn @line.Book.StockQuantity cuốn. Hãy giảm số lượng.</p> }
+                                <form method="post" class="ui-quantity" data-ui-submit>
+                                    <input type="hidden" name="bookId" value="@line.BookId" />
+                                    <label for="qty-@line.BookId" class="ui-small">Số lượng</label>
+                                    <input id="qty-@line.BookId" name="quantity" type="number" min="1" step="1" value="@line.Quantity" required />
+                                    <button type="submit" class="btn btn-secondary btn-sm">Cập nhật</button>
+                                </form>
+                                <form method="post"><input type="hidden" name="bookId" value="@line.BookId" /><input type="hidden" name="quantity" value="0" /><button type="submit" class="ui-link-button">Bỏ khỏi giỏ</button></form>
+                            </div>
+                        </div>
+                    </div>
+                    <strong class="ui-money">@((line.Book.SalePrice * line.Quantity).ToString("N0"))đ</strong>
+                </article>
+            }
+        </section>
+        <aside class="ui-panel ui-summary">
+            <h2>Tóm tắt giỏ hàng</h2>
+            <dl class="ui-definition"><div><dt>Số lượng</dt><dd>@Model.Cart.Items.Sum(x => x.Quantity) cuốn</dd></div><div class="ui-total"><dt>Tạm tính</dt><dd>@subtotal.ToString("N0")đ</dd></div></dl>
+            <p class="ui-hint">Phí giao hàng và điểm sử dụng được hiển thị ở bước đặt hàng.</p>
+            <div class="ui-actions">
+                @if (!needsReview) { <a class="btn btn-primary" asp-page="/Checkout">Tiếp tục đặt hàng</a> }
+                else { <button type="button" disabled>Cần cập nhật giỏ hàng</button> }
+            </div>
+            @if (User.Identity?.IsAuthenticated != true) { <p class="ui-hint">Bạn sẽ đăng nhập trước khi xác nhận đơn.</p> }
+        </aside>
+    </div>
 }
-

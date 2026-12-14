@@ -34,10 +34,17 @@ public class IndexModel : PageModel
         public int? ParentCategoryId { get; set; }
     }
 
-    public async Task OnGetAsync()
+    public async Task<IActionResult> OnGetAsync(int? editId)
     {
         await LoadDataAsync();
         ViewData["Title"] = "Quản lý danh mục";
+        if (editId.HasValue)
+        {
+            var category = AllCategories.SingleOrDefault(x => x.Id == editId.Value);
+            if (category is null) return NotFound();
+            Input = new() { Id = category.Id, Name = category.Name, ParentCategoryId = category.ParentCategoryId };
+        }
+        return Page();
     }
 
     // Tạo danh mục mới

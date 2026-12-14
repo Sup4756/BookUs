@@ -33,7 +33,7 @@
             <div class="book-card__title">@Model.Title</div>
             <div class="book-card__author">@(string.IsNullOrEmpty(authorStr) ? "—" : authorStr)</div>
             <div class="book-card__rating">
-                <span class="book-card__stars">@Html.Raw(starsHtml)</span>
+                <span class="book-card__stars" role="img" aria-label="@Model.AverageRating.ToString("0.0") trên 5 sao">@Html.Raw(starsHtml)</span>
                 <span>(@Model.ReviewCount)</span>
             </div>
             <div class="book-card__price">

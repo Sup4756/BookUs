@@ -1,5 +1,37 @@
 # BookUs — bàn giao để tiếp tục hoàn thiện sản phẩm
 
+## Bàn giao GitHub cho team — 15/12/2026
+
+Người dùng đã yêu cầu commit và push toàn bộ bản demo tích hợp/UI lên **origin/Thinh**. Bản này dựa trên main `214f3d3`, cộng các sửa được ghi trong DEMO.md, UI_REVIEW.md và BRANCH_ALIGNMENT.md. Prompt làm báo cáo và sửa lỗi ở [TEAM_HANDOFF.md](../../docs/TEAM_HANDOFF.md). Các câu “chưa commit/push” hoặc “không commit/push” bên dưới mô tả thời điểm/lượt làm trước, không phải trạng thái của bản bàn giao này.
+
+`appsettings.Local.json`, `Accounts.txt`, database/backup/ảnh chụp kiểm tra và phần trao đổi mới trong `ProjectContext/Response.md` không đưa vào commit bàn giao. Trên máy khác cần cấu hình và khởi tạo DB theo DEMO.md; đơn số 12 và dữ liệu phát sinh khi thao tác nhanh chỉ có ở DB của máy hiện tại.
+
+## Hoàn thiện giao diện — 15/12/2026
+
+Đã rà 28 trang Razor và hoàn thiện UI chung/cửa hàng/tài khoản/checkout/cộng đồng/quản trị. Giữ font hệ thống và màu nâu/kem, nghiệp vụ/phân quyền đã chốt. Xem [UI_REVIEW.md](../../docs/UI_REVIEW.md) để biết thay đổi, bằng chứng mở trang/thao tác nhanh, giới hạn và hướng dẫn Visual Studio. Kiểm thử tự động tiếp tục hoãn; TB-47 đến TB-53 ghi các ca hồi quy UI. Không commit/push hoặc thay schema/cấu hình local trong lượt này.
+
+## Thống nhất với main của team — 15/12/2026
+
+Thinh local đã fast-forward tới **214f3d3**, hợp nhất lại các sửa demo local và giải quyết xong các xung đột. Đã rà source/lịch sử cả bảy nhánh trên origin; xem [BRANCH_ALIGNMENT.md](../../docs/BRANCH_ALIGNMENT.md) để biết phần nào đã có trong main, phần nào chỉ tham khảo.
+
+Theo quyết định mới của người dùng: giữ DemoAccountSeed theo team; tủ sách là nhiều Reading List public/private, không có ba trạng thái đọc riêng; hợp nhất nhãn trạng thái vào Services/OrderLabels.cs. Giữ sửa local về giao dịch, kiểm duyệt và quyền list; dùng UI, phân trang và upload bìa mới của team. Font hệ thống đã thay Inter/Courier New, không đổi hooks/skill.
+
+DB BookUs_Demo đã backup rồi cập nhật seed, hiện có 16 tài khoản gồm hai tài khoản demo theo team. Hướng dẫn tài khoản và cơ chế mật khẩu ở [DEMO.md](../../DEMO.md). 9 bìa theo mapping và 48 bìa demo đã có file; nguồn/ấn bản cần đối chiếu thêm.
+
+Build Release 0 lỗi/0 cảnh báo. Kiểm thử tự động vẫn hoãn, VNPAY Sandbox thật chưa chạy. Các sửa sau 214f3d3 chưa commit/push. Phần lịch sử dưới đây chứa các mốc cũ, không dùng làm hiện trạng.
+
+## Bản demo 15/12/2026 tại D:\Homework\DotNet\BookUs
+
+Nguồn hiện hành là `Thinh` đã fast-forward tới `c41fc0c` (feature/bookus-improvements), cộng các sửa lỗi demo chưa commit. Dùng [DEMO.md](../../DEMO.md) để chạy, lấy thông tin tài khoản và trình diễn. Phần cập nhật này thay các nhận định thiếu module/số bảng trong ghi chú lịch sử bên dưới.
+
+- SQL Server LocalDB `BookUs_Demo` đã được khởi tạo thật từ migrations, có **37 bảng ứng dụng** (không tính history migrations), tương ứng **27 bảng được tính** theo quy ước loại 10 bảng hiện dùng. Seed có 57 sách và 14 tài khoản. Cấu hình/mật khẩu nằm trong appsettings.Local.json được Git bỏ qua.
+- Đã có hồ sơ/sổ địa chỉ, like/comment/report/moderation, Follow/Reading List, tác giả/NXB, lịch sử điều chỉnh kho và xem audit trong source được tiếp nhận. Handoff/audit ngày 14/12 chứa các mốc trung gian 27/33 bảng và trạng thái module cũ; không dùng chúng để kết luận hiện trạng.
+- Release build `dotnet build BookUs.csproj -c Release --no-restore`: **0 lỗi, 0 cảnh báo**. Đã mở ứng dụng HTTPS và thao tác trình duyệt trên SQL Server thật: giỏ guest qua đăng nhập → checkout COD → nhân viên chuẩn bị/giao/hoàn tất, chặn hoàn tất khi chưa xác nhận thu tiền; tạo review sau mua, like/comment/report, Moderator xử lý và Admin xử lý chuyển cấp; hồ sơ/địa chỉ, Follow, Reading List private/public. Tài khoản khác và Admin đều nhận 404 với list private.
+- Đã sửa bộ lọc giao dịch thành công/mã đơn, lý do kiểm duyệt mới nhất, giữ sách đang chọn sau khi tạo list, ẩn sách ngừng bán trong list và cho chủ xóa liên kết đầy đủ, giữ nội dung bị kiểm duyệt xóa ở trạng thái ẩn khi tác giả sửa. Thêm lý do Spoiler và nhãn tiếng Việt cho các trạng thái chính. Không đổi vai trò hoặc workflow thanh toán.
+- **Chỉ thị hiện hành: ưu tiên sản phẩm; hoãn kiểm thử tự động.** Lượt này không viết/chạy suite unit/integration/E2E hoặc runner có sẵn. Các kết quả trình duyệt ở đây là kiểm tra nhanh demo, không thay nghiệm thu đầy đủ/concurrency. Ca mới TB-37–42 nằm trong TEST_BACKLOG.md.
+- Tự hết hạn đơn nằm ngoài scope theo người dùng, không còn là quyết định chặn demo. Giữ code đã xử lý thu trùng/chống tạo đơn lặp/guard hoàn tất; chưa có giao dịch VNPAY Sandbox thật. VNPAY và ảnh bìa được người dùng chuẩn bị song song; fallback/mapping bìa được giữ.
+- Hai Word, ERD/ma trận quyền, bản backup và thay đổi có sẵn trong Response.md được giữ nguyên. Không tạo commit mới, push hoặc deploy.
+
 ## Cập nhật thực thi 14/12/2026 tại D:\BookUs
 
 Yêu cầu mới của người dùng đã thay chỉ thị hoãn test ở các mục bên dưới. Đã restore/build và chạy runner hiện có; sau khi thêm hồ sơ/sổ địa chỉ, runner đạt **79/79** trên SQLite RAM + TestServer. Trong lượt xác thực tiếp theo, Release build đạt 0 lỗi/0 cảnh báo và runner đạt **157/157**, gồm kiểm tra 4 role chuẩn, bootstrap/demo account an toàn, alias role cũ đến lần initialize và nâng cấp role cũ `OrderStaff` sang `Staff`. Bản Debug ở `bin` bị tiến trình BookUs.exe đang chạy giữ file, nên build Debug được xác minh qua `-p:BaseOutputPath=D:\BookUs\artifacts\newbuild\`; không dừng tiến trình của nhóm.

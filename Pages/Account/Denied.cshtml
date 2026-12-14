@@ -1,3 +1,4 @@
 @page
-<h1>Không có quyền truy cập</h1><p>Tài khoản hiện tại không có quyền thực hiện chức năng này.</p>
-
+@{ ViewData["Title"] = "Không có quyền truy cập"; }
+<div class="ui-empty ui-prose"><h1>Bạn chưa có quyền truy cập</h1><p>Tài khoản hiện tại chưa được cấp quyền cho chức năng này. Bạn vẫn có thể sử dụng cửa hàng và các chức năng cá nhân được phép.</p>
+<div class="ui-actions" style="justify-content:center"><a class="btn btn-primary" asp-page="/Books/Index">Về cửa hàng</a>@if (User.Identity?.IsAuthenticated == true) { <a class="btn btn-secondary" asp-page="/Account/Profile">Hồ sơ của tôi</a> } else { <a class="btn btn-secondary" asp-page="/Account/Login">Đăng nhập</a> }</div></div>

@@ -1,8 +1,10 @@
-﻿@page
+@page
 @model PrivacyModel
-@{
-    ViewData["Title"] = "Privacy Policy";
-}
-<h1>@ViewData["Title"]</h1>
-
-<p>Use this page to detail your site's privacy policy.</p>
+@{ ViewData["Title"] = "Quyền riêng tư trên BookUs"; }
+<article class="ui-panel ui-prose"><h1>Quyền riêng tư trên BookUs</h1>
+<p>BookUs là website bán sách và cộng đồng đọc sách trong phạm vi đồ án. Đây là thông tin về cách các chức năng hiện tại hiển thị dữ liệu của bạn.</p>
+<h2>Hồ sơ của tôi và trang độc giả</h2><p>Hồ sơ của tôi dùng để quản lý tài khoản, email, điện thoại và địa chỉ sau khi đăng nhập. Trang độc giả công khai hiển thị tên, số người theo dõi và các danh sách được chia sẻ, không hiển thị thông tin liên hệ cá nhân.</p>
+<h2>Danh sách đọc</h2><p>Danh sách mới mặc định riêng tư. Chỉ chủ sở hữu xem và quản lý danh sách riêng tư. Bạn có thể chủ động chuyển danh sách sang công khai để chia sẻ.</p>
+<h2>Đơn hàng và nội dung cộng đồng</h2><p>Bạn chỉ xem đơn thuộc tài khoản của mình. Nhân viên được phân quyền xem thông tin cần thiết để xử lý đơn. Đánh giá và bình luận được phép hiển thị xuất hiện công khai; người gửi báo cáo theo dõi kết quả trong tài khoản của mình.</p>
+<h2>Phiên đăng nhập</h2><p>Website dùng cookie để duy trì đăng nhập và giỏ khách. Trên máy dùng chung, hãy đăng xuất sau khi sử dụng. Các tab trong cùng trình duyệt thường dùng chung phiên.</p>
+<div class="ui-actions"><a class="btn btn-secondary" asp-page="/Books/Index">Quay lại cửa hàng</a></div></article>

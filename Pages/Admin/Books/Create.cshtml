@@ -14,7 +14,6 @@
     <form method="post" enctype="multipart/form-data" id="book-create-form" data-submit-once>
         <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:.5rem;margin-bottom:1.5rem">
             <div>
-                <p class="text-mono" style="font-size:.75rem;color:#888;text-transform:uppercase;margin:0">Quản trị / Sách</p>
                 <h1 style="font-size:1.75rem;font-weight:800;margin:.25rem 0 0">Thêm sách mới</h1>
             </div>
         </div>
@@ -28,13 +27,13 @@
         }
 
         <div style="display:grid;grid-template-columns:1fr;gap:1.5rem" class="admin-form-layout">
-            <div style="display:grid;grid-template-columns:1fr 300px;gap:1.5rem">
+            <div class="admin-form-columns" style="display:grid;grid-template-columns:1fr 300px;gap:1.5rem">
                 <!-- Cột chính -->
                 <div style="display:flex;flex-direction:column;gap:1.5rem">
                     <!-- 1. Thông tin cơ bản -->
                     <div class="admin-card" style="margin:0;padding:1.25rem">
-                        <h2 style="font-size:.8rem;font-family:'Courier New',monospace;text-transform:uppercase;color:#888;margin:0 0 1rem">
-                            1. Thông tin cơ bản
+                        <h2 style="font-size:.8rem;font-family:inherit;text-transform:uppercase;color:#888;margin:0 0 1rem">
+                            Thông tin cơ bản
                         </h2>
 
                         <div class="admin-form-group">
@@ -68,8 +67,8 @@
 
                     <!-- 2. Phân loại & Quan hệ Nhiều - Nhiều -->
                     <div class="admin-card" style="margin:0;padding:1.25rem">
-                        <h2 style="font-size:.8rem;font-family:'Courier New',monospace;text-transform:uppercase;color:#888;margin:0 0 1rem">
-                            2. Phân loại tác giả & Danh mục (Quan hệ Many-to-Many)
+                        <h2 style="font-size:.8rem;font-family:inherit;text-transform:uppercase;color:#888;margin:0 0 1rem">
+                            Tác giả và danh mục
                         </h2>
 
                         <div class="admin-form-group">
@@ -108,8 +107,8 @@
 
                     <!-- 3. Giá bán & Tồn kho -->
                     <div class="admin-card" style="margin:0;padding:1.25rem">
-                        <h2 style="font-size:.8rem;font-family:'Courier New',monospace;text-transform:uppercase;color:#888;margin:0 0 1rem">
-                            3. Giá bán & Tồn kho
+                        <h2 style="font-size:.8rem;font-family:inherit;text-transform:uppercase;color:#888;margin:0 0 1rem">
+                            Giá bán và tồn kho
                         </h2>
 
                         <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:1rem">
@@ -151,7 +150,7 @@
                 <!-- Cột phụ: Ảnh bìa & Hướng dẫn -->
                 <div style="display:flex;flex-direction:column;gap:1.5rem">
                     <div class="admin-card" style="margin:0;padding:1.25rem">
-                        <h2 style="font-size:.8rem;font-family:'Courier New',monospace;text-transform:uppercase;color:#888;margin:0 0 1rem">
+                        <h2 style="font-size:.8rem;font-family:inherit;text-transform:uppercase;color:#888;margin:0 0 1rem">
                             Ảnh bìa sách
                         </h2>
 
@@ -159,7 +158,7 @@
                             <label asp-for="Input.CoverImageUrl">URL Ảnh bìa</label>
                             <input asp-for="Input.CoverImageUrl" id="cover-url-input" class="admin-form-control" placeholder="/images/books/book.jpg"
                                    oninput="updateImagePreview(this.value)" />
-                            <div class="admin-form-hint">File trong /images/books/; xem BOOK_COVERS.md.</div>
+                            <div class="admin-form-hint">Dán đường dẫn ảnh có sẵn hoặc chọn ảnh từ máy bên dưới.</div>
                         </div>
                         <div class="admin-form-group">
                             <label asp-for="CoverFile">Chọn ảnh từ máy</label>
@@ -175,14 +174,13 @@
                                  style="width:100%;height:100%;object-fit:cover;display:@(!string.IsNullOrEmpty(Model.Input.CoverImageUrl) ? "block" : "none")"
                                  onerror="this.style.display='none';document.getElementById('cover-fallback').style.display='block'" />
                             <div id="cover-fallback" style="text-align:center;color:#888;font-size:.8rem;display:@(string.IsNullOrEmpty(Model.Input.CoverImageUrl) ? "block" : "none")">
-                                <div style="font-size:2rem;margin-bottom:.25rem">📖</div>
                                 <span>Khung xem trước ảnh</span>
                             </div>
                         </div>
                     </div>
 
                     <div style="background:#fefce8;border:1px solid #fef08a;border-radius:6px;padding:1rem;font-size:.8rem;color:#713f12">
-                        <div style="font-weight:700;margin-bottom:.25rem">📌 Ràng buộc nghiệp vụ:</div>
+                        <div style="font-weight:700;margin-bottom:.25rem">Lưu ý khi nhập sách</div>
                         <ul style="margin:0;padding-left:1.2rem;line-height:1.5">
                             <li>Mã ISBN và SKU không được trùng lặp.</li>
                             <li>Giá bán phải nhỏ hơn hoặc bằng Giá bìa.</li>

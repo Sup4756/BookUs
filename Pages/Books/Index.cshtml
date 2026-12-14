@@ -44,8 +44,10 @@
 
 <div class="page-layout">
     <!-- ===== SIDEBAR FILTERS ===== -->
-    <aside>
+    <aside class="catalog-filters">
+        <details class="catalog-filter-disclosure" open><summary>Lọc sách theo nhu cầu</summary>
         <form method="get" id="filter-form">
+            <input type="hidden" name="sort" value="@Model.Sort" />
             <!-- Giữ q nếu có -->
             @if (!string.IsNullOrEmpty(Model.Q))
             {
@@ -97,7 +99,7 @@
                                value="@Model.MaxPrice" placeholder="Đến"
                                aria-label="Giá đến" />
                     </div>
-                    <p class="text-mono" style="font-size:.65rem;color:#aaa;margin-top:.25rem">Lọc theo SalePrice</p>
+                    <p style="font-size:.75rem;color:#666;margin-top:.25rem">Theo giá bán hiện tại</p>
                 </div>
 
                 <!-- Đánh giá sao -->
@@ -157,6 +159,7 @@
                 </div>
             </div>
         </form>
+        </details>
     </aside>
 
     <!-- ===== BOOK LIST ===== -->
@@ -190,6 +193,7 @@
                     <option value="priceDesc">Giá giảm dần</option>
                     <option value="rating">Đánh giá cao</option>
                 </select>
+                <noscript><button type="submit">Sắp xếp</button></noscript>
             </form>
         </div>
 
@@ -197,7 +201,6 @@
         @if (!Model.Books.Any())
         {
             <div class="empty-state">
-                <div class="empty-state__icon">🔍</div>
                 <p class="empty-state__title">Không tìm thấy sách phù hợp</p>
                 <p class="empty-state__desc">Thử bỏ bớt bộ lọc hoặc đổi từ khóa tìm kiếm</p>
                 <a asp-page="/Books/Index" class="btn btn-secondary btn-sm" style="margin-top:1rem">

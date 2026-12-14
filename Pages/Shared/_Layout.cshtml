@@ -7,8 +7,10 @@
     <meta name="description" content="@(ViewData["MetaDescription"] ?? "BookUs – Mua sách trực tuyến, đánh giá và kết nối cộng đồng đọc sách Việt Nam.")" />
     <link rel="icon" href="~/favicon.ico" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/ui.css" asp-append-version="true" />
 </head>
 <body class="@(Context.Request.Path.StartsWithSegments("/Admin") || Context.Request.Path.StartsWithSegments("/Moderation") ? "area-admin" : "")">
+    <a class="skip-link" href="#main-content">Bỏ qua điều hướng, đến nội dung</a>
 
     <!-- ===== HEADER ===== -->
     <header class="site-header">
@@ -42,12 +44,11 @@
                     var displayName = User.Identity.Name ?? "Tài khoản";
                     <details class="nav-menu"><summary><span class="account-avatar" aria-hidden="true">@displayName[..1].ToUpperInvariant()</span> Tài khoản</summary>
                         <div class="nav-menu__items">
-                            <a asp-page="/Account/Profile">Hồ sơ</a>
+                            <a asp-page="/Account/Profile">Hồ sơ của tôi</a>
                             <a asp-page="/Account/Profile" asp-fragment="addresses">Địa chỉ giao hàng</a>
                             <a asp-page="/Orders/Index">Đơn hàng của tôi</a>
                             <a asp-page="/Orders/Index" asp-fragment="points">Điểm thưởng</a>
-                            <a asp-page="/ReadingLists/Index">Tủ sách cá nhân</a>
-                            <a asp-page="/ReadingLists/Index" asp-fragment="lists">Danh sách đọc</a>
+                            <a asp-page="/ReadingLists/Index">Tủ sách của tôi</a>
                             <a asp-page="/ReadingLists/Following">Đang theo dõi</a>
                             <a asp-page="/Reports/Index">Báo cáo của tôi</a>
                             <form method="post" asp-page="/Account/Logout"><button type="submit">Đăng xuất</button></form>
@@ -79,7 +80,7 @@
     </header>
 
     <!-- ===== MAIN ===== -->
-    <main class="site-main" role="main">
+    <main id="main-content" class="site-main" tabindex="-1">
         <div class="@(Context.Request.Path.StartsWithSegments("/Admin") || Context.Request.Path.StartsWithSegments("/Moderation") ? "admin-shell" : "")">
         @if (Context.Request.Path.StartsWithSegments("/Admin") || Context.Request.Path.StartsWithSegments("/Moderation"))
         {
@@ -93,6 +94,10 @@
             </nav>
         }
         <div class="admin-shell__content">
+        @if (User.Identity?.IsAuthenticated == true &&
+            (Context.Request.Path.StartsWithSegments("/Orders") || Context.Request.Path.StartsWithSegments("/ReadingLists") ||
+             Context.Request.Path.StartsWithSegments("/Reports") || Context.Request.Path.StartsWithSegments("/Account/Profile")))
+        { <partial name="_AccountNav" /> }
         @if (TempData["Error"] is string error) { <p role="alert" style="padding:1rem;color:#991b1b">@error</p> }
         @if (TempData["Notice"] is string message) { <p role="status" class="site-notice">@message</p> }
         @RenderBody()
@@ -104,10 +109,11 @@
         <div>
             &copy; 2026 BookUs – Nền tảng bán sách &amp; cộng đồng đọc sách
             &nbsp;·&nbsp;
-            <a asp-page="/Privacy" style="color:#888;">Chính sách bảo mật</a>
+            <a asp-page="/Privacy">Quyền riêng tư</a>
         </div>
     </footer>
 
+    <script src="~/js/site.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 
     <!-- Tab switching script -->
