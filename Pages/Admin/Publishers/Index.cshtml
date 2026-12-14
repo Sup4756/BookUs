@@ -1,0 +1,26 @@
+@page
+@model BookUs.Pages.Admin.Publishers.IndexModel
+@{
+    ViewData["Title"] = "Quản lý nhà xuất bản";
+}
+<div class="site-container admin-simple">
+    <header class="admin-simple__header"><div><a asp-page="/Admin/Index">← Tổng quan</a><h1>Quản lý nhà xuất bản</h1></div><button class="btn btn-primary" type="button" id="add-item">+ Thêm nhà xuất bản</button></header>
+    @if (Model.Notice != null) { <p class="admin-simple__success">@Model.Notice</p> }
+    @if (Model.Error != null) { <p class="admin-simple__error">@Model.Error</p> }
+    <form method="get" class="admin-simple__search"><input name="Q" value="@Model.Q" placeholder="Tìm theo tên nhà xuất bản" /><button class="btn btn-primary">Tìm kiếm</button><a asp-page="./Index" class="btn btn-secondary">Xóa lọc</a></form>
+    <div class="admin-simple__table"><table><thead><tr><th>Nhà xuất bản</th><th>Số sách</th><th>Thao tác</th></tr></thead><tbody>
+    @foreach (var publisher in Model.Publishers) {
+        <tr><td><strong>@publisher.Name</strong></td><td>@Model.BookCounts.GetValueOrDefault(publisher.Id)</td><td class="admin-simple__actions"><button type="button" class="edit-item" data-id="@publisher.Id" data-name="@publisher.Name">Sửa</button><form method="post" asp-page-handler="Delete" asp-route-id="@publisher.Id" onsubmit="return confirm('Xóa nhà xuất bản này?')"><input type="hidden" name="Q" value="@Model.Q" /><button type="submit">Xóa</button></form></td></tr>
+    }
+    @if (Model.Publishers.Count == 0) { <tr><td colspan="3">Không có nhà xuất bản phù hợp.</td></tr> }
+    </tbody></table></div>
+</div>
+<dialog id="item-dialog" class="admin-simple__dialog"><form method="post" asp-page-handler="Save"><h2 id="item-title">Thêm nhà xuất bản</h2><input type="hidden" name="Input.Id" id="item-id" value="@Model.Input.Id" /><input type="hidden" name="Q" value="@Model.Q" /><label for="item-name">Tên nhà xuất bản</label><input id="item-name" name="Input.Name" value="@Model.Input.Name" maxlength="200" required /><span asp-validation-for="Input.Name"></span><div><button type="button" class="btn btn-secondary" id="cancel-item">Hủy</button><button class="btn btn-primary">Lưu</button></div></form></dialog>
+<link rel="stylesheet" href="~/css/admin-simple.css" />
+@section Scripts { <script>
+const dlg=document.getElementById('item-dialog'),id=document.getElementById('item-id'),name=document.getElementById('item-name');
+document.getElementById('add-item').onclick=()=>{id.value='';name.value='';document.getElementById('item-title').textContent='Thêm nhà xuất bản';dlg.showModal();};
+document.querySelectorAll('.edit-item').forEach(b=>b.onclick=()=>{id.value=b.dataset.id;name.value=b.dataset.name;document.getElementById('item-title').textContent='Sửa nhà xuất bản';dlg.showModal();});
+document.getElementById('cancel-item').onclick=()=>dlg.close();
+@if (!ViewData.ModelState.IsValid) { <text>dlg.showModal();</text> }
+</script> }

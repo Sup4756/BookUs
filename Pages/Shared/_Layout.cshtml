@@ -1,50 +1,92 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="vi">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@(ViewData["Title"] != null ? ViewData["Title"] + " – BookUs" : "BookUs – Nền tảng bán sách & cộng đồng đọc sách")</title>
-    <meta name="description" content="@(ViewData["MetaDescription"] ?? "BookUs – Mua sách trực tuyến, đánh giá và kết nối cộng đồng đọc sách Việt Nam.")" />
+    <title>@(ViewData["Title"] != null ? ViewData["Title"] + " â€“ BookUs" : "BookUs â€“ Ná»n táº£ng bÃ¡n sÃ¡ch & cá»™ng Ä‘á»“ng Ä‘á»c sÃ¡ch")</title>
+    <meta name="description" content="@(ViewData["MetaDescription"] ?? "BookUs â€“ Mua sÃ¡ch trá»±c tuyáº¿n, Ä‘Ã¡nh giÃ¡ vÃ  káº¿t ná»‘i cá»™ng Ä‘á»“ng Ä‘á»c sÃ¡ch Viá»‡t Nam.")" />
     <link rel="icon" href="~/favicon.ico" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 </head>
-<body>
+<body class="@(User.IsInRole("Admin") || User.IsInRole("Employee") ? "admin-page" : "")">
 
     <!-- ===== HEADER ===== -->
     <header class="site-header">
         <div class="site-header__top">
             <!-- Logo -->
-            <a class="site-header__brand" asp-page="/Index">
-                <span class="site-header__brand-icon">📚</span>
+            <a class="site-header__brand" asp-page="@(User.IsInRole("Admin") || User.IsInRole("Employee") ? "/Admin/Index" : "/Index")">
+                <span class="site-header__brand-icon" aria-hidden="true">B</span>
                 BookUs
             </a>
 
             <!-- Search -->
+            @if (!User.IsInRole("Admin") && !User.IsInRole("Employee"))
+            {
             <div class="site-header__search">
                 <form method="get" asp-page="/Books/Index" role="search">
                     <input type="search"
                            name="q"
                            value="@(ViewData["SearchQuery"])"
-                           placeholder="Tìm theo tên sách, tác giả, ISBN..."
-                           aria-label="Tìm kiếm sách" />
-                    <button type="submit" aria-label="Tìm kiếm">🔍</button>
+                           placeholder="TÃ¬m theo tÃªn sÃ¡ch, tÃ¡c giáº£, ISBN..."
+                           aria-label="TÃ¬m kiáº¿m sÃ¡ch" />
+                    <button type="submit" aria-label="TÃ¬m kiáº¿m">TÃ¬m</button>
                 </form>
             </div>
+            }
 
-            <!-- Nav icons -->
-            <nav class="site-header__nav" aria-label="Tài khoản">
-                <a asp-page="/Index" title="Trang chủ">🏠 <span>Trang chủ</span></a>
-                <a asp-page="/Categories/Index" title="Danh mục">🗂️ <span>Danh mục</span></a>
-                <a asp-page="/Admin/Books/Index" title="Quản trị">⚙️ <span>Quản trị</span></a>
-                <a href="#" title="Giỏ hàng">🛒 <span>Giỏ hàng</span></a>
-                <a href="#" title="Đăng nhập">👤 <span>Đăng nhập</span></a>
+            <!-- Menu chÃ­nh -->
+            <nav class="site-header__nav" aria-label="Menu chÃ­nh">
+                @if (User.IsInRole("Admin") || User.IsInRole("Employee"))
+                {
+                    <a asp-page="/Admin/Index" class="@(Context.Request.Path == "/Admin" || Context.Request.Path == "/Admin/Index" ? "active" : "")">Tổng quan</a>
+                    <a asp-page="/Admin/Books/Index" class="@(Context.Request.Path.StartsWithSegments("/Admin/Books") ? "active" : "")">Sách</a>
+                    <a asp-page="/Admin/Categories/Index" class="@(Context.Request.Path.StartsWithSegments("/Admin/Categories") ? "active" : "")">Danh mục</a>
+                    <a asp-page="/Admin/Authors/Index" class="@(Context.Request.Path.StartsWithSegments("/Admin/Authors") ? "active" : "")">Tác giả</a>
+                    <a asp-page="/Admin/Publishers/Index" class="@(Context.Request.Path.StartsWithSegments("/Admin/Publishers") ? "active" : "")">Nhà xuất bản</a>
+                    <a asp-page="/Admin/Collections/Index" class="@(Context.Request.Path.StartsWithSegments("/Admin/Collections") ? "active" : "")">Bộ sưu tập và khổ sách</a>
+                    <a asp-page="/Admin/Editions/Index" class="@(Context.Request.Path.StartsWithSegments("/Admin/Editions") ? "active" : "")">Phiên bản sách</a>
+                    <a asp-page="/Admin/Orders/Index" class="@(Context.Request.Path.StartsWithSegments("/Admin/Orders") ? "active" : "")">Đơn hàng</a>
+                    <a asp-page="/Admin/Returns/Index" class="@(Context.Request.Path.StartsWithSegments("/Admin/Returns") ? "active" : "")">Đổi/trả</a>
+                    <a asp-page="/Admin/Stores/Index" class="@(Context.Request.Path.StartsWithSegments("/Admin/Stores") ? "active" : "")">Cửa hàng và tồn kho</a>
+                    @if (User.IsInRole("Admin"))
+                    {
+                        <a asp-page="/Admin/Users/Index" class="@(Context.Request.Path.StartsWithSegments("/Admin/Users") ? "active" : "")">Khách hàng và nhân viên</a>
+                    }
+                    <a asp-page="/Admin/Content/Index" class="@(Context.Request.Path.StartsWithSegments("/Admin/Content") ? "active" : "")">Kiểm duyệt nội dung</a>
+                }
+                else
+                {
+                    <a asp-page="/Index" title="Trang chá»§">Trang chá»§</a>
+                    <a asp-page="/Categories/Index" title="Danh má»¥c">Danh má»¥c</a>
+                    <a href="#" title="Giá» hÃ ng">Giá» hÃ ng</a>
+                    <a asp-page="/Reading/Shelf">Tá»§ sÃ¡ch cá»§a tÃ´i</a>
+                    <a asp-page="/Reading/Mine">BÃ i viáº¿t</a>
+                    @if (User.Identity?.IsAuthenticated == true)
+                    {
+                        <a asp-page="/Orders/Index">Đơn hàng của tôi</a>
+                    }
+                }
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    <span class="site-header__user">@User.Identity.Name</span>
+                    <form method="post" asp-page="/Account/Logout" class="site-header__logout">
+                        <button type="submit">ÄÄƒng xuáº¥t</button>
+                    </form>
+                }
+                else
+                {
+                    <a asp-page="/Account/Login" title="ÄÄƒng nháº­p">ÄÄƒng nháº­p</a>
+                    <a asp-page="/Account/Register" title="ÄÄƒng kÃ½">ÄÄƒng kÃ½</a>
+                }
             </nav>
         </div>
 
         <!-- Category Nav -->
-        <div class="site-header__categories" id="site-category-nav">
+        @if (!User.IsInRole("Admin") && !User.IsInRole("Employee"))
+        {
+        <nav class="site-header__categories" id="site-category-nav" aria-label="Danh má»¥c sÃ¡ch">
             <a asp-page="/Books/Index" class="@(ViewData["ActivePage"] as string == "Books" ? "active" : "")">
-                Tất cả sách
+                Táº¥t cáº£ sÃ¡ch
             </a>
             @if (ViewData["RootCategories"] is IEnumerable<BookUs.Models.Category> cats)
             {
@@ -56,7 +98,8 @@
                     </a>
                 }
             }
-        </div>
+        </nav>
+        }
     </header>
 
     <!-- ===== MAIN ===== -->
@@ -67,9 +110,9 @@
     <!-- ===== FOOTER ===== -->
     <footer class="site-footer">
         <div>
-            &copy; 2026 BookUs – Nền tảng bán sách &amp; mạng xã hội đọc sách
-            &nbsp;·&nbsp;
-            <a asp-page="/Privacy" style="color:#888;">Chính sách bảo mật</a>
+            &copy; 2026 BookUs â€“ Ná»n táº£ng bÃ¡n sÃ¡ch &amp; máº¡ng xÃ£ há»™i Ä‘á»c sÃ¡ch
+            &nbsp;Â·&nbsp;
+            <a asp-page="/Privacy" style="color:#888;">ChÃ­nh sÃ¡ch báº£o máº­t</a>
         </div>
     </footer>
 
@@ -109,3 +152,5 @@
     </script>
 </body>
 </html>
+
+

@@ -22,22 +22,21 @@
     <!-- Banner chính -->
     <div class="hero__banner">
         <div class="hero__banner-content">
-            <p class="hero__banner-label">Tháng 10 · Mã BOOKUS20</p>
-            <h1 class="hero__banner-title">Tuần lễ sách mới</h1>
-            <p class="hero__banner-desc">Giảm đến 30% cho hơn 500 đầu sách văn học và kỹ năng sống.</p>
-            <a asp-page="/Books/Index" class="btn btn-secondary">Mua ngay →</a>
+            <p class="hero__banner-label">BookUs</p>
+            <h1 class="hero__banner-title">Tìm cuốn sách tiếp theo của bạn</h1>
+            <p class="hero__banner-desc">Khám phá sách theo chủ đề, xem đánh giá và chọn cuốn bạn muốn đọc.</p>
+            <a asp-page="/Books/Index" class="btn btn-primary">Xem sách →</a>
         </div>
-        <div class="hero__banner-deco" aria-hidden="true">📚</div>
     </div>
 
     <!-- Banner phụ -->
     <div class="hero__side">
         <div class="hero__side-banner">
-            🎁 Quà tặng sách<br>
+            Sách để tặng<br>
             <small>Dành cho người thân</small>
         </div>
         <div class="hero__side-banner">
-            ✨ Sách kỹ năng<br>
+            Sách kỹ năng<br>
             <small>Phát triển bản thân</small>
         </div>
     </div>
@@ -45,10 +44,10 @@
 
 <!-- ===== PERKS ===== -->
 <div class="perks" aria-label="Ưu đãi">
-    <div class="perk"><span class="perk__icon">🚚</span><div><div class="perk__title">Giao hàng toàn quốc</div><div class="perk__desc">Miễn phí đơn từ 250.000đ</div></div></div>
-    <div class="perk"><span class="perk__icon">💳</span><div><div class="perk__title">Thanh toán</div><div class="perk__desc">VNPAY hoặc COD</div></div></div>
-    <div class="perk"><span class="perk__icon">⭐</span><div><div class="perk__title">Tích điểm F-Point</div><div class="perk__desc">Nâng hạng thành viên</div></div></div>
-    <div class="perk"><span class="perk__icon">🔄</span><div><div class="perk__title">Đổi trả 7 ngày</div><div class="perk__desc">Sách lỗi in ấn</div></div></div>
+    <div class="perk"><div><div class="perk__title">Giao hàng toàn quốc</div><div class="perk__desc">Miễn phí đơn từ 250.000đ</div></div></div>
+    <div class="perk"><div><div class="perk__title">Thanh toán</div><div class="perk__desc">VNPAY hoặc COD</div></div></div>
+    <div class="perk"><div><div class="perk__title">Tích điểm F-Point</div><div class="perk__desc">Nâng hạng thành viên</div></div></div>
+    <div class="perk"><div><div class="perk__title">Đổi trả 7 ngày</div><div class="perk__desc">Sách lỗi in ấn</div></div></div>
 </div>
 
 <!-- ===== SHELF: Sách bán chạy ===== -->
@@ -56,7 +55,7 @@
 {
     <section class="shelf" aria-label="Sách bán chạy">
         <div class="shelf__header">
-            <h2 class="shelf__title">🔥 Sách bán chạy</h2>
+            <h2 class="shelf__title">Sách bán chạy</h2>
             <a asp-page="/Books/Index" asp-route-sort="popular" class="shelf__link">Xem tất cả →</a>
         </div>
         <div class="books-grid">
@@ -73,7 +72,7 @@
 {
     <section class="shelf" aria-label="Mới phát hành">
         <div class="shelf__header">
-            <h2 class="shelf__title">✨ Mới phát hành</h2>
+            <h2 class="shelf__title">Mới phát hành</h2>
             <a asp-page="/Books/Index" asp-route-sort="newest" class="shelf__link">Xem tất cả →</a>
         </div>
         <div class="books-grid">

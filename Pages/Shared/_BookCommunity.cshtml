@@ -1,0 +1,16 @@
+@model BookUs.Pages.Books.DetailsModel
+<section class="reading-section" id="community"><h2>Review &amp; Quote</h2>
+@if (!Model.ReadingReady) { <p>Phần cộng đồng chưa sẵn sàng: cần áp dụng migration Module 4.</p> }
+else {
+<div class="reading-actions"><a class="btn btn-secondary" asp-page="/Reading/Edit" asp-route-kind="review" asp-route-bookId="@Model.Book.Id">Viết / sửa Review</a><a class="btn btn-secondary" asp-page="/Reading/Edit" asp-route-kind="quote" asp-route-bookId="@Model.Book.Id">Đăng Quote</a></div>
+@if (BookUs.Services.ReadingAccess.UserId(User) == null) { <p><a asp-page="/Account/Login">Đăng nhập</a> để đăng nội dung hoặc thêm vào tủ sách.</p> }
+<h3>Review đã duyệt</h3>
+@if (!Model.Reviews.Any()) { <p>Chưa có Review được duyệt.</p> }
+@foreach (var review in Model.Reviews) { <article class="reading-card"><p>Bạn đọc · @review.Rating / 5 ★ · @review.UpdatedAt.ToString("dd/MM/yyyy")</p><p class="reading-body">@review.Body</p></article> }
+<nav class="reading-actions" aria-label="Phân trang Review">@if (Model.ReviewPage > 1) { <a asp-route-id="@Model.Book.Id" asp-route-reviewPage="@(Model.ReviewPage - 1)" asp-route-quotePage="@Model.QuotePage" asp-fragment="community">Review trước</a> }<span>@Model.ReviewPage / @Model.ReviewPages</span>@if (Model.ReviewPage < Model.ReviewPages) { <a asp-route-id="@Model.Book.Id" asp-route-reviewPage="@(Model.ReviewPage + 1)" asp-route-quotePage="@Model.QuotePage" asp-fragment="community">Review sau</a> }</nav>
+<h3>Trích dẫn đã duyệt</h3>
+@if (!Model.Quotes.Any()) { <p>Chưa có Quote được duyệt.</p> }
+<div class="reading-grid">@foreach (var quote in Model.Quotes) { <figure class="reading-card reading-quote"><blockquote class="reading-body">@quote.Body</blockquote><figcaption>@Model.Book.Title @if (quote.PageNumber.HasValue) { <span>· Trang @quote.PageNumber</span> }</figcaption></figure> }</div>
+<nav class="reading-actions" aria-label="Phân trang Quote">@if (Model.QuotePage > 1) { <a asp-route-id="@Model.Book.Id" asp-route-quotePage="@(Model.QuotePage - 1)" asp-route-reviewPage="@Model.ReviewPage" asp-fragment="community">Quote trước</a> }<span>@Model.QuotePage / @Model.QuotePages</span>@if (Model.QuotePage < Model.QuotePages) { <a asp-route-id="@Model.Book.Id" asp-route-quotePage="@(Model.QuotePage + 1)" asp-route-reviewPage="@Model.ReviewPage" asp-fragment="community">Quote sau</a> }</nav>
+}
+</section>

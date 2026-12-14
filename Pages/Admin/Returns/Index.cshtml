@@ -1,0 +1,14 @@
+@page
+@model BookUs.Pages.Admin.Returns.IndexModel
+@{
+    ViewData["Title"] = "Đổi/trả sách";
+}
+<div class="site-container admin-simple"><header class="admin-simple__header"><div><a asp-page="/Admin/Index">← Tổng quan</a><h1>Đổi/trả sách</h1></div></header>
+@if(Model.Notice != null){<p class="admin-simple__success">@Model.Notice</p>}@if(Model.Error != null){<p class="admin-simple__error">@Model.Error</p>}
+<div class="admin-simple__table"><table><thead><tr><th>Yêu cầu</th><th>Sách</th><th>Số lượng</th><th>Lý do</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>
+@foreach(var request in Model.Requests){var item=Model.Items.GetValueOrDefault(request.OrderItemId);<tr><td>#@request.Id</td><td>@(item == null ? "—" : Model.Titles.GetValueOrDefault(item.BookId,"Sách đã xóa"))</td><td>@request.Quantity</td><td>@request.Reason</td><td>@request.Status</td><td class="admin-simple__actions">
+@if(request.Status == "Pending"){<form method="post" asp-page-handler="Action"><input type="hidden" name="id" value="@request.Id"/><button name="action" value="approve">Duyệt</button><button name="action" value="reject">Từ chối</button></form>}
+@if(request.Status == "Approved"){<form method="post" asp-page-handler="Action"><input type="hidden" name="id" value="@request.Id"/><button name="action" value="complete" onclick="return confirm('Nhập lại kho và ghi nhận hoàn tiền?')">Hoàn tất</button></form>}
+</td></tr>}
+@if(Model.Requests.Count == 0){<tr><td colspan="6">Chưa có yêu cầu đổi/trả.</td></tr>}
+</tbody></table></div></div><link rel="stylesheet" href="~/css/admin-simple.css"/>

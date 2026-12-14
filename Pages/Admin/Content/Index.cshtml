@@ -1,0 +1,24 @@
+@page
+@model BookUs.Pages.Admin.Content.IndexModel
+@{ ViewData["Title"] = "Kiểm duyệt nội dung"; }
+<section class="reading-section"><h1>Kiểm duyệt nội dung</h1><a asp-page="/Admin/Books/Index">Quản lý sách</a>
+@if (Model.Message != null) { <p role="status">@Model.Message</p> }
+@if (!Model.Ready) { <p role="alert">Chưa áp dụng migration Module 4.</p> }
+else {
+<form method="get" class="reading-actions"><label>Loại <select asp-for="Kind"><option value="review">Review</option><option value="quote">Quote</option></select></label>
+<label>Trạng thái <select asp-for="Status"><option value="">Tất cả</option>@foreach (var s in Enum.GetValues<ModerationStatus>()) { <option value="@s">@s.Label()</option> }</select></label><button class="btn btn-secondary">Lọc</button></form>
+@if (!Model.Items.Any()) { <div class="empty-state">Chưa có nội dung phù hợp.</div> }
+@foreach (var item in Model.Items) {
+<article class="reading-card"><h2>@item.Book.Title</h2><p>@Model.Kind #@item.Id · @item.Status.Label()</p>
+<details><summary>Xem chi tiết</summary><p>Người đăng: @Model.AccountName(item.UserId)</p><p>Cập nhật: @item.UpdatedAt.ToString("u")</p>
+@if (item is BookReview r) { <p>@r.Rating / 5 ★</p> }@if (item is BookQuote q && q.PageNumber.HasValue) { <p>Trang @q.PageNumber</p> }
+<p class="reading-body">@item.Body</p><p>Lý do: @item.RejectionReason</p><p>Người duyệt: @Model.AccountName(item.ModeratorId) · @item.ModeratedAt?.ToString("u")</p></details>
+<form method="post" asp-page-handler="Moderate" asp-route-kind="@Model.Kind" asp-route-status="@Model.Status" class="reading-editor">
+<input type="hidden" name="id" value="@item.Id" /><input type="hidden" name="revision" value="@item.Revision" />
+<label for="reason-@item.Id">Lý do (bắt buộc khi từ chối)</label><textarea id="reason-@item.Id" name="reason" maxlength="1000" rows="2"></textarea>
+<div class="reading-actions"><button class="btn btn-primary" name="decision" value="Approved">Duyệt</button><button class="btn btn-secondary" name="decision" value="Rejected">Từ chối</button><button class="btn btn-secondary" name="decision" value="Hidden">Ẩn</button></div>
+</form></article>
+}
+<nav class="reading-actions" aria-label="Phân trang">@if (Model.PageIndex > 1) { <a asp-route-kind="@Model.Kind" asp-route-status="@Model.Status" asp-route-PageIndex="@(Model.PageIndex - 1)">Trước</a> }<span>@Model.PageIndex / @Model.TotalPages</span>@if (Model.PageIndex < Model.TotalPages) { <a asp-route-kind="@Model.Kind" asp-route-status="@Model.Status" asp-route-PageIndex="@(Model.PageIndex + 1)">Sau</a> }</nav>
+}
+</section>

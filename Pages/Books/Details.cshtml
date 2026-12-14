@@ -1,4 +1,4 @@
-@page "{id:int}"
+﻿@page "{id:int}"
 @model BookUs.Pages.Books.DetailsModel
 @{
     var book     = Model.Book;
@@ -127,25 +127,14 @@
                         🛒 Thêm vào giỏ hàng
                     </button>
                 </form>
-                <form method="post" asp-page-handler="AddToCart" asp-route-id="@book.Id">
-                    <input type="hidden" name="qty" value="1" />
-                    <button type="submit" class="btn btn-primary btn-lg"
-                            @(book.IsOutOfStock ? "disabled" : "")>
-                        ⚡ Mua ngay
-                    </button>
-                </form>
+                <a asp-page="/Orders/Index" asp-route-bookId="@book.Id" class="btn btn-primary btn-lg">Mua ngay</a>
             </div>
 
-            <!-- Tủ sách (Module 4 placeholder) -->
-            <div style="margin-top:1.25rem;padding-top:1rem;border-top:1px dashed #e0e0e0;display:flex;gap:.75rem;align-items:center;flex-wrap:wrap">
-                <select style="padding:.4rem .5rem;border:1px solid #ccc;border-radius:5px;font-size:.8rem;font-family:inherit;color:#555">
-                    <option value="">+ Thêm vào tủ sách</option>
-                    <option value="WantToRead">Muốn đọc</option>
-                    <option value="CurrentlyReading">Đang đọc</option>
-                    <option value="Read">Đã đọc</option>
-                </select>
-                <button type="button" class="btn btn-secondary btn-sm">🔖 Thêm vào Reading List</button>
-            </div>
+            <form method="post" asp-page="/Reading/Shelf" asp-page-handler="Save" class="reading-actions">
+                <input type="hidden" name="bookId" value="@book.Id" />
+                <label>Trạng thái đọc <select name="status">@foreach (var s in Enum.GetValues<ReadingStatus>()) { <option value="@s">@s.Label()</option> }</select></label>
+                <button class="btn btn-secondary">Thêm vào tủ sách</button>
+            </form>
         </div>
     </div>
 </section>
@@ -187,8 +176,7 @@
                     <div class="text-mono" style="font-size:.7rem;color:#888">@book.ReviewCount đánh giá</div>
                 </div>
                 <div style="font-size:.8rem;color:#888;font-style:italic">
-                    Tính năng đánh giá & bình luận chi tiết<br>
-                    sẽ được hoàn thiện ở <strong>Module 4</strong>.
+                    <a href="#community">Xem Review và Quote đã duyệt</a>
                 </div>
             </div>
             @if (book.ReviewCount == 0)
@@ -222,3 +210,5 @@
         </div>
     </section>
 }
+
+<partial name="_BookCommunity" model="Model" />

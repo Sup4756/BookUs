@@ -7,158 +7,98 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BookUs.Pages.Admin.Categories;
 
-public class IndexModel : PageModel
+public class IndexModel(ApplicationDbContext db) : PageModel
 {
-    private readonly ApplicationDbContext _db;
-
-    public IndexModel(ApplicationDbContext db) => _db = db;
-
-    public List<Category> RootCategories { get; set; } = new();
-    public List<Category> AllCategories { get; set; } = new();
-    public Dictionary<int, int> BookCounts { get; set; } = new();
-
-    [BindProperty]
-    public CategoryInput Input { get; set; } = new();
-
+    public List<Category> Categories { get; private set; } = [];
+    public List<Category> RootCategories { get; private set; } = [];
+    public Dictionary<int, int> BookCounts { get; private set; } = [];
+    public Dictionary<int, string> ParentNames { get; private set; } = [];
+    [BindProperty(SupportsGet = true)] public string? Search { get; set; }
+    [BindProperty] public CategoryInput Input { get; set; } = new();
     [TempData] public string? SuccessMessage { get; set; }
-    [TempData] public string? ErrorMessage   { get; set; }
+    [TempData] public string? ErrorMessage { get; set; }
 
     public class CategoryInput
     {
         public int? Id { get; set; }
-
-        [Required(ErrorMessage = "Vui lòng nhập tên danh mục")]
-        [MaxLength(100, ErrorMessage = "Tên danh mục tối đa 100 ký tự")]
-        public string Name { get; set; } = string.Empty;
-
+        [Required(ErrorMessage = "Vui lòng nhập tên danh mục.")]
+        [StringLength(100, ErrorMessage = "Tên danh mục tối đa 100 ký tự.")]
+        public string Name { get; set; } = "";
         public int? ParentCategoryId { get; set; }
     }
 
-    public async Task OnGetAsync()
-    {
-        await LoadDataAsync();
-        ViewData["Title"] = "Quản lý danh mục";
-    }
+    public async Task OnGetAsync() => await LoadDataAsync();
 
-    // Tạo danh mục mới
     public async Task<IActionResult> OnPostCreateAsync()
     {
-        if (string.IsNullOrWhiteSpace(Input.Name))
-        {
-            ErrorMessage = "Vui lòng nhập tên danh mục.";
-            return RedirectToPage();
-        }
-
-        var trimmedName = Input.Name.Trim();
-
-        // Kiểm tra trùng tên trong cùng cấp cha
-        var exists = await _db.Categories.AnyAsync(c =>
-            c.Name.ToLower() == trimmedName.ToLower() &&
-            c.ParentCategoryId == Input.ParentCategoryId);
-
-        if (exists)
-        {
-            ErrorMessage = $"Danh mục \"{trimmedName}\" đã tồn tại ở cấp này.";
-            return RedirectToPage();
-        }
-
-        var category = new Category
-        {
-            Name = trimmedName,
-            ParentCategoryId = Input.ParentCategoryId
-        };
-
-        _db.Categories.Add(category);
-        await _db.SaveChangesAsync();
-
-        SuccessMessage = $"Đã thêm thành công danh mục \"{category.Name}\"!";
-        return RedirectToPage();
+        if (!await ValidateInputAsync()) return await InvalidAsync();
+        var category = new Category { Name = Input.Name.Trim(), ParentCategoryId = Input.ParentCategoryId };
+        db.Categories.Add(category);
+        await db.SaveChangesAsync();
+        SuccessMessage = $"Đã thêm danh mục “{category.Name}”.";
+        return RedirectToPage(new { Search });
     }
 
-    // Cập nhật danh mục
     public async Task<IActionResult> OnPostEditAsync()
     {
-        if (!Input.Id.HasValue) return RedirectToPage();
-
-        var cat = await _db.Categories.FindAsync(Input.Id.Value);
-        if (cat == null)
-        {
-            ErrorMessage = "Không tìm thấy danh mục yêu cầu.";
-            return RedirectToPage();
-        }
-
-        if (string.IsNullOrWhiteSpace(Input.Name))
-        {
-            ErrorMessage = "Tên danh mục không được để trống.";
-            return RedirectToPage();
-        }
-
-        // Không cho phép chọn chính nó làm cha
-        if (Input.ParentCategoryId == cat.Id)
-        {
-            ErrorMessage = "Một danh mục không thể làm cha của chính nó.";
-            return RedirectToPage();
-        }
-
-        cat.Name = Input.Name.Trim();
-        cat.ParentCategoryId = Input.ParentCategoryId;
-
-        await _db.SaveChangesAsync();
-        SuccessMessage = $"Đã cập nhật danh mục \"{cat.Name}\"!";
-        return RedirectToPage();
+        var category = Input.Id.HasValue ? await db.Categories.FindAsync(Input.Id.Value) : null;
+        if (category is null) { ErrorMessage = "Không tìm thấy danh mục."; return RedirectToPage(new { Search }); }
+        if (!await ValidateInputAsync(category.Id)) return await InvalidAsync();
+        category.Name = Input.Name.Trim();
+        category.ParentCategoryId = Input.ParentCategoryId;
+        await db.SaveChangesAsync();
+        SuccessMessage = $"Đã cập nhật danh mục “{category.Name}”.";
+        return RedirectToPage(new { Search });
     }
 
-    // Xóa danh mục (Ràng buộc an toàn)
     public async Task<IActionResult> OnPostDeleteAsync(int id)
     {
-        var cat = await _db.Categories
-            .Include(c => c.Children)
-            .FirstOrDefaultAsync(c => c.Id == id);
-
-        if (cat == null)
+        var category = await db.Categories.FindAsync(id);
+        if (category is null) { ErrorMessage = "Không tìm thấy danh mục."; return RedirectToPage(new { Search }); }
+        if (await db.Categories.AnyAsync(c => c.ParentCategoryId == id))
+            ErrorMessage = "Hãy chuyển hoặc xóa các danh mục con trước.";
+        else if (await db.BookCategories.AnyAsync(b => b.CategoryId == id))
+            ErrorMessage = "Danh mục đang có sách. Hãy chuyển sách sang danh mục khác trước.";
+        else
         {
-            ErrorMessage = "Không tìm thấy danh mục.";
-            return RedirectToPage();
+            db.Categories.Remove(category);
+            await db.SaveChangesAsync();
+            SuccessMessage = $"Đã xóa danh mục “{category.Name}”.";
         }
+        return RedirectToPage(new { Search });
+    }
 
-        // Ràng buộc 1: Có danh mục con
-        if (cat.Children.Any())
+    private async Task<bool> ValidateInputAsync(int? editId = null)
+    {
+        Input.Name = Input.Name?.Trim() ?? "";
+        if (Input.Name.Length == 0) ModelState.AddModelError("Input.Name", "Vui lòng nhập tên danh mục.");
+        if (Input.Name.Length > 100) ModelState.AddModelError("Input.Name", "Tên danh mục tối đa 100 ký tự.");
+        if (Input.ParentCategoryId.HasValue)
         {
-            ErrorMessage = $"Không thể xóa danh mục \"{cat.Name}\" vì đang có {cat.Children.Count} danh mục con trực thuộc.";
-            return RedirectToPage();
+            var parent = await db.Categories.FindAsync(Input.ParentCategoryId.Value);
+            if (parent is null || parent.ParentCategoryId.HasValue || parent.Id == editId)
+                ModelState.AddModelError("Input.ParentCategoryId", "Danh mục cha phải là danh mục gốc khác với danh mục đang sửa.");
+            if (editId.HasValue && await db.Categories.AnyAsync(c => c.ParentCategoryId == editId.Value))
+                ModelState.AddModelError("Input.ParentCategoryId", "Hãy chuyển các danh mục con trước khi đặt danh mục này làm con.");
         }
+        if (Input.Name.Length is > 0 and <= 100 && await db.Categories.AnyAsync(c => c.Id != editId && c.ParentCategoryId == Input.ParentCategoryId && c.Name.ToLower() == Input.Name.ToLower()))
+            ModelState.AddModelError("Input.Name", "Tên danh mục đã có ở cùng cấp.");
+        return ModelState.IsValid;
+    }
 
-        // Ràng buộc 2: Đang có sách thuộc danh mục này
-        var bookCount = await _db.BookCategories.CountAsync(bc => bc.CategoryId == id);
-        if (bookCount > 0)
-        {
-            ErrorMessage = $"Không thể xóa danh mục \"{cat.Name}\" vì đang có {bookCount} đầu sách thuộc danh mục này.";
-            return RedirectToPage();
-        }
-
-        _db.Categories.Remove(cat);
-        await _db.SaveChangesAsync();
-
-        SuccessMessage = $"Đã xóa danh mục \"{cat.Name}\" thành công!";
-        return RedirectToPage();
+    private async Task<IActionResult> InvalidAsync()
+    {
+        await LoadDataAsync();
+        return Page();
     }
 
     private async Task LoadDataAsync()
     {
-        RootCategories = await _db.Categories
-            .Include(c => c.Children)
-            .Where(c => c.ParentCategoryId == null)
-            .OrderBy(c => c.Name)
-            .ToListAsync();
-
-        AllCategories = await _db.Categories
-            .OrderBy(c => c.Name)
-            .ToListAsync();
-
-        // Đếm số sách theo CategoryId
-        BookCounts = await _db.BookCategories
-            .GroupBy(bc => bc.CategoryId)
-            .Select(g => new { CategoryId = g.Key, Count = g.Count() })
-            .ToDictionaryAsync(x => x.CategoryId, x => x.Count);
+        var all = await db.Categories.AsNoTracking().OrderBy(c => c.Name).ToListAsync();
+        RootCategories = all.Where(c => c.ParentCategoryId is null).ToList();
+        ParentNames = all.ToDictionary(c => c.Id, c => c.Name);
+        var query = Search?.Trim();
+        Categories = string.IsNullOrEmpty(query) ? all : all.Where(c => c.Name.Contains(query, StringComparison.OrdinalIgnoreCase) || (c.ParentCategoryId.HasValue && ParentNames[c.ParentCategoryId.Value].Contains(query, StringComparison.OrdinalIgnoreCase))).ToList();
+        BookCounts = await db.BookCategories.AsNoTracking().GroupBy(x => x.CategoryId).Select(g => new { g.Key, Count = g.Count() }).ToDictionaryAsync(x => x.Key, x => x.Count);
     }
 }

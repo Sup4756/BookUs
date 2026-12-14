@@ -10,6 +10,9 @@
 *.userosscache
 *.sln.docstates
 
+# Book covers uploaded locally
+wwwroot/uploads/books/
+
 # SQLite local databases
 *.db
 *.db-shm
@@ -369,3 +372,5 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+.data-protection-keys/
+backups/

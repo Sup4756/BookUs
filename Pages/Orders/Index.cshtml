@@ -1,0 +1,20 @@
+@page
+@model BookUs.Pages.Orders.IndexModel
+@{
+    ViewData["Title"] = "Đơn hàng của tôi";
+}
+<div class="site-container admin-simple">
+    <h1>Đơn hàng của tôi</h1>
+    @if(Model.Notice != null){<p class="admin-simple__success">@Model.Notice</p>}
+    @if(Model.Error != null){<p class="admin-simple__error">@Model.Error</p>}
+    <div class="admin-order"><h2>Đặt sách</h2><form method="post" asp-page-handler="Place" class="order-form"><label>Sách<select name="bookId" id="order-book">@foreach(var book in Model.Books){<option value="@book.Id" selected="@(Model.BookId == book.Id)">@book.Title — @book.SalePrice.ToString("N0") đ</option>}</select></label><label>Phiên bản<select asp-for="EditionId" id="order-edition"><option value="">Bản tiêu chuẩn</option>@foreach(var edition in Model.Editions){<option value="@edition.Id" data-book="@edition.BookId">@edition.Name — @edition.Price.ToString("N0") đ</option>}</select></label><label>Số lượng<input asp-for="Quantity" type="number" min="1" max="100"/></label><label>Địa chỉ giao hàng<textarea asp-for="Address" required></textarea></label><button class="btn btn-primary">Đặt hàng</button></form></div>
+    @foreach(var order in Model.Orders){<div class="admin-order"><h2>Đơn #@order.Id · @order.Status</h2><p>@order.Total.ToString("N0") đ · @order.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy")</p>@foreach(var item in Model.Items.GetValueOrDefault(order.Id) ?? []){<p>@Model.Titles.GetValueOrDefault(item.BookId, "Sách") × @item.Quantity</p>@if(order.Status == "Completed"){<form method="post" asp-page-handler="Return" class="order-return"><input type="hidden" name="itemId" value="@item.Id"/><input type="number" name="quantity" value="1" min="1" max="@item.Quantity"/><input name="reason" placeholder="Lý do đổi/trả" required/><button class="btn btn-secondary">Yêu cầu đổi/trả</button></form>}}</div>}
+    @if(Model.Orders.Count == 0){<p>Bạn chưa có đơn hàng.</p>}
+</div>
+<link rel="stylesheet" href="~/css/admin-simple.css"/>
+<style>.admin-order{background:#fff;border:1px solid #e5e5e5;border-radius:10px;padding:1.2rem;margin:1rem 0}.order-form{display:grid;gap:.75rem;max-width:540px}.order-form label{display:grid;gap:.3rem}.order-form input,.order-form select,.order-form textarea,.order-return input{padding:.6rem;border:1px solid #ccc;border-radius:6px}.order-return{display:flex;flex-wrap:wrap;gap:.5rem}.order-return input[type=number]{width:75px}</style>
+@section Scripts{<script>
+const book=document.getElementById('order-book'),edition=document.getElementById('order-edition');
+function filterEditions(){for(const option of edition.options){if(option.value) option.hidden=option.dataset.book!==book.value;}if(edition.selectedOptions[0]?.hidden)edition.value='';}
+book.addEventListener('change',filterEditions);filterEditions();
+</script>}

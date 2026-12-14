@@ -1,29 +1,16 @@
-using BookUs.Data;
+﻿using BookUs.Data;
+using BookUs.Models;
 using Microsoft.EntityFrameworkCore;
-
 namespace BookUs.Services;
-
-public class BookService : IBookService
+public class BookService(ApplicationDbContext db) : IBookService
 {
-    private readonly ApplicationDbContext _db;
-    private readonly ILogger<BookService> _logger;
-
-    public BookService(ApplicationDbContext db, ILogger<BookService> logger)
-    {
-        _db = db;
-        _logger = logger;
-    }
-
     public async Task RecalculateRatingAsync(int bookId)
     {
-        var book = await _db.Books.IgnoreQueryFilters().FirstOrDefaultAsync(b => b.Id == bookId);
+        var book = await db.Books.IgnoreQueryFilters().FirstOrDefaultAsync(b => b.Id == bookId);
         if (book == null) return;
-
-        // Điểm đánh giá (AverageRating) được tính từ bảng BookReviews (Module 4)
-        // Khi Module 4 (Trí & Vi) liên kết, hàm này sẽ tự động query bảng Review để tính toán
-        // Hiện tại kiểm tra nếu có review thì tính trung bình, ngược lại giữ nguyên
-        _logger.LogInformation("Recalculating AverageRating for Book ID {BookId}...", bookId);
-
-        await _db.SaveChangesAsync();
+        var values = await db.BookReviews.Where(r => r.BookId == bookId && !r.IsDeleted && r.Status == ModerationStatus.Approved).Select(r => r.Rating).ToListAsync();
+        book.ReviewCount = values.Count;
+        book.AverageRating = values.Count == 0 ? 0 : Math.Round((decimal)values.Average(), 2);
+        await db.SaveChangesAsync();
     }
 }

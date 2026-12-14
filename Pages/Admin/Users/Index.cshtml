@@ -1,0 +1,21 @@
+@page
+@model BookUs.Pages.Admin.Users.IndexModel
+@{
+    ViewData["Title"] = "Quản lý tài khoản";
+}
+<div class="site-container admin-simple">
+    <header class="admin-simple__header"><div><a asp-page="/Admin/Index">← Tổng quan</a><h1>Quản lý tài khoản</h1></div></header>
+    @if (Model.Notice != null) { <p class="admin-simple__success">@Model.Notice</p> }
+    @if (Model.Error != null) { <p class="admin-simple__error">@Model.Error</p> }
+    <form method="get" class="admin-simple__search"><input name="Q" value="@Model.Q" placeholder="Tìm theo email hoặc tên đăng nhập" /><button class="btn btn-primary">Tìm kiếm</button><a asp-page="./Index" class="btn btn-secondary">Xóa lọc</a></form>
+    <div class="admin-simple__table"><table><thead><tr><th>Tài khoản</th><th>Vai trò</th><th>Ngày tạo</th><th>Thao tác</th></tr></thead><tbody>
+    @foreach (var account in Model.Users) {
+        <tr><td><strong>@account.Email</strong></td><td>@account.Role</td><td>@account.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy")</td><td class="admin-simple__actions">
+            <a asp-page="./Details" asp-route-id="@account.Id">Chi tiết</a>
+            <form method="post" asp-page-handler="Role"><input type="hidden" name="id" value="@account.Id" /><input type="hidden" name="Q" value="@Model.Q" /><select name="role"><option value="Member" selected="@(account.Role=="Member")">Khách hàng</option><option value="Employee" selected="@(account.Role=="Employee")">Nhân viên</option><option value="Admin" selected="@(account.Role=="Admin")">Admin</option></select><button type="submit" onclick="return confirm('Đổi quyền tài khoản này?')">Lưu quyền</button></form>
+        </td></tr>
+    }
+    @if (Model.Users.Count == 0) { <tr><td colspan="4">Không tìm thấy tài khoản.</td></tr> }
+    </tbody></table></div>
+</div>
+<link rel="stylesheet" href="~/css/admin-simple.css" />

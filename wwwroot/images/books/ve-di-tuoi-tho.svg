@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 440">
+<rect width="300" height="440" fill="#e8ad6d"/>
+<rect x="19" y="19" width="262" height="402" rx="3" fill="none" stroke="#744d78" stroke-width="2" opacity=".75"/>
+<circle cx="150" cy="150" r="82" fill="#744d78" opacity=".19"/>
+<circle cx="150" cy="150" r="61" fill="none" stroke="#744d78" stroke-width="2" opacity=".7"/>
+<text x="150" y="174" text-anchor="middle" fill="#744d78" font-family="Georgia,serif" font-size="68">✦</text>
+<text x="150" y="280" text-anchor="middle" fill="#744d78" font-family="Georgia,serif" font-weight="bold" font-size="29"><tspan x="150" dy="0">Cho tôi xin một vé</tspan><tspan x="150" dy="48">đi tuổi thơ</tspan></text>
+<path d="M92 371h116" stroke="#744d78" stroke-width="2"/>
+</svg>

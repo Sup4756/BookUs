@@ -1,4 +1,4 @@
-@* Partial View: _BookCard.cshtml
+﻿@* Partial View: _BookCard.cshtml
    Model: BookUs.Models.Book
    Usage: <partial name="_BookCard" model="book" />
 *@
@@ -62,4 +62,9 @@
             🛒 @(Model.IsOutOfStock ? "Tạm hết hàng" : "Thêm vào giỏ")
         </button>
     </form>
+
+<form method="post" asp-page="/Reading/Shelf" asp-page-handler="Save">
+    <input type="hidden" name="bookId" value="@Model.Id" /><input type="hidden" name="status" value="WantToRead" />
+    <button class="btn btn-secondary btn-sm">Thêm vào tủ sách · Muốn đọc</button>
+</form>
 </article>

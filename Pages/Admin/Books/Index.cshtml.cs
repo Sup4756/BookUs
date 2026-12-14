@@ -123,6 +123,11 @@ public class IndexModel : PageModel
     // Xóa vĩnh viễn (Hard delete)
     public async Task<IActionResult> OnPostDeletePermanentAsync(int id)
     {
+        if (await _db.SaleOrderItems.AnyAsync(i => i.BookId == id))
+        {
+            ErrorMessage = "Không thể xóa sách đã có đơn hàng. Có thể ẩn sách khỏi cửa hàng.";
+            return RedirectToPage(new { Q, CategoryId, Status });
+        }
         var book = await _db.Books.IgnoreQueryFilters().FirstOrDefaultAsync(b => b.Id == id);
         if (book == null)
         {

@@ -1,0 +1,33 @@
+@page
+@model BookUs.Pages.Admin.Orders.IndexModel
+@{
+    ViewData["Title"] = "Đơn hàng";
+}
+<div class="site-container admin-simple">
+    <header class="admin-simple__header"><div><a asp-page="/Admin/Index">← Tổng quan</a><h1>Đơn hàng</h1></div></header>
+    @if (Model.Notice != null) { <p class="admin-simple__success">@Model.Notice</p> }
+    @if (Model.Error != null) { <p class="admin-simple__error">@Model.Error</p> }
+    <form method="get" class="admin-simple__search"><select name="Status"><option value="">Tất cả trạng thái</option>@foreach(var status in new[]{"Pending","Confirmed","Shipping","Completed","Cancelled"}){<option value="@status" selected="@(Model.Status == status)">@status</option>}</select><button class="btn btn-primary">Lọc</button></form>
+    @foreach (var order in Model.Orders)
+    {
+        <div class="admin-order">
+            <h2>Đơn #@order.Id · @order.Status</h2>
+            <p>@Model.Customers.GetValueOrDefault(order.UserId, "Khách hàng") · @order.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm") · <strong>@order.Total.ToString("N0") đ</strong></p>
+            <p>Giao đến: @order.ShippingAddress @if(order.TrackingCode != null){<span>· Mã vận đơn: @order.TrackingCode</span>}</p>
+            <ul>@foreach (var item in Model.Items.GetValueOrDefault(order.Id) ?? []) { <li>@Model.Titles.GetValueOrDefault(item.BookId, "Sách đã xóa") × @item.Quantity — @item.UnitPrice.ToString("N0") đ</li> }</ul>
+            <div class="admin-order__actions">
+                @if(order.Status == "Pending"){<form method="post" asp-page-handler="Status"><input type="hidden" name="id" value="@order.Id"/><input type="hidden" name="action" value="confirm"/><button class="btn btn-primary">Xác nhận</button></form>}
+                @if(order.Status == "Confirmed"){<form method="post" asp-page-handler="Status"><input type="hidden" name="id" value="@order.Id"/><input type="hidden" name="action" value="ship"/><input name="tracking" placeholder="Mã vận đơn" required/><button class="btn btn-secondary">Giao hàng</button></form>}
+                @if(order.Status is "Confirmed" or "Shipping"){<form method="post" asp-page-handler="Status"><input type="hidden" name="id" value="@order.Id"/><input type="hidden" name="action" value="complete"/><button class="btn btn-primary">Hoàn tất</button></form>}
+                @if(order.Status is "Pending" or "Confirmed"){<form method="post" asp-page-handler="Status" onsubmit="return confirm('Hủy đơn và hoàn kho?')"><input type="hidden" name="id" value="@order.Id"/><input type="hidden" name="action" value="cancel"/><button class="btn btn-secondary">Hủy đơn</button></form>}
+            </div>
+            @foreach(var payment in Model.Payments.GetValueOrDefault(order.Id) ?? [])
+            {
+                <form method="post" asp-page-handler="Payment" class="admin-order__payment"><input type="hidden" name="id" value="@payment.Id"/><span>@payment.Type: @payment.Amount.ToString("N0") đ · @payment.Status</span><select name="status"><option value="Paid">Đã thanh toán</option><option value="Failed">Thất bại</option><option value="Refunded">Đã hoàn tiền</option></select><input name="reference" value="@payment.Reference" placeholder="Mã giao dịch"/><button class="btn btn-secondary">Lưu giao dịch</button></form>
+            }
+        </div>
+    }
+    @if(Model.Orders.Count == 0){<p>Chưa có đơn hàng.</p>}
+</div>
+<link rel="stylesheet" href="~/css/admin-simple.css"/>
+<style>.admin-order{background:#fff;border:1px solid #e5e5e5;border-radius:10px;padding:1.2rem;margin-bottom:1rem}.admin-order h2{font-size:1.1rem;margin:0}.admin-order p{margin:.5rem 0}.admin-order__actions,.admin-order__payment{display:flex;align-items:center;flex-wrap:wrap;gap:.5rem}.admin-order__payment{border-top:1px solid #eee;padding-top:.8rem;margin-top:.8rem}.admin-order input,.admin-order select{padding:.55rem;border:1px solid #ccc;border-radius:6px}</style>

@@ -1,0 +1,13 @@
+@page "{id}"
+@model BookUs.Pages.Admin.Users.DetailsModel
+@{
+    ViewData["Title"] = "Chi tiết tài khoản";
+}
+<div class="site-container admin-simple"><a asp-page="./Index">← Tài khoản</a>
+@if(Model.Account == null){<h1>Không tìm thấy tài khoản</h1>}
+else{
+<h1>@Model.Account.Email</h1><p>Vai trò: @Model.Account.Role · Hạng thành viên: @Model.Tier · Điểm: @Model.PointBalance</p>
+<h2>Địa chỉ giao hàng</h2><div class="admin-simple__table"><table><tbody>@foreach(var address in Model.Addresses){<tr><td>@address.Line</td></tr>}@if(Model.Addresses.Count==0){<tr><td>Chưa có địa chỉ.</td></tr>}</tbody></table></div>
+<h2>Đơn hàng</h2><div class="admin-simple__table"><table><thead><tr><th>Mã</th><th>Ngày</th><th>Trạng thái</th><th>Tổng tiền</th></tr></thead><tbody>@foreach(var order in Model.Orders){<tr><td><a asp-page="/Admin/Orders/Index">#@order.Id</a></td><td>@order.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy")</td><td>@order.Status</td><td>@order.Total.ToString("N0") đ</td></tr>}</tbody></table></div>
+<h2>Lịch sử điểm</h2><div class="admin-simple__table"><table><thead><tr><th>Ngày</th><th>Đơn</th><th>Thay đổi</th><th>Lý do</th></tr></thead><tbody>@foreach(var point in Model.Points){<tr><td>@point.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy")</td><td>#@point.OrderId</td><td>@point.Change</td><td>@point.Reason</td></tr>}</tbody></table></div>
+}</div><link rel="stylesheet" href="~/css/admin-simple.css"/>

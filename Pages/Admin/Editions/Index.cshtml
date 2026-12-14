@@ -1,0 +1,41 @@
+@page
+@model BookUs.Pages.Admin.Editions.IndexModel
+@{
+    ViewData["Title"] = "Phiên bản sách";
+}
+<div class="site-container admin-simple">
+    <header class="admin-simple__header"><div><a asp-page="/Admin/Index">← Tổng quan</a><h1>Phiên bản sách</h1></div></header>
+    @if(Model.Notice != null){<p class="admin-simple__success">@Model.Notice</p>}
+    @if(Model.Error != null){<p class="admin-simple__error">@Model.Error</p>}
+    <form method="post" asp-page-handler="Save" class="edition-form">
+        <h2>Thêm phiên bản</h2>
+        <select name="bookId" aria-label="Sách">@foreach(var book in Model.Books){<option value="@book.Id">@book.Title</option>}</select>
+        <input name="name" placeholder="Tên phiên bản" required maxlength="100"/>
+        <input name="format" placeholder="Định dạng" maxlength="30"/>
+        <input name="price" type="number" min="0" step="any" placeholder="Giá" required/>
+        <input name="stockQuantity" type="number" min="0" placeholder="Tồn kho" required/>
+        <input name="imageUrl" placeholder="URL ảnh" maxlength="500"/>
+        <button class="btn btn-primary">Thêm</button>
+    </form>
+    @foreach(var edition in Model.Editions)
+    {
+        <div class="edition-card">
+            <form method="post" asp-page-handler="Save" class="edition-form">
+                <input type="hidden" name="id" value="@edition.Id"/>
+                <select name="bookId" aria-label="Sách">@foreach(var book in Model.Books){<option value="@book.Id" selected="@(book.Id==edition.BookId)">@book.Title</option>}</select>
+                <input name="name" value="@edition.Name" aria-label="Tên phiên bản" required maxlength="100"/>
+                <input name="format" value="@edition.Format" aria-label="Định dạng" maxlength="30"/>
+                <input name="price" type="number" step="any" min="0" value="@edition.Price" aria-label="Giá" required/>
+                <input name="stockQuantity" type="number" min="0" value="@edition.StockQuantity" aria-label="Tồn kho" required/>
+                <input name="imageUrl" value="@edition.ImageUrl" aria-label="URL ảnh" maxlength="500"/>
+                <button class="btn btn-primary">Lưu</button>
+            </form>
+            <form method="post" asp-page-handler="Delete" onsubmit="return confirm('Xóa phiên bản này?')">
+                <input type="hidden" name="id" value="@edition.Id"/>
+                <button class="btn btn-secondary">Xóa phiên bản</button>
+            </form>
+        </div>
+    }
+</div>
+<link rel="stylesheet" href="~/css/admin-simple.css"/>
+<style>.edition-form{display:flex;flex-wrap:wrap;gap:.5rem}.edition-form h2{width:100%;font-size:1.1rem}.edition-form input,.edition-form select{padding:.6rem;min-width:130px;max-width:210px;border:1px solid #ccc;border-radius:6px}.edition-card,.admin-simple>.edition-form{background:#fff;border:1px solid #e5e5e5;border-radius:10px;padding:1rem;margin-bottom:1rem}.edition-card form+form{margin-top:.5rem}</style>

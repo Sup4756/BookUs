@@ -1,0 +1,14 @@
+@page
+@model BookUs.Pages.Reading.EditModel
+@{ ViewData["Title"] = Model.Kind == "review" ? "Viết / sửa Review" : "Viết / sửa Quote"; }
+<section class="reading-section"><h1>@ViewData["Title"]</h1><partial name="_ReadingNav" /><h2>@Model.Book.Title</h2>
+<p>Nội dung mới hoặc đã sửa đều cần duyệt trước khi công khai.</p>
+<form method="post" class="reading-editor">
+<div asp-validation-summary="All" role="alert"></div>
+<input type="hidden" asp-for="Kind" /><input type="hidden" asp-for="BookId" /><input type="hidden" asp-for="Id" />
+<input type="hidden" asp-for="Input.Revision" /><input type="hidden" asp-for="Input.RequestKey" />
+<label asp-for="Input.Body">Nội dung (10–5000 ký tự)</label><textarea asp-for="Input.Body" rows="9" minlength="10" maxlength="5000" required></textarea>
+@if (Model.Kind == "review") { <label asp-for="Input.Rating">Số sao</label><select asp-for="Input.Rating">@for (var star = 1; star <= 5; star++) { <option value="@star">@star ★</option> }</select> }
+else { <label asp-for="Input.PageNumber">Số trang (không bắt buộc)</label><input asp-for="Input.PageNumber" type="number" min="1" max="@(Model.Book.Pages ?? 100000)" /> }
+<button class="btn btn-primary">Gửi chờ duyệt</button>
+</form></section>

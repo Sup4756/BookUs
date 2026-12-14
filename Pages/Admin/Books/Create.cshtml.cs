@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using BookUs.Data;
 using BookUs.Models;
+using BookUs.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
@@ -10,8 +11,11 @@ namespace BookUs.Pages.Admin.Books;
 public class CreateModel : PageModel
 {
     private readonly ApplicationDbContext _db;
+    private readonly IWebHostEnvironment _env;
 
-    public CreateModel(ApplicationDbContext db) => _db = db;
+    public CreateModel(ApplicationDbContext db, IWebHostEnvironment env) { _db = db; _env = env; }
+
+    [BindProperty] public IFormFile? CoverFile { get; set; }
 
     [BindProperty]
     public BookInput Input { get; set; } = new();
@@ -104,6 +108,22 @@ public class CreateModel : PageModel
             return Page();
         }
 
+        string? uploadedUrl = null;
+        if (CoverFile != null)
+        {
+            try
+            {
+                var result = await BookCoverUpload.SaveAsync(CoverFile, _env);
+                if (result.Error != null) ModelState.AddModelError(nameof(CoverFile), result.Error);
+                else uploadedUrl = result.Url;
+            }
+            catch (IOException) { ModelState.AddModelError(nameof(CoverFile), "Không lưu được ảnh. Vui lòng thử lại."); }
+            catch (UnauthorizedAccessException) { ModelState.AddModelError(nameof(CoverFile), "Thư mục ảnh chưa có quyền ghi."); }
+            if (!ModelState.IsValid) { await LoadFormDataAsync(); return Page(); }
+        }
+        try
+        {
+        await using var transaction = await _db.Database.BeginTransactionAsync();
         // Tạo Book entity
         var book = new Book
         {
@@ -111,7 +131,7 @@ public class CreateModel : PageModel
             ISBN          = string.IsNullOrWhiteSpace(Input.ISBN) ? null : Input.ISBN.Trim(),
             SKU           = string.IsNullOrWhiteSpace(Input.SKU) ? null : Input.SKU.Trim(),
             Description   = Input.Description?.Trim(),
-            CoverImageUrl = string.IsNullOrWhiteSpace(Input.CoverImageUrl) ? null : Input.CoverImageUrl.Trim(),
+            CoverImageUrl = uploadedUrl ?? (string.IsNullOrWhiteSpace(Input.CoverImageUrl) ? null : Input.CoverImageUrl.Trim()),
             OriginalPrice = Input.OriginalPrice,
             SalePrice     = Input.SalePrice,
             StockQuantity = Input.StockQuantity,
@@ -147,8 +167,15 @@ public class CreateModel : PageModel
 
         await _db.SaveChangesAsync();
 
+        await transaction.CommitAsync();
         TempData["SuccessMessage"] = $"Đã thêm thành công cuốn sách \"{book.Title}\"!";
         return RedirectToPage("./Index");
+        }
+        catch
+        {
+            BookCoverUpload.RemoveNewUpload(uploadedUrl, _env);
+            throw;
+        }
     }
 
     private async Task LoadFormDataAsync()

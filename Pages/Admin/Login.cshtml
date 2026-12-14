@@ -1,0 +1,17 @@
+@page "/admin/login.html"
+@model BookUs.Pages.Admin.LoginModel
+@{
+    ViewData["Title"] = "Đăng nhập quản trị";
+}
+<div class="site-container" style="max-width:480px;padding:4rem 1rem">
+    <div class="admin-card" style="padding:2rem">
+        <h1 style="font-size:1.6rem;margin:0 0 1.5rem">Đăng nhập quản trị</h1>
+        <form method="post">
+            <input type="hidden" asp-for="ReturnUrl" />
+            <div asp-validation-summary="All" style="color:#b33232"></div>
+            <div class="admin-form-group"><label asp-for="Input.Email">Email hoặc tên đăng nhập</label><input asp-for="Input.Email" class="admin-form-control" autocomplete="username" required /></div>
+            <div class="admin-form-group"><label asp-for="Input.Password">Mật khẩu</label><input asp-for="Input.Password" type="password" class="admin-form-control" autocomplete="current-password" required /></div>
+            <button type="submit" class="btn btn-primary" style="width:100%">Đăng nhập</button>
+        </form>
+    </div>
+</div>

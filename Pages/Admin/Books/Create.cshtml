@@ -11,7 +11,7 @@
         </a>
     </div>
 
-    <form method="post" id="book-create-form">
+    <form method="post" enctype="multipart/form-data" id="book-create-form">
         <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:.5rem;margin-bottom:1.5rem">
             <div>
                 <p class="text-mono" style="font-size:.75rem;color:#888;text-transform:uppercase;margin:0">Quản trị / Sách</p>
@@ -39,7 +39,7 @@
                 <div style="display:flex;flex-direction:column;gap:1.5rem">
                     <!-- 1. Thông tin cơ bản -->
                     <div class="admin-card" style="margin:0;padding:1.25rem">
-                        <h2 style="font-size:.8rem;font-family:'Courier New',monospace;text-transform:uppercase;color:#888;margin:0 0 1rem">
+                        <h2 style="font-size:.8rem;font-family:'Times New Roman',Times,serif;text-transform:uppercase;color:#888;margin:0 0 1rem">
                             1. Thông tin cơ bản
                         </h2>
 
@@ -74,7 +74,7 @@
 
                     <!-- 2. Phân loại & Quan hệ Nhiều - Nhiều -->
                     <div class="admin-card" style="margin:0;padding:1.25rem">
-                        <h2 style="font-size:.8rem;font-family:'Courier New',monospace;text-transform:uppercase;color:#888;margin:0 0 1rem">
+                        <h2 style="font-size:.8rem;font-family:'Times New Roman',Times,serif;text-transform:uppercase;color:#888;margin:0 0 1rem">
                             2. Phân loại tác giả & Danh mục (Quan hệ Many-to-Many)
                         </h2>
 
@@ -120,7 +120,7 @@
 
                     <!-- 3. Giá bán & Tồn kho -->
                     <div class="admin-card" style="margin:0;padding:1.25rem">
-                        <h2 style="font-size:.8rem;font-family:'Courier New',monospace;text-transform:uppercase;color:#888;margin:0 0 1rem">
+                        <h2 style="font-size:.8rem;font-family:'Times New Roman',Times,serif;text-transform:uppercase;color:#888;margin:0 0 1rem">
                             3. Giá bán & Tồn kho
                         </h2>
 
@@ -163,11 +163,15 @@
                 <!-- Cột phụ: Ảnh bìa & Hướng dẫn -->
                 <div style="display:flex;flex-direction:column;gap:1.5rem">
                     <div class="admin-card" style="margin:0;padding:1.25rem">
-                        <h2 style="font-size:.8rem;font-family:'Courier New',monospace;text-transform:uppercase;color:#888;margin:0 0 1rem">
+                        <h2 style="font-size:.8rem;font-family:'Times New Roman',Times,serif;text-transform:uppercase;color:#888;margin:0 0 1rem">
                             Ảnh bìa sách
                         </h2>
 
                         <div class="admin-form-group">
+                                                        <label asp-for="CoverFile">Tải ảnh bìa từ máy</label>
+                            <input asp-for="CoverFile" type="file" accept=".jpg,.jpeg,.png,.webp" class="admin-form-control" onchange="previewCoverFile(this)" />
+                            <span asp-validation-for="CoverFile" class="admin-form-feedback"></span>
+                            <p style="font-size:.8rem;color:#666">JPG, PNG, WebP; tối đa 5 MB. Nếu chọn file, ảnh này sẽ được dùng thay URL.</p>
                             <label asp-for="Input.CoverImageUrl">URL Ảnh bìa</label>
                             <input asp-for="Input.CoverImageUrl" id="cover-url-input" class="admin-form-control" placeholder="/images/books/book.jpg"
                                    oninput="updateImagePreview(this.value)" />
@@ -216,3 +220,20 @@
         }
     </script>
 }
+<script>
+    let coverObjectUrl;
+    function previewCoverFile(input) {
+        if (coverObjectUrl) URL.revokeObjectURL(coverObjectUrl);
+        coverObjectUrl = undefined;
+        const file = input.files[0];
+        if (!file) { updateImagePreview(document.getElementById('cover-url-input').value); return; }
+        if (file.size > 5 * 1024 * 1024) {
+            input.value = '';
+            alert('Ảnh bìa tối đa 5 MB.');
+            updateImagePreview(document.getElementById('cover-url-input').value);
+            return;
+        }
+        coverObjectUrl = URL.createObjectURL(file);
+        updateImagePreview(coverObjectUrl);
+    }
+</script>

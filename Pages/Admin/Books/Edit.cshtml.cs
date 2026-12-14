@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using BookUs.Data;
 using BookUs.Models;
+using BookUs.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
@@ -10,8 +11,11 @@ namespace BookUs.Pages.Admin.Books;
 public class EditModel : PageModel
 {
     private readonly ApplicationDbContext _db;
+    private readonly IWebHostEnvironment _env;
 
-    public EditModel(ApplicationDbContext db) => _db = db;
+    public EditModel(ApplicationDbContext db, IWebHostEnvironment env) { _db = db; _env = env; }
+
+    [BindProperty] public IFormFile? CoverFile { get; set; }
 
     [BindProperty]
     public BookEditInput Input { get; set; } = new();
@@ -157,12 +161,25 @@ public class EditModel : PageModel
             return Page();
         }
 
+        string? uploadedUrl = null;
+        if (CoverFile != null)
+        {
+            try
+            {
+                var result = await BookCoverUpload.SaveAsync(CoverFile, _env);
+                if (result.Error != null) ModelState.AddModelError(nameof(CoverFile), result.Error);
+                else uploadedUrl = result.Url;
+            }
+            catch (IOException) { ModelState.AddModelError(nameof(CoverFile), "Không lưu được ảnh. Vui lòng thử lại."); }
+            catch (UnauthorizedAccessException) { ModelState.AddModelError(nameof(CoverFile), "Thư mục ảnh chưa có quyền ghi."); }
+            if (!ModelState.IsValid) { await LoadFormDataAsync(); return Page(); }
+        }
         // Cập nhật các trường thông tin cơ bản
         book.Title         = Input.Title.Trim();
         book.ISBN          = string.IsNullOrWhiteSpace(Input.ISBN) ? null : Input.ISBN.Trim();
         book.SKU           = string.IsNullOrWhiteSpace(Input.SKU) ? null : Input.SKU.Trim();
         book.Description   = Input.Description?.Trim();
-        book.CoverImageUrl = string.IsNullOrWhiteSpace(Input.CoverImageUrl) ? null : Input.CoverImageUrl.Trim();
+        book.CoverImageUrl = uploadedUrl ?? (string.IsNullOrWhiteSpace(Input.CoverImageUrl) ? null : Input.CoverImageUrl.Trim());
         book.OriginalPrice = Input.OriginalPrice;
         book.SalePrice     = Input.SalePrice;
         book.StockQuantity = Input.StockQuantity;
@@ -197,7 +214,8 @@ public class EditModel : PageModel
         foreach (var catId in selectedCategoryIds.Where(cid => !existingCategoryIds.Contains(cid)))
             _db.BookCategories.Add(new BookCategory { BookId = book.Id, CategoryId = catId });
 
-        await _db.SaveChangesAsync();
+        try { await _db.SaveChangesAsync(); }
+        catch { BookCoverUpload.RemoveNewUpload(uploadedUrl, _env); throw; }
 
         TempData["SuccessMessage"] = $"Đã cập nhật thành công cuốn sách \"{book.Title}\"!";
         return RedirectToPage("./Index");

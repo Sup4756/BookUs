@@ -1,0 +1,18 @@
+@page
+@model BookUs.Pages.Reading.MineModel
+@{ ViewData["Title"] = "Review / Quote của tôi"; }
+<section class="reading-section"><h1>@ViewData["Title"]</h1><partial name="_ReadingNav" />
+@if (Model.Message != null) { <p role="status">@Model.Message</p> }
+@if (!Model.Ready) { <p role="alert">Chưa áp dụng migration Module 4.</p> }
+else {
+@if (!Model.Items.Any()) { <div class="empty-state"><p>Bạn chưa có nội dung. Chọn sách để viết Review hoặc Quote.</p><a asp-page="/Books/Index">Khám phá sách</a></div> }
+@foreach (var item in Model.Items) {
+<article class="reading-card"><h2><a asp-page="/Books/Details" asp-route-id="@item.BookId">@item.Book.Title</a></h2>
+<p>@item.Status.Label()</p>@if (item is BookReview r) { <p>@r.Rating / 5 ★</p> }@if (item is BookQuote q && q.PageNumber.HasValue) { <p>Trang @q.PageNumber</p> }
+<p class="reading-body">@item.Body</p>@if (item.RejectionReason != null) { <p>Lý do: @item.RejectionReason</p> }
+<div class="reading-actions"><a asp-page="/Reading/Edit" asp-route-kind="@Model.Kind" asp-route-bookId="@item.BookId" asp-route-id="@item.Id">Sửa</a>
+<form method="post" asp-page-handler="Delete" asp-route-kind="@Model.Kind"><input type="hidden" name="id" value="@item.Id" /><input type="hidden" name="revision" value="@item.Revision" /><button class="btn btn-secondary">Xóa</button></form></div></article>
+}
+<nav class="reading-actions" aria-label="Phân trang">@if (Model.PageIndex > 1) { <a asp-route-kind="@Model.Kind" asp-route-PageIndex="@(Model.PageIndex - 1)">Trước</a> }<span>@Model.PageIndex / @Model.TotalPages</span>@if (Model.PageIndex < Model.TotalPages) { <a asp-route-kind="@Model.Kind" asp-route-PageIndex="@(Model.PageIndex + 1)">Sau</a> }</nav>
+}
+</section>

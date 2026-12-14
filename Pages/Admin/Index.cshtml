@@ -1,0 +1,43 @@
+@page
+@model BookUs.Pages.Admin.IndexModel
+@{
+    ViewData["Title"] = "Quản trị";
+}
+<div class="site-container admin-simple">
+    <header class="admin-simple__header"><div><h1>Quản trị BookUs</h1><p>Chọn mục cần quản lý.</p></div></header>
+    <div class="admin-dashboard">
+        <div><strong>Doanh thu</strong><span>@Model.Revenue.ToString("N0") đ</span></div>
+        <div><strong>Đơn hàng</strong><span>@Model.Orders đơn</span></div>
+        <div><strong>Chờ xử lý</strong><span>@Model.PendingOrders đơn</span></div>
+        <div><strong>Sắp hết hàng</strong><span>@Model.LowStock sách</span></div>
+    </div>
+    <section class="admin-metrics">
+        <div class="admin-metrics__head"><h2>Doanh thu theo ngày</h2><div><a asp-route-days="7">7 ngày</a> · <a asp-route-days="30">30 ngày</a></div></div>
+        <div class="admin-chart">
+        @{ var maxRevenue = Model.DailyRevenue.Count > 0 ? Math.Max(1m, Model.DailyRevenue.Max(x => x.Amount)) : 1m; }
+        @foreach (var point in Model.DailyRevenue)
+        {
+            <div title="@point.Day.ToString("dd/MM"): @point.Amount.ToString("N0") đ"><div class="admin-chart__bar" style="height:@((int)(point.Amount / maxRevenue * 100))%"></div><small>@point.Day.ToString("dd/MM")</small></div>
+        }
+        </div>
+        <h2>Sách bán chạy</h2>
+        @if (Model.TopBooks.Count == 0) { <p>Chưa có đơn hàng hoàn tất.</p> }
+        else { <ol>@foreach (var item in Model.TopBooks) { <li>@item.Title — @item.Quantity cuốn</li> }</ol> }
+    </section>
+    <div class="admin-dashboard">
+        <a asp-page="/Admin/Books/Index"><strong>Sách</strong><span>@Model.Books đầu sách</span></a>
+        <a asp-page="/Admin/Categories/Index"><strong>Danh mục</strong><span>@Model.Categories danh mục</span></a>
+        <a asp-page="/Admin/Authors/Index"><strong>Tác giả</strong><span>@Model.Authors tác giả</span></a>
+        <a asp-page="/Admin/Publishers/Index"><strong>Nhà xuất bản</strong><span>@Model.Publishers nhà xuất bản</span></a>
+        @if (User.IsInRole("Admin")) { <a asp-page="/Admin/Users/Index"><strong>Tài khoản</strong><span>@Model.Users tài khoản</span></a> }
+        <a asp-page="/Admin/Content/Index"><strong>Kiểm duyệt nội dung</strong><span>Đánh giá và trích dẫn</span></a>
+        <a asp-page="/Admin/Orders/Index"><strong>Đơn hàng</strong><span>Xác nhận, giao và hoàn tất</span></a>
+        <a asp-page="/Admin/Returns/Index"><strong>Đổi/trả</strong><span>Duyệt và xử lý hoàn trả</span></a>
+        <a asp-page="/Admin/Stores/Index"><strong>Cửa hàng & tồn kho</strong><span>Điều chỉnh và thống kê</span></a>
+        <a asp-page="/Admin/Collections/Index"><strong>Bộ sưu tập</strong><span>Nhóm sách và khổ sách</span></a>
+        <a asp-page="/Admin/Editions/Index"><strong>Phiên bản sách</strong><span>Bìa cứng, bìa mềm, ebook</span></a>
+    </div>
+</div>
+<link rel="stylesheet" href="~/css/admin-simple.css" />
+<style>.admin-dashboard{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:1rem}.admin-dashboard a{display:flex;flex-direction:column;gap:.5rem;padding:1.3rem;border:1px solid #e5e5e5;border-radius:10px;background:#fff;text-decoration:none;color:#222}.admin-dashboard a:hover{border-color:#888}.admin-dashboard strong{font-size:1.05rem}.admin-dashboard span{color:#666;font-size:.9rem}</style>
+<style>.admin-dashboard>div{display:flex;flex-direction:column;gap:.5rem;padding:1.3rem;border:1px solid #e5e5e5;border-radius:10px;background:#fff}.admin-metrics{background:#fff;border:1px solid #e5e5e5;border-radius:10px;padding:1.3rem;margin:1.2rem 0}.admin-metrics h2{font-size:1.1rem}.admin-metrics__head{display:flex;justify-content:space-between;align-items:center}.admin-chart{height:170px;display:flex;align-items:end;gap:.25rem;border-bottom:1px solid #ddd;margin-bottom:1.5rem}.admin-chart>div{height:100%;flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;min-width:0}.admin-chart__bar{width:80%;background:#587965;min-height:1px}.admin-chart small{font-size:.65rem;white-space:nowrap}</style>

@@ -1,0 +1,26 @@
+@page
+@model BookUs.Pages.Admin.Authors.IndexModel
+@{
+    ViewData["Title"] = "Quản lý tác giả";
+}
+<div class="site-container admin-simple">
+    <header class="admin-simple__header"><div><a asp-page="/Admin/Index">← Tổng quan</a><h1>Quản lý tác giả</h1></div><button class="btn btn-primary" type="button" id="add-item">+ Thêm tác giả</button></header>
+    @if (Model.Notice != null) { <p class="admin-simple__success">@Model.Notice</p> }
+    @if (Model.Error != null) { <p class="admin-simple__error">@Model.Error</p> }
+    <form method="get" class="admin-simple__search"><input name="Q" value="@Model.Q" placeholder="Tìm theo tên tác giả" /><button class="btn btn-primary">Tìm kiếm</button><a asp-page="./Index" class="btn btn-secondary">Xóa lọc</a></form>
+    <div class="admin-simple__table"><table><thead><tr><th>Tác giả</th><th>Tiểu sử</th><th>Số sách</th><th>Thao tác</th></tr></thead><tbody>
+    @foreach (var author in Model.Authors) {
+        <tr><td><strong>@author.FullName</strong></td><td>@(string.IsNullOrWhiteSpace(author.Bio) ? "—" : author.Bio)</td><td>@Model.BookCounts.GetValueOrDefault(author.Id)</td><td class="admin-simple__actions"><button type="button" class="edit-item" data-id="@author.Id" data-name="@author.FullName" data-bio="@author.Bio">Sửa</button><form method="post" asp-page-handler="Delete" asp-route-id="@author.Id" onsubmit="return confirm('Xóa tác giả này?')"><input type="hidden" name="Q" value="@Model.Q" /><button type="submit">Xóa</button></form></td></tr>
+    }
+    @if (Model.Authors.Count == 0) { <tr><td colspan="4">Không có tác giả phù hợp.</td></tr> }
+    </tbody></table></div>
+</div>
+<dialog id="item-dialog" class="admin-simple__dialog"><form method="post" asp-page-handler="Save" id="item-form"><h2 id="item-title">Thêm tác giả</h2><input type="hidden" name="Input.Id" id="item-id" value="@Model.Input.Id" /><input type="hidden" name="Q" value="@Model.Q" /><label for="item-name">Tên tác giả</label><input id="item-name" name="Input.Name" value="@Model.Input.Name" maxlength="200" required /><span asp-validation-for="Input.Name"></span><label for="item-bio">Tiểu sử</label><textarea id="item-bio" name="Input.Bio" maxlength="2000" rows="4">@Model.Input.Bio</textarea><span asp-validation-for="Input.Bio"></span><div><button type="button" class="btn btn-secondary" id="cancel-item">Hủy</button><button class="btn btn-primary">Lưu</button></div></form></dialog>
+<link rel="stylesheet" href="~/css/admin-simple.css" />
+@section Scripts { <script>
+const dlg=document.getElementById('item-dialog'),id=document.getElementById('item-id'),name=document.getElementById('item-name'),bio=document.getElementById('item-bio');
+document.getElementById('add-item').onclick=()=>{id.value='';name.value='';bio.value='';document.getElementById('item-title').textContent='Thêm tác giả';dlg.showModal();};
+document.querySelectorAll('.edit-item').forEach(b=>b.onclick=()=>{id.value=b.dataset.id;name.value=b.dataset.name;bio.value=b.dataset.bio;document.getElementById('item-title').textContent='Sửa tác giả';dlg.showModal();});
+document.getElementById('cancel-item').onclick=()=>dlg.close();
+@if (!ViewData.ModelState.IsValid) { <text>dlg.showModal();</text> }
+</script> }

@@ -1,0 +1,30 @@
+@page
+@model BookUs.Pages.Account.RegisterModel
+@{
+    ViewData["Title"] = "Đăng ký";
+}
+
+<section class="account-panel">
+    <h1>Tạo tài khoản</h1>
+    <p>Dùng tài khoản để lưu tủ sách và chia sẻ cảm nhận.</p>
+    <form method="post" asp-route-returnUrl="@Model.ReturnUrl">
+        <div asp-validation-summary="ModelOnly" class="account-error"></div>
+        <div class="account-field">
+            <label asp-for="Input.Email">Email</label>
+            <input asp-for="Input.Email" type="email" autocomplete="username" required />
+            <span asp-validation-for="Input.Email" class="account-error"></span>
+        </div>
+        <div class="account-field">
+            <label asp-for="Input.Password">Mật khẩu</label>
+            <input asp-for="Input.Password" type="password" autocomplete="new-password" minlength="8" required />
+            <span asp-validation-for="Input.Password" class="account-error"></span>
+        </div>
+        <div class="account-field">
+            <label asp-for="Input.ConfirmPassword">Nhập lại mật khẩu</label>
+            <input asp-for="Input.ConfirmPassword" type="password" autocomplete="new-password" required />
+            <span asp-validation-for="Input.ConfirmPassword" class="account-error"></span>
+        </div>
+        <button type="submit" class="btn btn-primary">Đăng ký</button>
+    </form>
+    <p>Đã có tài khoản? <a asp-page="/Account/Login" asp-route-returnUrl="@Model.ReturnUrl">Đăng nhập</a></p>
+</section>
