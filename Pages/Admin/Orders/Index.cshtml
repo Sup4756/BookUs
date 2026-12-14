@@ -3,8 +3,13 @@
 <h1>Xử lý đơn — giao hàng mô phỏng</h1>
 <form method="get">
     <label>Mã đơn <input asp-for="Q" /></label><label>Trạng thái <input asp-for="Status" /></label>
-    <label>Ngày đặt UTC <input asp-for="Date" type="date" /></label><button type="submit">Lọc</button>
+    <label>Ngày UTC <input asp-for="Date" type="date" /></label>
+    <label>Mã giao dịch <input asp-for="Transaction" /></label>
+    <label>Phương thức <select asp-for="PaymentMethod"><option value="">Tất cả</option><option value="COD">COD</option><option value="VNPAY">VNPAY</option></select></label>
+    <label>Trạng thái giao dịch <select asp-for="PaymentStatus"><option value="">Tất cả</option><option value="Pending">Đang chờ</option><option value="Paid">Đã thanh toán</option><option value="Failed">Thất bại</option></select></label>
+    <button type="submit">Lọc</button><a asp-page="/Admin/Orders/Index">Xóa lọc</a>
 </form>
+@if (Model.Orders.Count == 0) { <p>Không có đơn hàng phù hợp.</p> }
 @foreach (var order in Model.Orders)
 {
     <section style="margin:1rem 0;padding:1rem;border:1px solid #aaa">
@@ -37,7 +42,8 @@
     }
 }
 <h2>Giao dịch</h2>
-@foreach (var p in Model.Payments) { <p>Đơn #@p.OrderId — @p.Method — @p.Status — @p.Amount.ToString("N0")đ — @p.CreatedAt</p> }
+@if (Model.Payments.Count == 0) { <p>Không có giao dịch phù hợp.</p> }
+@foreach (var p in Model.Payments) { <p>Đơn #@p.OrderId — @p.Method — @p.Status — @p.Amount.ToString("N0")đ — @p.CreatedAt — Mã: @p.MerchantReference @(p.ProviderTransactionNo is null ? "" : $"/ {p.ProviderTransactionNo}")</p> }
 <h2>Hồ sơ hoàn tiền Sandbox</h2><p>Chỉ ghi nhận khi có căn cứ xử lý. Đây không phải lệnh hoàn tiền production.</p>
 @foreach (var r in Model.Refunds)
 {

@@ -12,6 +12,7 @@ public class CheckoutModel(CartService carts, OrderService orders, ApplicationDb
     public Cart Cart { get; set; } = new();
     public long Points { get; set; }
     public decimal Shipping { get; set; }
+    public List<ShippingAddress> SavedAddresses { get; set; } = [];
     public async Task<IActionResult> OnGetAsync()
     {
         Cart = await carts.GetAsync();
@@ -21,6 +22,14 @@ public class CheckoutModel(CartService carts, OrderService orders, ApplicationDb
         Shipping = config.GetValue<decimal>("Checkout:ShippingFee", 25000m);
         Input.Ticket = await orders.MakeTicketAsync(Cart);
         Input.ReceiverEmail = user.Email;
+        SavedAddresses = await db.ShippingAddresses.AsNoTracking().Where(x => x.UserId == user.Id)
+            .OrderByDescending(x => x.IsDefault).ThenBy(x => x.Id).ToListAsync();
+        if (SavedAddresses.FirstOrDefault() is { } saved)
+        {
+            Input.ReceiverName = saved.ReceiverName;
+            Input.ReceiverPhone = saved.ReceiverPhone;
+            Input.Address = saved.Address;
+        }
         return Page();
     }
     public Task<IActionResult> OnPostAsync() => RunAsync(async () =>

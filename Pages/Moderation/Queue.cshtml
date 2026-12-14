@@ -1,0 +1,33 @@
+@page
+@model BookUs.Pages.Moderation.QueueModel
+@{ ViewData["Title"] = "Hàng đợi kiểm duyệt"; }
+<h1>Hàng đợi kiểm duyệt</h1>
+@if (TempData["Notice"] is string notice) { <p role="status">@notice</p> }
+<form method="get">
+    <label>Trạng thái <select name="status"><option value="">Tất cả</option><option value="Pending">Chờ xử lý</option><option value="Escalated">Đã chuyển Admin</option><option value="ClosedNoViolation">Không vi phạm</option><option value="Resolved">Đã xử lý</option></select></label>
+    <label>Loại <select name="kind"><option value="">Tất cả</option><option value="review">Đánh giá</option><option value="comment">Bình luận</option></select></label>
+    <button type="submit">Lọc</button>
+</form>
+@foreach (var report in Model.Reports)
+{
+    <article style="padding:1rem;border-bottom:1px solid #ddd">
+        <h2>Báo cáo #@report.Id — @report.Status</h2>
+        <p>Loại: @(report.ReviewId is null ? "Bình luận" : "Đánh giá") — Lý do báo cáo: @report.ReasonCode</p>
+        <p>Mô tả: @report.Description</p>
+        <p>Nội dung: @(report.ReviewId is long reviewId ? Model.ReviewContents.GetValueOrDefault(reviewId) : Model.CommentContents.GetValueOrDefault(report.CommentId!.Value))</p>
+        @if (Model.LastReasons.TryGetValue(report.Id, out var lastReason)) { <p>Kết quả gần nhất: @lastReason</p> }
+        @if ((report.Status == "Pending" && User.IsInRole("Moderator")) || (report.Status == "Escalated" && User.IsInRole("Admin")))
+        {
+            <form method="post" asp-page-handler="Decide">
+                <input type="hidden" name="reportId" value="@report.Id" />
+                <input type="hidden" name="version" value="@report.Version" />
+                <label>Lý do xử lý <textarea name="reason" maxlength="1000" required></textarea></label>
+                <label>Quyết định <select name="decision" required>
+                    <option value="close">Không vi phạm</option><option value="hide">Ẩn nội dung</option><option value="delete">Xóa mềm nội dung</option>
+                    @if (report.Status == "Pending") { <option value="escalate">Chuyển Admin</option> }
+                </select></label>
+                <button type="submit">Lưu quyết định</button>
+            </form>
+        }
+    </article>
+}

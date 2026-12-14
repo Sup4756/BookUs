@@ -140,10 +140,8 @@
                         </div>
 
                         <div class="admin-form-group">
-                            <label asp-for="Input.StockQuantity">Số lượng tồn kho <span style="color:#dc2626">*</span></label>
-                            <input asp-for="Input.StockQuantity" type="number" min="0" class="admin-form-control text-mono" />
-                            <div class="admin-form-hint">= 0 sẽ khóa mua</div>
-                            <span asp-validation-for="Input.StockQuantity" class="admin-form-feedback"></span>
+                            <span>Số lượng tồn kho: <strong>@Model.CurrentStock</strong></span>
+                            <div class="admin-form-hint">Điều chỉnh tồn bằng biểu mẫu riêng bên dưới để không ghi đè đơn hàng mới.</div>
                         </div>
                     </div>
 
@@ -204,6 +202,22 @@
         </div>
     </form>
 </div>
+
+<section class="admin-card" style="padding:1.25rem">
+    <h2>Điều chỉnh tồn kho</h2>
+    <p>Tồn hiện tại: <strong>@Model.CurrentStock</strong>. Nhập số dương để nhập thêm, số âm để giảm.</p>
+    <form method="post" asp-page-handler="Adjust" asp-route-id="@Model.BookId">
+        <label>Số điều chỉnh <input type="number" name="delta" required step="1" /></label>
+        <label>Lý do <input name="reason" maxlength="500" required /></label>
+        <button type="submit">Lưu điều chỉnh</button>
+    </form>
+    <h3>Lịch sử gần đây</h3>
+    @if (Model.StockHistory.Count == 0) { <p>Chưa có điều chỉnh thủ công.</p> }
+    @foreach (var entry in Model.StockHistory)
+    {
+        <p>@entry.CreatedAt.ToString("dd/MM/yyyy HH:mm") UTC — @entry.BeforeQuantity → @entry.AfterQuantity (@entry.Delta) — @entry.Reason</p>
+    }
+</section>
 
 @section Scripts {
     <script>

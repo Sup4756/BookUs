@@ -30,21 +30,66 @@ void Check(bool condition, string name)
 }
 async Task Reject(Func<Task> action, string name)
 {
-    try { await action(); } catch (Exception ex) when (ex is InvalidOperationException or UnauthorizedAccessException or DbUpdateException)
+    try { await action(); } catch (Exception ex) when (ex is InvalidOperationException or UnauthorizedAccessException or DbUpdateException or System.ComponentModel.DataAnnotations.ValidationException)
     { Check(true, name); return; }
     throw new Exception("FAILED (accepted): " + name);
 }
 using var factory = new ChecksFactory();
 var app = factory.Services;
-string customerId, otherId, adminId, staffId;
+string customerId, otherId, adminId, staffId, moderatorId;
 string password = "Checks!" + Guid.NewGuid().ToString("N") + "aA1";
 await using (var scope = app.CreateAsyncScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
     await db.Database.EnsureCreatedAsync();
     var roles = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
-    foreach (var role in AppRoles.All) await roles.CreateAsync(new IdentityRole(role));
     var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+    var bootstrapConfig = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+    {
+        ["Bootstrap:AdminEmail"] = "bootstrap@example.test",
+        ["Bootstrap:AdminPassword"] = password
+    }).Build();
+    var legacyRole = new IdentityRole("OrderStaff");
+    if (!(await roles.CreateAsync(legacyRole)).Succeeded ||
+        !(await roles.AddClaimAsync(legacyRole, new Claim("permission", "legacy-staff"))).Succeeded)
+        throw new Exception("Legacy role fixture failed.");
+    var legacyUser = new ApplicationUser { UserName = "legacy-staff@example.test", Email = "legacy-staff@example.test" };
+    if (!(await users.CreateAsync(legacyUser, password)).Succeeded ||
+        !(await users.AddToRoleAsync(legacyUser, "OrderStaff")).Succeeded)
+        throw new Exception("Legacy staff fixture failed.");
+    await IdentitySeed.InitializeAsync(scope.ServiceProvider, bootstrapConfig);
+    var bootstrapUser = await users.FindByEmailAsync("bootstrap@example.test") ?? throw new Exception("Bootstrap account missing.");
+    var bootstrapId = bootstrapUser.Id;
+    var bootstrapHash = bootstrapUser.PasswordHash;
+    await IdentitySeed.InitializeAsync(scope.ServiceProvider, bootstrapConfig);
+    Check((await db.Roles.OrderBy(x => x.Name).Select(x => x.Name).ToArrayAsync())
+        .SequenceEqual(AppRoles.All.OrderBy(x => x)), "Identity seed creates exactly the four roles and is idempotent");
+    Check((await users.GetRolesAsync(legacyUser)).SequenceEqual([AppRoles.Staff]) && !await roles.RoleExistsAsync("OrderStaff"),
+        "existing OrderStaff role is renamed to Staff without losing membership");
+    Check((await roles.GetClaimsAsync(await roles.FindByNameAsync(AppRoles.Staff) ?? throw new Exception("Staff role missing.")))
+        .Any(x => x.Type == "permission" && x.Value == "legacy-staff"), "staff role rename preserves existing role claims");
+    Check((await users.FindByEmailAsync("bootstrap@example.test"))?.Id == bootstrapId &&
+        (await users.FindByEmailAsync("bootstrap@example.test"))?.PasswordHash == bootstrapHash,
+        "Identity seed does not replace an existing bootstrap account or password");
+    bootstrapUser.IsLocked = true;
+    if (!(await users.UpdateAsync(bootstrapUser)).Succeeded) throw new Exception("Bootstrap fixture update failed.");
+    var weakConfig = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+    {
+        ["Bootstrap:AdminEmail"] = "weak@example.test", ["Bootstrap:AdminPassword"] = "weak-password"
+    }).Build();
+    await Reject(() => IdentitySeed.InitializeAsync(scope.ServiceProvider, weakConfig), "weak bootstrap password rejected by Identity");
+    Check(await users.FindByEmailAsync("weak@example.test") is null, "weak bootstrap account is not persisted");
+    var demoUser = await DemoSeed.EnsureAccountAsync(users, "demo-staff@example.test", AppRoles.Staff, password);
+    var demoHash = demoUser.PasswordHash;
+    var sameDemoUser = await DemoSeed.EnsureAccountAsync(users, "demo-staff@example.test", AppRoles.Staff, "different-password-unused");
+    Check(sameDemoUser.Id == demoUser.Id && sameDemoUser.PasswordHash == demoHash &&
+        (await users.GetRolesAsync(sameDemoUser)).SequenceEqual([AppRoles.Staff]),
+        "demo seed reuses existing account without replacing its password or role");
+    await Reject(() => DemoSeed.EnsureAccountAsync(users, "demo-weak@example.test", AppRoles.Moderator, "weak-password"),
+        "demo seed rejects a weak password through Identity");
+    Check(await users.FindByEmailAsync("demo-weak@example.test") is null, "weak demo account is not persisted");
+    await Reject(() => DemoSeed.EnsureAccountAsync(users, "demo-invalid-role@example.test", AppRoles.LegacyStaff, password),
+        "demo seed cannot create a fifth legacy role");
     async Task<string> MakeUser(string email, string role)
     {
         var u = new ApplicationUser { UserName = email, Email = email };
@@ -54,9 +99,41 @@ await using (var scope = app.CreateAsyncScope())
         await db.SaveChangesAsync(); return u.Id;
     }
     customerId = await MakeUser("customer@example.test", AppRoles.Customer);
+    await Reject(() => DemoSeed.EnsureAccountAsync(users, "customer@example.test", AppRoles.Staff, password),
+        "demo seed refuses to change an existing account's role");
+    var demoCustomer = await users.FindByIdAsync(customerId) ?? throw new Exception("Customer fixture missing.");
+    Check((await users.GetRolesAsync(demoCustomer)).SequenceEqual([AppRoles.Customer]),
+        "demo seed leaves an existing Customer unchanged");
     otherId = await MakeUser("other@example.test", AppRoles.Customer);
     adminId = await MakeUser("admin@example.test", AppRoles.Admin);
-    staffId = await MakeUser("staff@example.test", AppRoles.OrderStaff);
+    staffId = await MakeUser("staff@example.test", AppRoles.Staff);
+    moderatorId = await MakeUser("moderator@example.test", AppRoles.Moderator);
+    await Reject(() => IdentitySeed.InitializeAsync(scope.ServiceProvider,
+        new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["Bootstrap:AdminEmail"] = "customer@example.test", ["Bootstrap:AdminPassword"] = password
+        }).Build()), "bootstrap does not promote an existing Customer");
+    var unchangedCustomer = await users.FindByIdAsync(customerId) ?? throw new Exception("Customer fixture missing.");
+    Check((await users.GetRolesAsync(unchangedCustomer)).SequenceEqual([AppRoles.Customer]),
+        "existing Customer roles are unchanged by bootstrap conflict");
+
+    var duplicateLegacyRole = new IdentityRole("OrderStaff");
+    if (!(await roles.CreateAsync(duplicateLegacyRole)).Succeeded ||
+        !(await roles.AddClaimAsync(duplicateLegacyRole, new Claim("permission", "second-legacy-staff"))).Succeeded)
+        throw new Exception("Duplicate legacy role fixture failed.");
+    var duplicateLegacyUser = new ApplicationUser { UserName = "legacy-staff-2@example.test", Email = "legacy-staff-2@example.test" };
+    if (!(await users.CreateAsync(duplicateLegacyUser, password)).Succeeded ||
+        !(await users.AddToRoleAsync(duplicateLegacyUser, "OrderStaff")).Succeeded)
+        throw new Exception("Duplicate legacy staff fixture failed.");
+    await IdentitySeed.InitializeAsync(scope.ServiceProvider, bootstrapConfig);
+    var staffRole = await roles.FindByNameAsync(AppRoles.Staff) ?? throw new Exception("Staff role missing.");
+    Check((await users.GetRolesAsync(duplicateLegacyUser)).SequenceEqual([AppRoles.Staff]) && !await roles.RoleExistsAsync("OrderStaff"),
+        "legacy OrderStaff memberships migrate to Staff without duplicate roles");
+    Check((await roles.GetClaimsAsync(staffRole)).Any(x => x.Type == "permission" && x.Value == "second-legacy-staff"),
+        "legacy role claims are preserved when memberships are merged");
+    var existingStaff = await users.FindByIdAsync(staffId) ?? throw new Exception("Staff fixture missing.");
+    Check((await users.GetRolesAsync(existingStaff)).SequenceEqual([AppRoles.Staff]),
+        "existing Staff membership remains intact after role migration");
     await SeedData.InitializeAsync(db); await SeedData.InitializeAsync(db);
     Check(await db.Books.IgnoreQueryFilters().CountAsync() == 9, "seed repeat: 9 books, no duplicates");
     Check(await db.BookAuthors.IgnoreQueryFilters().CountAsync() == 9, "seed repeat: author links intact");
@@ -107,6 +184,22 @@ async Task<(Order Order, CheckoutInput Input)> Place(string method = "COD", long
         return (await service.CreateAsync(input), input);
     });
 }
+await Do(customerId, async s =>
+{
+    var profiles = s.GetRequiredService<ProfileService>();
+    await profiles.SaveProfileAsync(new() { DisplayName = "Reader", Email = "customer@example.test", Phone = "0900000000" });
+    await profiles.SaveAddressAsync(null, new() { ReceiverName = "Reader", ReceiverPhone = "0900000000", Address = "First address" });
+    var data = await profiles.GetAsync();
+    Check(data.Profile?.DisplayName == "Reader" && data.Addresses.Single().IsDefault, "owner saves profile and first default address");
+    await profiles.SaveAddressAsync(null, new() { ReceiverName = "Reader", ReceiverPhone = "0900000000", Address = "Second address", IsDefault = true });
+    data = await profiles.GetAsync();
+    Check(data.Addresses.Count == 2 && data.Addresses.Count(x => x.IsDefault) == 1 && data.Addresses.Single(x => x.IsDefault).Address == "Second address", "default address unique");
+});
+var ownedAddressId = await As(customerId, async s => (await s.GetRequiredService<ProfileService>().GetAsync()).Addresses.First().Id);
+await Reject(() => Do(otherId, async s => await s.GetRequiredService<ProfileService>().DeleteAddressAsync(ownedAddressId)), "another user cannot delete address");
+await Reject(() => Do(otherId, async s => await s.GetRequiredService<ProfileService>().SaveAddressAsync(ownedAddressId, new() { ReceiverName = "Other", ReceiverPhone = "0900000000", Address = "Tampered" })), "another user cannot edit address");
+await Reject(() => Do(customerId, async s => await s.GetRequiredService<ProfileService>().SaveProfileAsync(new() { DisplayName = " ", Email = "customer@example.test" })), "blank display name rejected");
+await Reject(() => Do(customerId, async s => await s.GetRequiredService<ProfileService>().SaveProfileAsync(new() { DisplayName = "Reader", Email = "other@example.test" })), "duplicate email rejected");
 Check(CatalogRules.IsIsbn13("978-0-13-235088-4"), "ISBN-13 normalization/checksum");
 Check(!CatalogRules.IsIsbn13("9786041234561") && !CatalogRules.IsIsbn13("1234567890"), "invalid ISBN and ISBN-10 rejected");
 Check(CatalogRules.IsIsbn13(null), "ISBN optional");
@@ -184,6 +277,104 @@ await Do(customerId, async s =>
     Check(review.IsHidden, "editing review does not bypass moderation");
 });
 await Reject(() => Do(otherId, s => s.GetRequiredService<ReviewService>().SaveAsync(cod.Items.Single().BookId, 5, "Unverified")), "review requires completed purchased book");
+var communityBookId = cod.Items.Single().BookId;
+var communityReviewId = await As(customerId, async s =>
+{
+    var db = s.GetRequiredService<ApplicationDbContext>();
+    var review = await db.BookReviews.SingleAsync(x => x.BookId == communityBookId);
+    review.IsHidden = false; await db.SaveChangesAsync();
+    await s.GetRequiredService<IBookService>().RecalculateRatingAsync(communityBookId);
+    return review.Id;
+});
+await Do(otherId, async s =>
+{
+    var community = s.GetRequiredService<CommunityService>();
+    await community.SetLikeAsync(communityBookId, "book", communityBookId, true);
+    await community.SetLikeAsync(communityBookId, "book", communityBookId, true);
+    await community.SetLikeAsync(communityBookId, "review", communityReviewId, true);
+    await community.AddCommentAsync(communityBookId, communityReviewId, null, "Root comment");
+    var db = s.GetRequiredService<ApplicationDbContext>();
+    Check(await db.BookLikes.CountAsync(x => x.BookId == communityBookId && x.UserId == otherId) == 1, "repeat book like has one active row");
+    Check(await db.ReviewLikes.CountAsync(x => x.ReviewId == communityReviewId) == 1, "review like persisted");
+});
+var rootCommentId = await As(otherId, s => s.GetRequiredService<ApplicationDbContext>().Comments.Where(x => x.ReviewId == communityReviewId && x.ParentCommentId == null).Select(x => x.Id).SingleAsync());
+await Do(customerId, async s =>
+{
+    var community = s.GetRequiredService<CommunityService>();
+    await community.AddCommentAsync(communityBookId, communityReviewId, rootCommentId, "Reply");
+    var db = s.GetRequiredService<ApplicationDbContext>();
+    var reply = await db.Comments.SingleAsync(x => x.ParentCommentId == rootCommentId);
+    await community.AddCommentAsync(communityBookId, communityReviewId, reply.Id, "Reply to reply");
+    Check(await db.Comments.CountAsync(x => x.ParentCommentId == rootCommentId) == 2 &&
+        !await db.Comments.AnyAsync(x => x.ParentCommentId == reply.Id), "reply stays one level below root");
+    await community.SetLikeAsync(communityBookId, "comment", rootCommentId, true);
+    Check(await db.CommentLikes.CountAsync(x => x.CommentId == rootCommentId) == 1, "comment like persisted");
+});
+await Reject(() => Do(customerId, s => s.GetRequiredService<CommunityService>().EditCommentAsync(communityBookId, rootCommentId, "Tampered")), "cannot edit another user's comment");
+await Reject(() => Do(customerId, s => s.GetRequiredService<CommunityService>().DeleteCommentAsync(communityBookId, rootCommentId)), "cannot delete another user's comment");
+await Reject(() => Do(customerId, s => s.GetRequiredService<CommunityService>().AddCommentAsync(communityBookId, communityReviewId, rootCommentId, "  ")), "blank reply rejected");
+await Do(otherId, s => s.GetRequiredService<CommunityService>().DeleteCommentAsync(communityBookId, rootCommentId));
+await Reject(() => Do(customerId, s => s.GetRequiredService<CommunityService>().AddCommentAsync(communityBookId, communityReviewId, rootCommentId, "Late reply")), "reply to deleted root rejected");
+await Reject(() => Do(customerId, s => s.GetRequiredService<CommunityService>().SetLikeAsync(communityBookId, "comment", rootCommentId, true)), "like deleted root rejected");
+await Do(otherId, async s =>
+{
+    var community = s.GetRequiredService<CommunityService>();
+    await community.SetLikeAsync(communityBookId, "book", communityBookId, false);
+    Check(!await s.GetRequiredService<ApplicationDbContext>().BookLikes.AnyAsync(x => x.BookId == communityBookId && x.UserId == otherId), "unlike removes active row");
+});
+await Reject(() => Do(customerId, s => s.GetRequiredService<ModerationService>().SubmitAsync(communityBookId, "comment", rootCommentId, "Spam", null)), "deleted comment cannot be reported");
+await Reject(() => Do(otherId, s => s.GetRequiredService<ModerationService>().SubmitAsync(communityBookId, "review", communityReviewId, "Invalid", null)), "report reason validated");
+await Do(otherId, s => s.GetRequiredService<ModerationService>().SubmitAsync(communityBookId, "review", communityReviewId, "Spam", "Please review"));
+var reportId = await As(otherId, async s =>
+{
+    var reports = await s.GetRequiredService<ModerationService>().MyReportsAsync();
+    Check(reports.Count == 1 && reports[0].Status == "Pending", "reporter sees own pending report");
+    return reports[0].Id;
+});
+await Do(customerId, async s => Check((await s.GetRequiredService<ModerationService>().MyReportsAsync()).Count == 0, "other user cannot see report"));
+await Reject(() => Do(staffId, async s => await s.GetRequiredService<ModerationService>().QueueAsync(null, null)), "Staff cannot read moderation queue");
+await Reject(() => Do(customerId, s => s.GetRequiredService<ModerationService>().DecideAsync(reportId, 0, "hide", "No right")), "customer cannot moderate");
+await Reject(() => Do(adminId, s => s.GetRequiredService<ModerationService>().DecideAsync(reportId, 0, "hide", "Not escalated")), "Admin alone cannot process normal report");
+await Do(moderatorId, async s =>
+{
+    var moderation = s.GetRequiredService<ModerationService>();
+    Check((await moderation.QueueAsync("Pending", "review")).Any(x => x.Id == reportId), "Moderator filters pending review reports");
+    await moderation.DecideAsync(reportId, 0, "escalate", "Needs Admin decision");
+    var db = s.GetRequiredService<ApplicationDbContext>();
+    Check(await db.ModerationReports.AnyAsync(x => x.Id == reportId && x.Status == "Escalated") &&
+        await db.ModerationActions.CountAsync(x => x.ReportId == reportId) == 1, "escalation logged without hiding content");
+});
+await Reject(() => Do(moderatorId, s => s.GetRequiredService<ModerationService>().DecideAsync(reportId, 1, "hide", "No right")), "Moderator cannot decide escalated report");
+await Do(adminId, async s =>
+{
+    await s.GetRequiredService<ModerationService>().DecideAsync(reportId, 1, "hide", "Severe violation");
+    var db = s.GetRequiredService<ApplicationDbContext>();
+    Check(await db.BookReviews.AnyAsync(x => x.Id == communityReviewId && x.IsHidden) &&
+        await db.ModerationReports.AnyAsync(x => x.Id == reportId && x.Status == "Resolved") &&
+        await db.ModerationActions.CountAsync(x => x.ReportId == reportId) == 2, "Admin hides escalated review with audit trail");
+    Check(await db.Books.Where(x => x.Id == communityBookId).Select(x => x.ReviewCount).SingleAsync() == 0, "hidden review removed from public rating");
+});
+await Reject(() => Do(otherId, s => s.GetRequiredService<CommunityService>().SetLikeAsync(communityBookId, "review", communityReviewId, true)), "hidden review cannot be liked");
+await Do(customerId, async s =>
+{
+    var db = s.GetRequiredService<ApplicationDbContext>();
+    var review = await db.BookReviews.SingleAsync(x => x.Id == communityReviewId);
+    review.IsHidden = false;
+    await db.SaveChangesAsync();
+    await s.GetRequiredService<IBookService>().RecalculateRatingAsync(communityBookId);
+    await s.GetRequiredService<CommunityService>().AddCommentAsync(communityBookId, communityReviewId, null, "Reportable comment");
+});
+var reportedCommentId = await As(customerId, s => s.GetRequiredService<ApplicationDbContext>().Comments.Where(x => x.Content == "Reportable comment").Select(x => x.Id).SingleAsync());
+await Do(otherId, s => s.GetRequiredService<ModerationService>().SubmitAsync(communityBookId, "comment", reportedCommentId, "Abuse", null));
+var commentReportId = await As(otherId, s => s.GetRequiredService<ApplicationDbContext>().ModerationReports.Where(x => x.CommentId == reportedCommentId).Select(x => x.Id).SingleAsync());
+await Do(moderatorId, async s =>
+{
+    await s.GetRequiredService<ModerationService>().DecideAsync(commentReportId, 0, "hide", "Normal violation");
+    var db = s.GetRequiredService<ApplicationDbContext>();
+    Check(await db.Comments.AnyAsync(x => x.Id == reportedCommentId && x.IsHidden) &&
+        await db.ModerationActions.CountAsync(x => x.ReportId == commentReportId) == 1, "Moderator hides ordinary comment with audit trail");
+});
+await Reject(() => Do(customerId, s => s.GetRequiredService<CommunityService>().AddCommentAsync(communityBookId, communityReviewId, reportedCommentId, "Reply after hide")), "cannot reply to moderated comment");
 await Reject(() => Do(staffId, s => s.GetRequiredService<OrderService>().MoveAsync(cod.Id, 2, "Completed", true, "")), "repeat completion rejected without duplicate award");
 
 var (cancelOrder, _) = await Place("COD", 100);
@@ -264,6 +455,8 @@ await Do(null, async s =>
 });
 
 await Reject(() => Do(customerId, s => s.GetRequiredService<AccountAdminService>().ChangeAsync(otherId, [AppRoles.Admin], false, "Not allowed")), "customer cannot assign roles");
+await Reject(() => Do(staffId, s => s.GetRequiredService<AccountAdminService>().ChangeAsync(otherId, [AppRoles.Customer], false, "Not allowed")), "Staff cannot assign roles or lock accounts");
+await Reject(() => Do(moderatorId, s => s.GetRequiredService<AccountAdminService>().ChangeAsync(otherId, [AppRoles.Customer], false, "Not allowed")), "Moderator cannot assign roles or lock accounts");
 await Reject(() => Do(adminId, s => s.GetRequiredService<AccountAdminService>().ChangeAsync(adminId, [AppRoles.Customer], false, "Remove last admin")), "last admin protected");
 
 HttpClient Client() => factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false, BaseAddress = new Uri("https://localhost") });
@@ -281,20 +474,79 @@ async Task Login(HttpClient c, string email)
     { ["Input.Email"]=email, ["Input.Password"]=password, ["__RequestVerificationToken"]=token }));
     Check(response.StatusCode == HttpStatusCode.Redirect, "HTTP login " + email);
 }
+var legacyRuntimeId = await As(null, async s =>
+{
+    var roles = s.GetRequiredService<RoleManager<IdentityRole>>();
+    if (!await roles.RoleExistsAsync(AppRoles.LegacyStaff) &&
+        !(await roles.CreateAsync(new IdentityRole(AppRoles.LegacyStaff))).Succeeded)
+        throw new Exception("Legacy runtime role fixture failed.");
+    var users = s.GetRequiredService<UserManager<ApplicationUser>>();
+    var user = new ApplicationUser { UserName = "legacy-runtime@example.test", Email = "legacy-runtime@example.test" };
+    if (!(await users.CreateAsync(user, password)).Succeeded ||
+        !(await users.AddToRoleAsync(user, AppRoles.LegacyStaff)).Succeeded)
+        throw new Exception("Legacy runtime user fixture failed.");
+    return user.Id;
+});
+await As(legacyRuntimeId, async s =>
+{
+    var user = await s.GetRequiredService<CurrentActor>().RequireOrdersAsync();
+    Check(user.Id == legacyRuntimeId, "legacy OrderStaff is treated as Staff by backend during upgrade window");
+    return true;
+});
 using var guestClient = Client();
+Check((await guestClient.GetAsync("/Books")).StatusCode == HttpStatusCode.OK, "HTTP guest can browse public books");
+Check((await guestClient.GetAsync("/Cart")).StatusCode == HttpStatusCode.OK, "HTTP guest can manage a guest cart");
+using (var registrationClient = Client())
+{
+    var registrationToken = await Token(registrationClient, "/Account/Register");
+    var email = "new-reader@example.test";
+    var registrationPassword = "Register!" + Guid.NewGuid().ToString("N") + "aA1";
+    var response = await registrationClient.PostAsync("/Account/Register", new FormUrlEncodedContent(new Dictionary<string, string>
+    {
+        ["Input.Email"] = email, ["Input.Password"] = registrationPassword,
+        ["Input.ConfirmPassword"] = registrationPassword, ["__RequestVerificationToken"] = registrationToken
+    }));
+    Check(response.StatusCode == HttpStatusCode.Redirect, "HTTP registration creates a Customer account");
+    Check(await As(null, async s =>
+    {
+        var users = s.GetRequiredService<UserManager<ApplicationUser>>();
+        var user = await users.FindByEmailAsync(email);
+        return user is not null && (await users.GetRolesAsync(user)).SequenceEqual([AppRoles.Customer]);
+    }), "registered account receives only the Customer role");
+}
 Check((await guestClient.GetAsync("/Admin/Books")).StatusCode == HttpStatusCode.Redirect, "HTTP guest blocked from Admin");
+Check((await guestClient.GetAsync("/Account/Profile")).StatusCode == HttpStatusCode.Redirect, "HTTP guest blocked from profile");
+Check((await guestClient.GetAsync("/Moderation/Queue")).StatusCode == HttpStatusCode.Redirect, "HTTP guest blocked from moderation");
 Check((await guestClient.PostAsync("/api/orders", new StringContent("{}", System.Text.Encoding.UTF8, "application/json"))).StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Redirect, "HTTP unauthenticated API blocked");
 using var customerClient = Client(); await Login(customerClient, "customer@example.test");
-var denied = await customerClient.GetAsync("/Admin/Books");
-Check(denied.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.Redirect, "HTTP customer denied catalog management");
+Check((await customerClient.GetAsync("/Account/Profile")).StatusCode == HttpStatusCode.OK, "HTTP owner can open profile");
+Check((await customerClient.GetAsync("/Orders")).StatusCode == HttpStatusCode.OK, "HTTP Customer can see own order list");
+Check((await customerClient.GetAsync("/Moderation/Queue")).StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.Redirect, "HTTP customer denied moderation queue");
+Check((await customerClient.GetAsync("/Reports/Index")).StatusCode == HttpStatusCode.OK, "HTTP customer opens own reports");
+foreach (var path in new[] { "/Admin/Books", "/Admin/Categories", "/Admin/Accounts", "/Admin/Orders" })
+    Check((await customerClient.GetAsync(path)).StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.Redirect,
+        "HTTP Customer denied " + path);
 Check((await customerClient.PostAsync("/api/orders", new StringContent("{}", System.Text.Encoding.UTF8, "application/json"))).StatusCode == HttpStatusCode.BadRequest, "HTTP authenticated API requires antiforgery");
 Check((await customerClient.GetAsync("/api/orders/" + cod.Id)).StatusCode == HttpStatusCode.OK, "HTTP owner can read own order");
+Check((await customerClient.GetAsync("/Orders/Details/" + cod.Id)).StatusCode == HttpStatusCode.OK, "HTTP Customer can open own order details");
 using var otherClient = Client(); await Login(otherClient, "other@example.test");
 Check((await otherClient.GetAsync("/api/orders/" + cod.Id)).StatusCode == HttpStatusCode.NotFound, "HTTP another user's order hidden");
+Check((await otherClient.GetAsync("/Orders/Details/" + cod.Id)).StatusCode == HttpStatusCode.NotFound, "HTTP direct order URL cannot expose another Customer's order");
 var home = await guestClient.GetStringAsync("/");
 Check(home.Contains("Chưa có ảnh bìa") && home.Contains("data-cover-fallback"), "missing covers render fallback");
 Check(!home.Contains("<script>display as text</script>"), "review input not injected into home");
 using var adminClient = Client(); await Login(adminClient, "admin@example.test");
+Check((await adminClient.GetAsync("/Admin/Books")).StatusCode == HttpStatusCode.OK, "HTTP Admin opens catalog administration");
+Check((await adminClient.GetAsync("/Admin/Accounts")).StatusCode == HttpStatusCode.OK, "HTTP Admin opens account administration");
+Check((await adminClient.GetAsync("/Admin/Orders")).StatusCode == HttpStatusCode.OK, "HTTP Admin opens order queue");
+Check((await adminClient.GetAsync("/Moderation/Queue")).StatusCode == HttpStatusCode.OK, "HTTP Admin reads moderation queue");
+var accountsHtml = await adminClient.GetStringAsync("/Admin/Accounts");
+var legacyRowStart = accountsHtml.IndexOf("<strong>legacy-runtime@example.test</strong>", StringComparison.Ordinal);
+var legacyRowEnd = legacyRowStart < 0 ? -1 : accountsHtml.IndexOf("</form>", legacyRowStart, StringComparison.Ordinal);
+var legacyRow = legacyRowStart >= 0 && legacyRowEnd > legacyRowStart ? accountsHtml[legacyRowStart..legacyRowEnd] : "";
+Check(legacyRow.Contains("value=\"Staff\" checked", StringComparison.Ordinal) &&
+    !legacyRow.Contains("value=\"OrderStaff\"", StringComparison.Ordinal),
+    "Admin account UI presents the legacy role as canonical Staff only");
 var categoriesHtml = await adminClient.GetStringAsync("/Admin/Categories");
 Check(!categoriesHtml.Contains("populateEditForm(1, '"), "category names no longer interpolated into JS");
 var categoryToken = await Token(adminClient, "/Admin/Categories");
@@ -330,13 +582,80 @@ try
 }
 finally { File.Delete(staticPath); }
 using var staffClient = Client(); await Login(staffClient, "staff@example.test");
+Check((await staffClient.GetAsync("/Moderation/Queue")).StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.Redirect, "HTTP staff denied moderation queue");
 Check((await staffClient.GetAsync("/Admin/Orders")).StatusCode == HttpStatusCode.OK, "HTTP staff can process orders");
 Check((await staffClient.GetAsync("/Admin/Accounts")).StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.Redirect, "HTTP staff cannot manage roles");
+Check((await staffClient.GetAsync("/Admin/Books")).StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.Redirect, "HTTP Staff cannot manage books");
+Check((await staffClient.GetAsync("/Admin/Categories")).StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.Redirect, "HTTP Staff cannot manage categories");
+using var moderatorClient = Client(); await Login(moderatorClient, "moderator@example.test");
+Check((await moderatorClient.GetAsync("/Moderation/Queue")).StatusCode == HttpStatusCode.OK, "HTTP Moderator reads moderation queue");
+Check((await moderatorClient.GetAsync("/Admin/Orders")).StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.Redirect, "HTTP Moderator cannot process orders");
+Check((await moderatorClient.GetAsync("/Admin/Accounts")).StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.Redirect, "HTTP Moderator cannot manage accounts");
+Check((await moderatorClient.GetAsync("/Admin/Books")).StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.Redirect, "HTTP Moderator cannot manage books");
+await Reject(() => Do(moderatorId, s => s.GetRequiredService<OrderService>().MoveAsync(cod.Id, 0, "Preparing", false, "No")), "Moderator cannot update orders through the service");
+using var legacyStaffClient = Client(); await Login(legacyStaffClient, "legacy-runtime@example.test");
+Check((await legacyStaffClient.GetAsync("/Admin/Orders")).StatusCode == HttpStatusCode.OK,
+    "HTTP legacy OrderStaff keeps order access until explicit identity initialization");
+Check((await legacyStaffClient.GetAsync("/Admin/Accounts")).StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.Redirect,
+    "HTTP legacy OrderStaff cannot manage accounts");
 await Do(adminId, s => s.GetRequiredService<AccountAdminService>().ChangeAsync(otherId, [AppRoles.Customer], true, "Lock for checks"));
 var lockedResponse = await otherClient.GetAsync("/Orders");
 Check(lockedResponse.StatusCode == HttpStatusCode.Redirect, "locked account's existing cookie rejected");
-await Do(adminId, s => s.GetRequiredService<AccountAdminService>().ChangeAsync(otherId, [AppRoles.OrderStaff], false, "Role change check"));
+await Do(adminId, s => s.GetRequiredService<AccountAdminService>().ChangeAsync(otherId, [AppRoles.Staff], false, "Role change check"));
+var roleChangedUserRoles = await As(null, async s =>
+{
+    var users = s.GetRequiredService<UserManager<ApplicationUser>>();
+    var user = await users.FindByIdAsync(otherId);
+    return user is null ? Array.Empty<string>() : (await users.GetRolesAsync(user)).ToArray();
+});
+Check(roleChangedUserRoles.SequenceEqual([AppRoles.Staff]),
+    "Admin role assignment persists the selected Staff role");
+await Do(adminId, s => s.GetRequiredService<AccountAdminService>().ChangeAsync(legacyRuntimeId, [AppRoles.Staff], false, "Normalize legacy role"));
+var normalizedLegacyRoles = await As(null, async s =>
+{
+    var users = s.GetRequiredService<UserManager<ApplicationUser>>();
+    var user = await users.FindByIdAsync(legacyRuntimeId);
+    return user is null ? Array.Empty<string>() : (await users.GetRolesAsync(user)).ToArray();
+});
+Check(normalizedLegacyRoles.SequenceEqual([AppRoles.Staff]), "Admin can normalize a legacy assignment to canonical Staff");
+await Reject(() => Do(adminId, s => s.GetRequiredService<AccountAdminService>().ChangeAsync(legacyRuntimeId, [AppRoles.LegacyStaff], false, "Legacy role forbidden")),
+    "Admin cannot assign the legacy role as a fifth role");
 Check((await otherClient.GetAsync("/Orders")).StatusCode == HttpStatusCode.Redirect, "old cookie invalid after role change");
+await Reject(() => Do(customerId, s => s.GetRequiredService<ReadingService>().SetFollowAsync(customerId, true)), "reader cannot follow self");
+await Reject(() => Do(staffId, s => s.GetRequiredService<InventoryService>().AdjustAsync(communityBookId, 1, "Unauthorized")), "Staff cannot adjust stock");
+var stockBefore = await As(adminId, s => s.GetRequiredService<ApplicationDbContext>().Books.Where(x => x.Id == communityBookId).Select(x => x.StockQuantity).SingleAsync());
+await Do(adminId, s => s.GetRequiredService<InventoryService>().AdjustAsync(communityBookId, 2, "Nhập thêm"));
+await Reject(() => Do(adminId, s => s.GetRequiredService<InventoryService>().AdjustAsync(communityBookId, -stockBefore - 3, "Vượt tồn")), "stock adjustment cannot go below zero");
+Check(await As(adminId, s => s.GetRequiredService<ApplicationDbContext>().Books.Where(x => x.Id == communityBookId).Select(x => x.StockQuantity).SingleAsync()) == stockBefore + 2,
+    "rejected stock adjustment leaves quantity unchanged");
+Check(await As(adminId, s => s.GetRequiredService<ApplicationDbContext>().InventoryAdjustments.CountAsync(x => x.BookId == communityBookId)) == 1,
+    "stock adjustment stores one audit row");
+await Do(customerId, async s =>
+{
+    var reading = s.GetRequiredService<ReadingService>();
+    await reading.SetFollowAsync(otherId, true);
+    await reading.SetFollowAsync(otherId, true);
+    Check(await s.GetRequiredService<ApplicationDbContext>().UserFollows.CountAsync(x => x.FollowerUserId == customerId && x.FollowedUserId == otherId) == 1, "repeat follow has one row");
+    await reading.SetFollowAsync(otherId, false);
+    Check(!await s.GetRequiredService<ApplicationDbContext>().UserFollows.AnyAsync(x => x.FollowerUserId == customerId && x.FollowedUserId == otherId), "unfollow removes relation");
+});
+var privateListId = await As(customerId, async s =>
+{
+    var reading = s.GetRequiredService<ReadingService>();
+    var list = await reading.SaveListAsync(null, "Riêng tư", false);
+    await reading.SetBookAsync(list.Id, communityBookId, true);
+    await reading.SetBookAsync(list.Id, communityBookId, true);
+    Check(await s.GetRequiredService<ApplicationDbContext>().ReadingListItems.CountAsync(x => x.ReadingListId == list.Id) == 1, "repeat list add has one book");
+    return list.Id;
+});
+await Reject(() => Do(adminId, async s => { await s.GetRequiredService<ReadingService>().GetListAsync(privateListId); }), "Admin cannot read private list");
+await Reject(() => Do(moderatorId, async s => { await s.GetRequiredService<ReadingService>().GetListAsync(privateListId); }), "Moderator cannot read private list");
+Check((await guestClient.GetAsync($"/ReadingLists/Details/{privateListId}")).StatusCode == HttpStatusCode.NotFound, "guest direct URL cannot read private list");
+Check((await adminClient.GetAsync($"/ReadingLists/Details/{privateListId}")).StatusCode == HttpStatusCode.NotFound, "Admin direct URL cannot read private list");
+await Reject(() => Do(otherId, s => s.GetRequiredService<ReadingService>().SetBookAsync(privateListId, communityBookId, false)), "another reader cannot edit list");
+await Do(customerId, async s => { await s.GetRequiredService<ReadingService>().SaveListAsync(privateListId, "Công khai", true); });
+Check((await As(null, s => s.GetRequiredService<ReadingService>().GetListAsync(privateListId))).IsPublic, "guest can read public list");
+Check((await guestClient.GetAsync($"/ReadingLists/Details/{privateListId}")).StatusCode == HttpStatusCode.OK, "guest direct URL can read public list");
 await using (var sql = new ApplicationDbContext(new DbContextOptionsBuilder<ApplicationDbContext>()
     .UseSqlServer("Server=(localdb)\\MSSQLLocalDB;Database=NeverConnect;Trusted_Connection=True").Options))
 {

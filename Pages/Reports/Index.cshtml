@@ -1,0 +1,16 @@
+@page
+@model BookUs.Pages.Reports.IndexModel
+@{ ViewData["Title"] = "Báo cáo của tôi"; }
+<h1>Báo cáo của tôi</h1>
+<p>Báo cáo không tự ẩn nội dung. Kết quả sẽ hiển thị tại đây sau khi được xử lý.</p>
+@if (Model.Reports.Count == 0) { <p>Bạn chưa gửi báo cáo nào.</p> }
+@foreach (var report in Model.Reports)
+{
+    <article>
+        <h2>Báo cáo #@report.Id — @(report.ReviewId is null ? "Bình luận" : "Đánh giá")</h2>
+        <p>Lý do: @report.ReasonCode — Trạng thái: @report.Status</p>
+        @if (report.Description is not null) { <p>@report.Description</p> }
+        <p>Gửi lúc: @report.CreatedAt.ToLocalTime()</p>
+        @if (report.ResolvedAt is not null) { <p>Xử lý lúc: @report.ResolvedAt.Value.ToLocalTime()</p> }
+    </article>
+}

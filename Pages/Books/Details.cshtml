@@ -45,6 +45,10 @@
             <div class="book-detail__cover-main">
                 <partial name="_BookCover" model="new BookUs.Models.BookCoverViewModel(book.CoverImageUrl, book.Title)" />
             </div>
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                <p><a asp-page="/ReadingLists/Index" asp-route-bookId="@book.Id">Thêm vào tủ sách của tôi →</a></p>
+            }
             <div class="book-detail__thumbs">
                 @for (int t = 0; t < 4; t++)
                 {
@@ -118,7 +122,7 @@
                         🛒 Thêm vào giỏ hàng
                     </button>
                 </form>
-                <form method="post" asp-page-handler="AddToCart" asp-route-id="@book.Id">
+                <form method="post" asp-page-handler="BuyNow" asp-route-id="@book.Id">
                     <input type="hidden" name="qty" value="1" />
                     <button type="submit" class="btn btn-primary btn-lg"
                             @(book.IsOutOfStock ? "disabled" : "")>
@@ -127,16 +131,6 @@
                 </form>
             </div>
 
-            <!-- Tủ sách (Module 4 placeholder) -->
-            <div style="margin-top:1.25rem;padding-top:1rem;border-top:1px dashed #e0e0e0;display:flex;gap:.75rem;align-items:center;flex-wrap:wrap">
-                <select style="padding:.4rem .5rem;border:1px solid #ccc;border-radius:5px;font-size:.8rem;font-family:inherit;color:#555">
-                    <option value="">+ Thêm vào tủ sách</option>
-                    <option value="WantToRead">Muốn đọc</option>
-                    <option value="CurrentlyReading">Đang đọc</option>
-                    <option value="Read">Đã đọc</option>
-                </select>
-                <button type="button" class="btn btn-secondary btn-sm">🔖 Thêm vào Reading List</button>
-            </div>
         </div>
     </div>
 </section>
@@ -195,18 +189,66 @@
 
 <section class="card" style="padding:1rem">
 <h2>Đánh giá của độc giả</h2>
+@if (TempData["Notice"] is string notice) { <p role="status">@notice</p> }
+<p>@Model.BookLikeCount lượt thích sách</p>
+@if (Model.ViewerId is not null)
+{
+    <form method="post" asp-page-handler="Like" asp-route-id="@book.Id">
+        <input type="hidden" name="kind" value="book" />
+        <input type="hidden" name="targetId" value="@book.Id" />
+        <input type="hidden" name="liked" value="@(Model.LikedBook ? "false" : "true")" />
+        <button type="submit">@(Model.LikedBook ? "Bỏ thích" : "Thích") sách</button>
+    </form>
+}
 @foreach (var review in Model.Reviews)
 {
-    <article><p>@review.Rating/5 — Đã mua sách này</p><p style="white-space:pre-wrap">@review.Content</p></article>
+    <article>
+        <p><strong><a asp-page="/Readers/Details" asp-route-id="@review.UserId">@Model.Names.GetValueOrDefault(review.UserId, "Độc giả")</a></strong> — @review.Rating/5 — Đã mua sách này</p>
+        <p style="white-space:pre-wrap">@review.Content</p>
+        <p>@Model.ReviewLikeCounts.GetValueOrDefault(review.Id) lượt thích</p>
+        @if (Model.ViewerId is not null)
+        {
+            <form method="post" asp-page-handler="Like" asp-route-id="@book.Id">
+                <input type="hidden" name="kind" value="review" />
+                <input type="hidden" name="targetId" value="@review.Id" />
+                <input type="hidden" name="liked" value="@(Model.LikedReviews.Contains(review.Id) ? "false" : "true")" />
+                <button type="submit">@(Model.LikedReviews.Contains(review.Id) ? "Bỏ thích" : "Thích") đánh giá</button>
+            </form>
+            <form method="post" asp-page-handler="Comment" asp-route-id="@book.Id">
+                <input type="hidden" name="reviewId" value="@review.Id" />
+                <label>Bình luận <textarea name="content" maxlength="2000" required></textarea></label>
+                <button type="submit">Gửi bình luận</button>
+            </form>
+            <details><summary>Báo cáo đánh giá</summary>
+                <form method="post" asp-page-handler="Report" asp-route-id="@book.Id">
+                    <input type="hidden" name="kind" value="review" />
+                    <input type="hidden" name="targetId" value="@review.Id" />
+                    <label>Lý do <select name="reasonCode" required><option value="">Chọn lý do</option><option value="Spam">Spam</option><option value="Abuse">Quấy rối</option><option value="Hate">Thù ghét</option><option value="Other">Khác</option></select></label>
+                    <label>Mô tả thêm <textarea name="description" maxlength="1000"></textarea></label>
+                    <button type="submit">Gửi báo cáo</button>
+                </form>
+            </details>
+        }
+        @foreach (var root in Model.Comments.Where(x => x.ReviewId == review.Id && x.ParentCommentId == null))
+        {
+            var rootView = new BookUs.Models.CommentViewModel(root, book.Id, Model.CommentLikeCounts.GetValueOrDefault(root.Id), Model.LikedComments.Contains(root.Id), Model.ViewerId, Model.Names.GetValueOrDefault(root.UserId, "Độc giả"), null);
+            <partial name="_Comment" model="rootView" />
+            @foreach (var reply in Model.Comments.Where(x => x.ParentCommentId == root.Id))
+            {
+                var replyView = new BookUs.Models.CommentViewModel(reply, book.Id, Model.CommentLikeCounts.GetValueOrDefault(reply.Id), Model.LikedComments.Contains(reply.Id), Model.ViewerId, Model.Names.GetValueOrDefault(reply.UserId, "Độc giả"), Model.Names.GetValueOrDefault(reply.ReplyToUserId ?? "", "Độc giả"));
+                <partial name="_Comment" model="replyView" />
+            }
+        }
+    </article>
 }
 @if (User.Identity?.IsAuthenticated == true)
 {
-    <form method="post" asp-page-handler="Review">
+    <form method="post" asp-page-handler="Review" asp-route-id="@book.Id">
         <label>Số sao <input type="number" name="rating" min="1" max="5" required /></label>
         <label>Nội dung <textarea name="content" maxlength="5000" required></textarea></label>
         <button type="submit">Lưu đánh giá của tôi</button>
     </form>
-    <form method="post" asp-page-handler="DeleteReview"><button type="submit">Xóa mềm đánh giá của tôi</button></form>
+    <form method="post" asp-page-handler="DeleteReview" asp-route-id="@book.Id"><button type="submit">Xóa mềm đánh giá của tôi</button></form>
 }
 </section>
 <!-- ===== RELATED BOOKS ===== -->

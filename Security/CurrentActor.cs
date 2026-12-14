@@ -22,7 +22,8 @@ public class CurrentActor(IHttpContextAccessor http, UserManager<ApplicationUser
     {
         var user = await RequireUserAsync();
         if (!await users.IsInRoleAsync(user, AppRoles.Admin) &&
-            !await users.IsInRoleAsync(user, AppRoles.OrderStaff)) throw new UnauthorizedAccessException();
+            !await users.IsInRoleAsync(user, AppRoles.Staff) &&
+            !await users.IsInRoleAsync(user, AppRoles.LegacyStaff)) throw new UnauthorizedAccessException();
         return user;
     }
 }

@@ -1,0 +1,49 @@
+@page
+@model BookUs.Pages.Admin.Partners.IndexModel
+@{ ViewData["Title"] = "Tác giả và nhà xuất bản"; }
+<nav class="breadcrumb" aria-label="Đường dẫn"><a asp-page="/Admin/Books/Index">Quản lý sách</a> / Tác giả và nhà xuất bản</nav>
+<h1>Tác giả và nhà xuất bản</h1>
+<p>Quản lý thông tin dùng trong biểu mẫu sách. Sách đang liên kết sẽ giữ nguyên khi đổi tên.</p>
+@if (TempData["Notice"] is string notice) { <p role="status">@notice</p> }
+<div class="admin-partners">
+    <section class="card admin-partners__section">
+        <h2>Tác giả</h2>
+        <form method="post" asp-page-handler="Author">
+            <label>Họ tên <input asp-for="Input.Name" required maxlength="200" /></label>
+            <label>Giới thiệu <textarea asp-for="Input.Bio" maxlength="2000"></textarea></label>
+            <button type="submit">Thêm tác giả</button>
+        </form>
+        @if (Model.Authors.Count == 0) { <p>Chưa có tác giả nào.</p> }
+        @foreach (var author in Model.Authors)
+        {
+            <details><summary>@author.FullName</summary>
+                <form method="post" asp-page-handler="Author">
+                    <input type="hidden" name="Input.Id" value="@author.Id" />
+                    <label>Họ tên <input name="Input.Name" value="@author.FullName" required maxlength="200" /></label>
+                    <label>Giới thiệu <textarea name="Input.Bio" maxlength="2000">@author.Bio</textarea></label>
+                    <button type="submit">Lưu tác giả</button>
+                </form>
+                <form method="post" asp-page-handler="DeleteAuthor" onsubmit="return confirm('Xóa tác giả này?')"><input type="hidden" name="id" value="@author.Id" /><button type="submit">Xóa tác giả</button></form>
+            </details>
+        }
+    </section>
+    <section class="card admin-partners__section">
+        <h2>Nhà xuất bản</h2>
+        <form method="post" asp-page-handler="Publisher">
+            <label>Tên nhà xuất bản <input asp-for="Input.Name" required maxlength="200" /></label>
+            <button type="submit">Thêm nhà xuất bản</button>
+        </form>
+        @if (Model.Publishers.Count == 0) { <p>Chưa có nhà xuất bản nào.</p> }
+        @foreach (var publisher in Model.Publishers)
+        {
+            <details><summary>@publisher.Name</summary>
+                <form method="post" asp-page-handler="Publisher">
+                    <input type="hidden" name="Input.Id" value="@publisher.Id" />
+                    <label>Tên nhà xuất bản <input name="Input.Name" value="@publisher.Name" required maxlength="200" /></label>
+                    <button type="submit">Lưu nhà xuất bản</button>
+                </form>
+                <form method="post" asp-page-handler="DeletePublisher" onsubmit="return confirm('Xóa nhà xuất bản này?')"><input type="hidden" name="id" value="@publisher.Id" /><button type="submit">Xóa nhà xuất bản</button></form>
+            </details>
+        }
+    </section>
+</div>

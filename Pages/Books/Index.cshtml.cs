@@ -101,11 +101,11 @@ public class IndexModel : PageModel
         // Sắp xếp
         query = Sort switch
         {
-            "newest"    => query.OrderByDescending(b => b.PublishYear),
+            "newest"    => query.OrderByDescending(b => b.CreatedAt),
             "priceAsc"  => query.OrderBy(b => (double)b.SalePrice),
             "priceDesc" => query.OrderByDescending(b => (double)b.SalePrice),
-            "rating"    => query.OrderByDescending(b => (double)b.AverageRating),
-            _           => query.OrderByDescending(b => b.ReviewCount)  // "popular" (default)
+            "rating"    => query.OrderByDescending(b => (double)b.AverageRating).ThenByDescending(b => b.ReviewCount),
+            _           => query.OrderByDescending(b => b.ReviewCount)
         };
 
         TotalCount  = await query.CountAsync();

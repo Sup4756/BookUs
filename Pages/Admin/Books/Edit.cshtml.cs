@@ -8,17 +8,20 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BookUs.Pages.Admin.Books;
 
-public class EditModel : PageModel
+public class EditModel : UiPage
 {
     private readonly ApplicationDbContext _db;
+    private readonly InventoryService _inventory;
 
-    public EditModel(ApplicationDbContext db) => _db = db;
+    public EditModel(ApplicationDbContext db, InventoryService inventory) { _db = db; _inventory = inventory; }
 
     [BindProperty]
     public BookEditInput Input { get; set; } = new();
 
     public int BookId { get; set; }
     public string CurrentTitle { get; set; } = string.Empty;
+    public int CurrentStock { get; set; }
+    public List<InventoryAdjustment> StockHistory { get; set; } = [];
 
     // Data cho Select / Checkboxes
     public List<Author> Authors { get; set; } = new();
@@ -88,6 +91,8 @@ public class EditModel : PageModel
 
         BookId = book.Id;
         CurrentTitle = book.Title;
+        CurrentStock = book.StockQuantity;
+        StockHistory = await _db.InventoryAdjustments.Where(x => x.BookId == id).OrderByDescending(x => x.Id).Take(20).ToListAsync();
 
         Input = new BookEditInput
         {
@@ -176,7 +181,7 @@ public class EditModel : PageModel
         book.CoverImageUrl = string.IsNullOrWhiteSpace(Input.CoverImageUrl) ? null : Input.CoverImageUrl.Trim();
         book.OriginalPrice = Input.OriginalPrice;
         book.SalePrice     = Input.SalePrice;
-        book.StockQuantity = Input.StockQuantity;
+        // Stock changes only through AdjustAsync, so a stale edit form cannot overwrite orders.
         book.Pages         = Input.Pages;
         book.PublishYear   = Input.PublishYear;
         book.PublisherId   = Input.PublisherId;
@@ -214,6 +219,13 @@ public class EditModel : PageModel
         TempData["SuccessMessage"] = $"Đã cập nhật thành công cuốn sách \"{book.Title}\"!";
         return RedirectToPage("./Index");
     }
+
+    public Task<IActionResult> OnPostAdjustAsync(int id, int delta, string reason) => RunAsync(async () =>
+    {
+        await _inventory.AdjustAsync(id, delta, reason);
+        TempData["SuccessMessage"] = "Đã cập nhật tồn kho.";
+        return RedirectToPage(new { id });
+    });
 
     private async Task LoadFormDataAsync()
     {

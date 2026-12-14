@@ -11,23 +11,24 @@ public class IndexModel : PageModel
 
     public IndexModel(ApplicationDbContext db) => _db = db;
 
-    public List<Book> BestSellers { get; set; } = new();
+    public List<Book> HighlyRated { get; set; } = new();
     public List<Book> Newest { get; set; } = new();
     public List<Category> RootCategories { get; set; } = new();
+    public int BookCount { get; set; }
 
     public async Task OnGetAsync()
     {
-        // Sách bán chạy (sắp theo ReviewCount DESC)
-        BestSellers = await _db.Books
+        BookCount = await _db.Books.CountAsync();
+        HighlyRated = await _db.Books
             .Include(b => b.BookAuthors).ThenInclude(ba => ba.Author)
-            .OrderByDescending(b => b.ReviewCount)
+            .Where(b => b.ReviewCount > 0)
+            .OrderByDescending(b => b.AverageRating).ThenByDescending(b => b.ReviewCount)
             .Take(5)
             .ToListAsync();
 
-        // Sách mới nhất (sắp theo PublishYear DESC)
         Newest = await _db.Books
             .Include(b => b.BookAuthors).ThenInclude(ba => ba.Author)
-            .OrderByDescending(b => b.PublishYear)
+            .OrderByDescending(b => b.CreatedAt)
             .Take(5)
             .ToListAsync();
 

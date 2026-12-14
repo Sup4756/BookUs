@@ -4,6 +4,16 @@
 <h1>Xác nhận đặt hàng</h1>
 <p>Tiền sách: @subtotal.ToString("N0")đ; phí giao hàng mô phỏng: @Model.Shipping.ToString("N0")đ.</p>
 <form method="post" id="checkout-form" data-subtotal="@subtotal" data-ship="@Model.Shipping">
+    @if (Model.SavedAddresses.Count > 0)
+    {
+        <p><label for="saved-address">Địa chỉ đã lưu</label>
+        <select id="saved-address"><option value="">Nhập địa chỉ khác</option>
+        @foreach (var item in Model.SavedAddresses)
+        {
+            <option value="@item.Id" data-name="@item.ReceiverName" data-phone="@item.ReceiverPhone" data-address="@item.Address" selected="@item.IsDefault">@item.ReceiverName — @item.Address</option>
+        }
+        </select></p>
+    }
     <input type="hidden" asp-for="Input.Ticket" />
     <p><label asp-for="Input.ReceiverName">Người nhận</label><input asp-for="Input.ReceiverName" required maxlength="100" /></p>
     <p><label asp-for="Input.ReceiverPhone">Điện thoại</label><input asp-for="Input.ReceiverPhone" required maxlength="30" /></p>
@@ -19,6 +29,13 @@
 @section Scripts {
 <script>
 const checkout = document.getElementById('checkout-form');
+document.getElementById('saved-address')?.addEventListener('change', event => {
+    const selected = event.target.selectedOptions[0];
+    if (!selected.value) return;
+    document.getElementById('Input_ReceiverName').value = selected.dataset.name;
+    document.getElementById('Input_ReceiverPhone').value = selected.dataset.phone;
+    document.getElementById('Input_Address').value = selected.dataset.address;
+});
 const pointsInput = document.getElementById('Input_UsedPoints');
 function showTotal() {
     const total = Number(checkout.dataset.subtotal) + Number(checkout.dataset.ship) - Number(pointsInput.value || 0) * 100;

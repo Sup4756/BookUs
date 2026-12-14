@@ -1,5 +1,13 @@
 # BookUs — bàn giao để tiếp tục hoàn thiện sản phẩm
 
+## Cập nhật thực thi 14/12/2026 tại D:\BookUs
+
+Yêu cầu mới của người dùng đã thay chỉ thị hoãn test ở các mục bên dưới. Đã restore/build và chạy runner hiện có; sau khi thêm hồ sơ/sổ địa chỉ, runner đạt **79/79** trên SQLite RAM + TestServer. Trong lượt xác thực tiếp theo, Release build đạt 0 lỗi/0 cảnh báo và runner đạt **157/157**, gồm kiểm tra 4 role chuẩn, bootstrap/demo account an toàn, alias role cũ đến lần initialize và nâng cấp role cũ `OrderStaff` sang `Staff`. Bản Debug ở `bin` bị tiến trình BookUs.exe đang chạy giữ file, nên build Debug được xác minh qua `-p:BaseOutputPath=D:\BookUs\artifacts\newbuild\`; không dừng tiến trình của nhóm.
+
+Đã thêm `UserProfiles`, `ShippingAddresses`, migration `AddProfilesAndAddresses`, trang `/Account/Profile`, service kiểm quyền sở hữu và chọn địa chỉ đã lưu ở checkout. Snapshot giao nhận của đơn không đổi. Database thử nghiệm **BookUs_Codex_20261214** trên SQL Server LocalDB 17 đã được tạo riêng, chạy đầy đủ migrations và seed; không truy cập DB `BookUs` của nhóm. `Tests/LocalDbSmoke.csproj` đã xác minh tạo COD Unpaid/Pending, chặn Completed khi chưa xác nhận thu COD, hoàn tất Paid/Completed với receipt/điểm một lần, hủy đơn khác và hoàn tồn/điểm; kiểm tra lưu hồ sơ/địa chỉ. SQL Server trả **27 bảng ứng dụng vật lý**, không tính `__EFMigrationsHistory`; theo quy ước đếm tĩnh trong mục 5.3 hiện là **22 bảng được tính**, chưa đạt 25. Dữ liệu thử nghiệm chỉ nằm trong DB thử nghiệm; DB này được giữ lại để nhóm kiểm tra, không tự xóa.
+
+Chưa kiểm tra trình duyệt ngoài TestServer, cạnh tranh SQL Server, VNPAY Sandbox thật hoặc nâng cấp DB EnsureCreated cũ. H-01 (quyền hoàn khoản thu trùng trên đơn còn hiệu lực) và H-04 (thời hạn giữ đơn/kho VNPAY chưa thanh toán) vẫn chờ nhóm chốt; thay đổi lượt này không phụ thuộc hai điểm đó. Các module like/comment/report/moderation/Follow/Reading List, quản trị tác giả/NXB và audit/tra cứu giao dịch vẫn còn. Số bảng thiếu phải được bổ sung theo nghiệp vụ, không tạo bảng chỉ để đạt chỉ tiêu.
+
 Cập nhật: 14/12/2026, workspace D:\Homework\DotNet\BookUs, nhánh Thinh, HEAD 51b36ad.
 Đây là hiện trạng source và bằng chứng đã có, không phải biên bản nghiệm thu đầy đủ.
 Bản khảo sát trước cập nhật được giữ nguyên tại [BOOKUS_HANDOFF_20261214_before_update.md](BOOKUS_HANDOFF_20261214_before_update.md); không dùng các mô tả “chưa có” trong bản đó làm hiện trạng.
@@ -73,7 +81,7 @@ Không suy từ ref lưu local rằng người nhận đã có DB hoặc tài kh
 
 ### 4.1 Tài khoản và quyền
 
-- Customer, OrderStaff, Moderator, Admin là vai trò cố định trong code; có tài khoản nghiệp vụ seed ban đầu.
+- Customer, Staff, Moderator, Admin là vai trò cố định trong code; role Identity cũ `OrderStaff` được nâng cấp an toàn khi initialize.
 - Admin tìm/khóa/mở khóa tài khoản và gán/thay đổi vai trò qua UI. Không có UI tạo/sửa role hoặc bật/tắt từng permission.
 - Kiểm quyền ở backend; kiểm quyền sở hữu đơn, hồ sơ, comment, list và điểm. UserId lấy từ phiên, không nhận actor do client tự khai.
 - Moderator xử lý vi phạm thường, ẩn/xóa mềm; Admin xử lý trường hợp nghiêm trọng và quyền tài khoản. Chuyển cấp không tự khóa tài khoản.
@@ -148,7 +156,7 @@ ERD/metadata HTML: 37 bảng vật lý, 27 được tính, 10 không tính theo 
 InitialSecurityCommerce hiện chứa 25 lệnh CreateTable, tương ứng **20 bảng được tính** nếu đối chiếu cùng metadata. Đây là đếm tĩnh migration, chưa phải schema SQL Server đã tạo.
 Không được ghi “đã đạt 25 bảng” vì thấy 25 bảng vật lý; đích môn học vẫn ít nhất 25 bảng được tính, không tính bảng trung gian.
 
-12 bảng thiết kế chưa có trong initial migration: UserProfiles, ShippingAddresses, BookImages, Comments, BookLikes, ReviewLikes, CommentLikes, ModerationReports, ModerationActions, ReadingLists, ReadingListItems, UserFollows.
+12 bảng thiết kế chưa có trong initial migration: UserProfiles, ShippingAddresses, BookImages, Comments, BookLikes, ReviewLikes, CommentLikes, ModerationReports, ModerationActions, ReadingLists, ReadingListItems, UserFollows. Bản cập nhật đầu tài liệu đã thêm UserProfiles và ShippingAddresses trong migration kế tiếp; hiện còn 10 bảng trong danh sách này chưa triển khai.
 Đây là khoảng cách thiết kế–code cần rà yêu cầu cho từng bảng, không phải mệnh lệnh tạo đủ bảng bằng mọi giá.
 Đặc biệt BookImages không có nghĩa đã chốt upload nhiều ảnh/bảng quản lý bìa mới; bìa hiện dùng Books.CoverImageUrl. Không thêm bảng vô nghĩa để đủ số; khi thiết kế thừa hoặc thiếu yêu cầu thì báo nguồn/ảnh hưởng trước.
 
@@ -159,9 +167,9 @@ Các trạng thái dưới đây là đọc source, kết hợp bằng chứng k
 | Luồng | Đã có trong source | Còn phải hoàn thiện/xác nhận |
 |---|---|---|
 | Catalog FR-01–03, FR-08 | Trang chủ/list/chi tiết/danh mục, Admin sách/danh mục; SKU tự sinh và bất biến, ISBN-13/checksum/unique, IsForSale/soft delete; category encode và chống cây vòng. | CRUD tác giả/NXB và phạm vi quản lý ảnh còn phải đối chiếu FR-08; chưa có màn hình riêng tương ứng trong Pages/Admin. Rà đủ yêu cầu và chạy nhanh trên SQL Server. |
-| Identity/quyền FR-04, FR-14 | Register/Login/Logout; Customer lúc đăng ký; role cố định; policy bảo vệ Admin; AccountAdminService khóa/role/audit/stamp, bảo vệ Admin cuối cùng; UI tìm email và gán role/khóa. | Chưa có module hồ sơ cá nhân/sổ địa chỉ đầy đủ (UserProfiles/ShippingAddresses); chưa thấy màn hình đọc audit riêng P33. Không đồng nhất có Identity với xong FR-04/14. |
+| Identity/quyền FR-04, FR-14 | Register/Login/Logout; Customer lúc đăng ký; role cố định; policy bảo vệ Admin; AccountAdminService khóa/role/audit/stamp, bảo vệ Admin cuối cùng; UI tìm email và gán role/khóa. Bản cập nhật đã thêm hồ sơ/địa chỉ của chính mình và dùng địa chỉ ở checkout. | Chưa thấy màn hình đọc audit riêng P33; chưa kiểm tra giao diện trên trình duyệt thật. Không đồng nhất có Identity với xong FR-04/14. |
 | Giỏ/checkout FR-05–07 | Guest cart lưu DB với cookie Secure/HttpOnly, merge khi đăng nhập; checkout ticket, ownership, snapshot, kiểm giá/tồn/điểm và transaction; giỏ thật thay TempData giả. | Chạy luồng trình duyệt/LocalDB, xử lý các vướng runtime phát hiện; không thay lỗi nghiệp vụ bằng thông báo thành công. |
-| Đơn/COD/hủy FR-07, FR-09 | Lịch sử/chi tiết đơn cá nhân, Admin/OrderStaff tìm mã/ngày/status; chuyển trạng thái/version, COD thu tiền khi hoàn tất; request cancel, quyết định có lý do, hủy trước Shipping, hoàn tồn/điểm. | Chạy vòng COD thật trên SQL Server; rà UI tra cứu giao dịch còn thiếu bộ lọc theo phương thức/thời gian/status như P24 (hiện lấy 100 dòng mới nhất). |
+| Đơn/COD/hủy FR-07, FR-09 | Lịch sử/chi tiết đơn cá nhân, Admin/Staff tìm mã/ngày/status; chuyển trạng thái/version, COD thu tiền khi hoàn tất; request cancel, quyết định có lý do, hủy trước Shipping, hoàn tồn/điểm. | Chạy vòng COD thật trên SQL Server; rà UI tra cứu giao dịch còn thiếu bộ lọc theo phương thức/thời gian/status như P24 (hiện lấy 100 dòng mới nhất). |
 | VNPAY/refund FR-15 | Start URL Sandbox, attempt riêng; IPN kiểm chữ ký/merchant/reference/amount/result; Return chỉ đọc trạng thái; xử lý lặp/trễ/thu trùng; UI xử lý RefundCase có căn cứ. | Chưa xác nhận merchant/IPN công khai hoặc giao dịch Sandbox thật. Thiếu cấu hình thì ghi rõ, không giả Paid/refund thành công; H-01/H-04 cần theo dõi. |
 | Review FR-10 | Tạo/sửa/xóa mềm của mình trên trang sách; completed purchase do backend kiểm, một user/book; rating/count tính lại, bỏ hidden/deleted, giữ hidden khi sửa. | Chạy UI/LocalDB; không coi review/rating là đã có hệ thống report/moderation. |
 | Like/comment FR-11–12 | Chưa thấy model/service/page tích hợp tương ứng. | Thực hiện luồng like, comment/reply một cấp, ownership, visibility, soft delete. |
@@ -254,7 +262,7 @@ Chạy từ root repo. Tạo appsettings.Local.json từ appsettings.Local.examp
 
 IPN đăng ký riêng ở /payments/vnpay/ipn; máy chủ VNPAY phải gọi được HTTPS endpoint. Localhost không tự là IPN công khai.
 Chưa xác nhận cấu hình merchant thật hay tài khoản demo đã được tạo. Chỉ công bố email/role của demo account nếu thực sự đã tạo; mật khẩu trao qua cấu hình/kênh riêng, không ghi tại đây.
-Admin có thể gán OrderStaff/Moderator cho tài khoản đã đăng ký; không coi seed có sẵn đầy đủ các tài khoản nghiệp vụ.
+Admin có thể gán Staff/Moderator cho tài khoản đã đăng ký; không coi seed có sẵn đầy đủ các tài khoản nghiệp vụ.
 
 ### 10.2 Database an toàn
 

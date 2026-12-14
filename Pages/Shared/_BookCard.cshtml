@@ -50,7 +50,7 @@
         <button type="submit"
                 class="book-card__btn @(!Model.IsOutOfStock ? "book-card__btn--primary" : "")"
                 @(Model.IsOutOfStock ? "disabled" : "")>
-            🛒 @(Model.IsOutOfStock ? "Tạm hết hàng" : "Thêm vào giỏ")
+            @(Model.IsOutOfStock ? "Tạm hết hàng" : "Thêm vào giỏ")
         </button>
     </form>
 </article>

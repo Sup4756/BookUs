@@ -1,0 +1,31 @@
+@page
+@model BookUs.Pages.ReadingLists.IndexModel
+@{ ViewData["Title"] = "Tủ sách của tôi"; }
+<h1>Tủ sách của tôi</h1>
+<p>Danh sách mới mặc định riêng tư. Chỉ bạn được sửa và xem danh sách riêng tư.</p>
+<form method="post" asp-page-handler="Save">
+    <label>Tên danh sách <input name="name" maxlength="100" required /></label>
+    <label><input type="checkbox" name="isPublic" value="true" /> Công khai</label>
+    <button type="submit">Tạo danh sách</button>
+</form>
+@if (Model.Lists.Count == 0) { <p>Chưa có danh sách nào. Hãy tạo một danh sách để lưu sách muốn đọc.</p> }
+@foreach (var list in Model.Lists)
+{
+    <section class="card" style="padding:1rem;margin:1rem 0">
+        <h2><a asp-page="/ReadingLists/Details" asp-route-id="@list.Id">@list.Name</a></h2>
+        <p>@(list.IsPublic ? "Công khai" : "Riêng tư") · @list.Items.Count sách</p>
+        <details><summary>Đổi tên và quyền xem</summary>
+            <form method="post" asp-page-handler="Save">
+                <input type="hidden" name="id" value="@list.Id" />
+                <label>Tên <input name="name" value="@list.Name" maxlength="100" required /></label>
+                <label><input type="checkbox" name="isPublic" value="true" checked="@list.IsPublic" /> Công khai</label>
+                <button type="submit">Lưu</button>
+            </form>
+        </details>
+        @if (Model.BookId.HasValue && !list.Items.Any(x => x.BookId == Model.BookId.Value))
+        {
+            <form method="post" asp-page-handler="Book"><input type="hidden" name="listId" value="@list.Id" /><input type="hidden" name="bookId" value="@Model.BookId" /><input type="hidden" name="add" value="true" /><button type="submit">Thêm sách đang xem</button></form>
+        }
+        <form method="post" asp-page-handler="Delete" onsubmit="return confirm('Xóa danh sách này?')"><input type="hidden" name="id" value="@list.Id" /><button type="submit">Xóa danh sách</button></form>
+    </section>
+}

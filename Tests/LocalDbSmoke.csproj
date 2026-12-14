@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable><EnableDefaultCompileItems>false</EnableDefaultCompileItems><BaseIntermediateOutputPath>obj/LocalDbSmoke/</BaseIntermediateOutputPath></PropertyGroup>
+  <ItemGroup><ProjectReference Include="../BookUs.csproj" /><Compile Include="LocalDbSmoke.cs" /></ItemGroup>
+</Project>

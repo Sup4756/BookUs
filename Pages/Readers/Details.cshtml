@@ -1,0 +1,12 @@
+@page "{id}"
+@model BookUs.Pages.Readers.DetailsModel
+@{ ViewData["Title"] = Model.Name; }
+<h1>@Model.Name</h1>
+<p>@Model.FollowerCount người theo dõi</p>
+@if (User.Identity?.IsAuthenticated == true && User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value != Model.ReaderId)
+{
+    <form method="post" asp-page-handler="Follow" asp-route-id="@Model.ReaderId"><input type="hidden" name="follow" value="@(Model.Following ? "false" : "true")" /><button type="submit">@(Model.Following ? "Bỏ theo dõi" : "Theo dõi")</button></form>
+}
+<h2>Tủ sách công khai</h2>
+@if (Model.Lists.Count == 0) { <p>Chưa có danh sách nào để xem.</p> }
+@foreach (var list in Model.Lists) { <p><a asp-page="/ReadingLists/Details" asp-route-id="@list.Id">@list.Name</a></p> }

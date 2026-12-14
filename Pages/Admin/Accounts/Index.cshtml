@@ -13,4 +13,10 @@
         <button type="submit">Cập nhật vai trò / trạng thái khóa</button>
     </form>
 }
+<h2>Lịch sử thay đổi gần đây</h2>
+@if (Model.Audit.Count == 0) { <p>Chưa có thay đổi tài khoản.</p> }
+@foreach (var entry in Model.Audit)
+{
+    <p>@entry.CreatedAt.ToString("dd/MM/yyyy HH:mm") UTC — @entry.Action — Tài khoản @entry.TargetUserId — Lý do: @entry.Reason</p>
+}
 

@@ -6,7 +6,7 @@
 }
 
 <!-- ===== HERO ===== -->
-<section class="hero" aria-label="Banner trang chủ">
+<section class="hero" aria-label="Khám phá sách">
     <!-- Sidebar danh mục -->
     <nav class="hero__categories" aria-label="Danh mục nổi bật">
         <p class="hero__categories-title">Danh mục</p>
@@ -22,45 +22,45 @@
     <!-- Banner chính -->
     <div class="hero__banner">
         <div class="hero__banner-content">
-            <p class="hero__banner-label">Tháng 10 · Mã BOOKUS20</p>
-            <h1 class="hero__banner-title">Tuần lễ sách mới</h1>
-            <p class="hero__banner-desc">Giảm đến 30% cho hơn 500 đầu sách văn học và kỹ năng sống.</p>
-            <a asp-page="/Books/Index" class="btn btn-secondary">Mua ngay →</a>
+            <h1 class="hero__banner-title">Tìm cuốn sách dành cho bạn</h1>
+            <p class="hero__banner-desc">Khám phá @Model.BookCount đầu sách đang hiển thị, đọc đánh giá sau mua và chọn cuốn tiếp theo.</p>
+            <form method="get" asp-page="/Books/Index" role="search" class="hero__search">
+                <label for="home-search">Tìm theo tên sách, tác giả hoặc ISBN</label>
+                <div><input id="home-search" name="q" type="search" placeholder="Nhập tên sách hoặc tác giả" /><button type="submit">Tìm sách</button></div>
+            </form>
+            <a asp-page="/Books/Index" class="btn btn-secondary">Xem tất cả sách →</a>
         </div>
-        <div class="hero__banner-deco" aria-hidden="true">📚</div>
     </div>
 
     <!-- Banner phụ -->
     <div class="hero__side">
         <div class="hero__side-banner">
-            🎁 Quà tặng sách<br>
-            <small>Dành cho người thân</small>
+            <a asp-page="/Books/Index" asp-route-sort="newest">Sách mới cập nhật →</a>
         </div>
         <div class="hero__side-banner">
-            ✨ Sách kỹ năng<br>
-            <small>Phát triển bản thân</small>
+            <a asp-page="/Categories/Index">Duyệt theo danh mục →</a>
         </div>
     </div>
 </section>
 
 <!-- ===== PERKS ===== -->
-<div class="perks" aria-label="Ưu đãi">
-    <div class="perk"><span class="perk__icon">🚚</span><div><div class="perk__title">Giao hàng toàn quốc</div><div class="perk__desc">Miễn phí đơn từ 250.000đ</div></div></div>
-    <div class="perk"><span class="perk__icon">💳</span><div><div class="perk__title">Thanh toán</div><div class="perk__desc">VNPAY hoặc COD</div></div></div>
-    <div class="perk"><span class="perk__icon">⭐</span><div><div class="perk__title">Tích điểm F-Point</div><div class="perk__desc">Nâng hạng thành viên</div></div></div>
-    <div class="perk"><span class="perk__icon">🔄</span><div><div class="perk__title">Đổi trả 7 ngày</div><div class="perk__desc">Sách lỗi in ấn</div></div></div>
+<div class="perks" aria-label="Cách mua sách">
+    <div class="perk"><div><div class="perk__title">Chọn sách</div><div class="perk__desc">Xem thông tin và tình trạng còn hàng.</div></div></div>
+    <div class="perk"><div><div class="perk__title">Đặt hàng</div><div class="perk__desc">Đăng nhập để checkout; giao hàng mô phỏng.</div></div></div>
+    <div class="perk"><div><div class="perk__title">Thanh toán COD</div><div class="perk__desc">Nhân viên xác nhận khi đã giao và thu tiền.</div></div></div>
+    <div class="perk"><div><div class="perk__title">Đánh giá sau mua</div><div class="perk__desc">Đơn hoàn tất mới được viết đánh giá.</div></div></div>
 </div>
 
 <!-- ===== SHELF: Sách bán chạy ===== -->
-@if (Model.BestSellers.Any())
+@if (Model.HighlyRated.Any())
 {
-    <section class="shelf" aria-label="Sách bán chạy">
+    <section class="shelf" aria-label="Sách được đánh giá cao">
         <div class="shelf__header">
-            <h2 class="shelf__title">🔥 Sách bán chạy</h2>
-            <a asp-page="/Books/Index" asp-route-sort="popular" class="shelf__link">Xem tất cả →</a>
+            <h2 class="shelf__title">Sách được đánh giá cao</h2>
+            <a asp-page="/Books/Index" asp-route-sort="rating" class="shelf__link">Xem tất cả →</a>
         </div>
         <div class="books-grid">
-            @foreach (var book in Model.BestSellers)
+            @foreach (var book in Model.HighlyRated)
             {
                 <partial name="_BookCard" model="book" />
             }
@@ -68,12 +68,12 @@
     </section>
 }
 
-<!-- ===== SHELF: Mới phát hành ===== -->
+<!-- ===== SHELF: Mới cập nhật ===== -->
 @if (Model.Newest.Any())
 {
-    <section class="shelf" aria-label="Mới phát hành">
+    <section class="shelf" aria-label="Sách mới cập nhật">
         <div class="shelf__header">
-            <h2 class="shelf__title">✨ Mới phát hành</h2>
+            <h2 class="shelf__title">Sách mới cập nhật</h2>
             <a asp-page="/Books/Index" asp-route-sort="newest" class="shelf__link">Xem tất cả →</a>
         </div>
         <div class="books-grid">

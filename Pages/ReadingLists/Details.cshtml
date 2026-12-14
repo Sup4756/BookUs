@@ -1,0 +1,17 @@
+@page "{id:long}"
+@model BookUs.Pages.ReadingLists.DetailsModel
+@{ ViewData["Title"] = Model.List.Name; }
+<nav class="breadcrumb"><a asp-page="/ReadingLists/Index">Tủ sách</a> / @Model.List.Name</nav>
+<h1>@Model.List.Name</h1>
+<p>@(Model.List.IsPublic ? "Danh sách công khai" : "Danh sách riêng tư")</p>
+@if (Model.List.Items.Count == 0) { <p>Danh sách này chưa có sách.</p> }
+@foreach (var item in Model.List.Items)
+{
+    <article class="card" style="padding:1rem;margin:.75rem 0">
+        <a asp-page="/Books/Details" asp-route-id="@item.BookId">@item.Book.Title</a>
+        @if (User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value == Model.List.UserId)
+        {
+            <form method="post" asp-page-handler="Remove" asp-route-id="@Model.List.Id"><input type="hidden" name="bookId" value="@item.BookId" /><button type="submit">Bỏ khỏi danh sách</button></form>
+        }
+    </article>
+}

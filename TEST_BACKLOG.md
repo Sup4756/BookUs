@@ -1,5 +1,13 @@
 # BookUs — TEST_BACKLOG
 
+## Kết quả mới 14/12/2026 theo yêu cầu kiểm thử hiện hành
+
+- Bản kiểm tra quyền Identity tiếp theo: Release build **0 warning/0 error**; runner **157/157** trên SQLite RAM + TestServer. Bao gồm seed role idempotent, bootstrap/demo account không ghi đè, mật khẩu yếu bị từ chối, nâng cấp OrderStaff→Staff, alias tương thích đến lần initialize, ma trận truy cập URL Customer/Staff/Moderator/Admin/Guest, owner-only order, và chặn Moderator/Staff khỏi quản trị trái quyền. Không chạy LocalDB smoke/VNPAY thật.
+
+- Runner `dotnet run --project Tests/BookUs.Checks.csproj --no-launch-profile --no-restore -p:BaseOutputPath=D:\BookUs\artifacts\checks3\`: **79/79**, SQLite RAM + TestServer. Ca mới: hồ sơ/địa chỉ của chủ, địa chỉ mặc định duy nhất, từ chối sửa/xóa của người khác, từ chối tên trắng/email trùng, chặn guest và cho chủ mở trang hồ sơ.
+- `Tests/LocalDbSmoke.csproj` trên database riêng `BookUs_Codex_20261214` (SQL Server LocalDB 17): **đạt** COD, guard thu tiền, receipt/điểm, hủy và hoàn tồn/điểm, lưu hồ sơ/địa chỉ. Migration mới đã chạy trên DB này. Chưa chạy ca đồng thời trên SQL Server.
+- Các dòng “hoãn/chưa chạy” phía dưới là lịch sử của chỉ thị cũ; không áp dụng để phủ định kết quả mới trên. Các tình huống chưa có bằng chứng vẫn tiếp tục ở backlog.
+
 Cập nhật 14/12/2026. Nguồn scope: [handoff](ProjectContext/Handoff/BOOKUS_HANDOFF.md), hai Word, FR/BR/NFR và ma trận quyền được dẫn trong đó.
 **Tất cả các ca dưới đây đang HOÃN / CHƯA CHẠY trong lượt cập nhật tài liệu.** Không phải kết quả PASS hoặc code test mới.
 Theo chỉ thị hiện hành: không viết/chạy unit, integration, E2E; không dựng scaffold, coverage hoặc CI test; không chạy runner có sẵn để kiểm tra tổng quát. Chỉ thực hiện kiểm thử ở lượt sau khi được yêu cầu.
@@ -16,7 +24,7 @@ Mỗi ca sau này cần ghi ngày, commit, môi trường/provider, dữ liệu,
 | TB-02 | G1, mục DB handoff | DB cũ EnsureCreated có Books nhưng chưa migration history; DB có dữ liệu tùy chỉnh | Guard từ chối initial mù, dữ liệu giữ nguyên; sau khi có kế hoạch upgrade được duyệt thì nâng đúng schema/quan hệ, không xóa DB/chèn lịch sử giả. |
 | TB-03 | Seed, FR-08 | Initialize/seed nhiều lần; thiếu liên kết; đã sửa cover/giá/tồn/ISBN | Không trùng, bổ sung thiếu đúng phạm vi, không reset dữ liệu người dùng; identity/FK đúng; không seed rating/nhãn mua giả. |
 | TB-04 | FR-04/14, P03/30/31 | Đăng ký đúng/sai/duplicate email, giả role ở request, login sai nhiều lần, bootstrap email đã thuộc khách | Customer đúng; unique/validation; khóa đăng nhập theo policy; không tự nâng public account lên Admin, không lộ password/secret. |
-| TB-05 | Ma trận P01–P35 | Guest/Customer/OrderStaff/Moderator/Admin/multi-role gọi trực tiếp các endpoint được bảo vệ | Backend cho/khước từ đúng từng quyền; không chỉ ẩn nút; Moderator không xử lý đơn/khóa tài khoản; quyền cá nhân vẫn owner-only. |
+| TB-05 | Ma trận P01–P35 | Guest/Customer/Staff/Moderator/Admin/multi-role gọi trực tiếp các endpoint được bảo vệ | Bổ sung thêm endpoint/đa-role và xác minh trên SQL Server thật; các route chính và quyền backend đã có runner SQLite/TestServer bao phủ; Moderator không xử lý đơn/khóa tài khoản; quyền cá nhân vẫn owner-only. |
 | TB-06 | FR-14 | Khóa/đổi role khi đã có cookie; bỏ/khóa Admin cuối cùng; hai admin cập nhật cùng lúc | Phiên cũ mất quyền ngay theo thiết kế; Admin khả dụng cuối cùng được bảo vệ; audit đủ người/thời gian/lý do, không cập nhật một phần. |
 | TB-07 | P04/07/09/10/12/15/16, NFR | Đổi ID để đọc/sửa tài nguyên cá nhân, đơn, điểm, review/comment, profile/address/list người khác | Ownership luôn kiểm phía server; không lộ private kể cả follower/Admin/Moderator; không ghi actor từ client. |
 | TB-08 | Security/NFR | Request POST cookie không/giả CSRF; tên category/review/comment chứa dấu nháy, HTML/script; lỗi DB/provider | Chặn CSRF; encode đúng ngữ cảnh; không XSS; thông báo hữu ích và log không lộ secret; không coi lỗi kỹ thuật là thành công. |

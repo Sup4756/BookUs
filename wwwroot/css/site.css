@@ -803,3 +803,34 @@ main.site-main {
 /* ===== Utility ===== */
 .text-mono { font-family: 'Courier New', monospace; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); }
+
+/* Storefront polish shared by catalog, checkout and role screens. */
+body { background:#faf8f4; color:#29231d; }
+.site-header { border-bottom-color:#e9dfd2; box-shadow:0 2px 12px #3122130a; }
+.site-header__brand { color:#66401f; font-size:1.3rem; }
+.site-header__brand-icon { border-color:#a66b34; background:#a66b34; color:white; }
+.site-header__search button, .btn-primary { background:#8e5528; color:#fff; }
+.site-header__search button:hover, .btn-primary:hover { background:#70411f; }
+.card, .book-card, .filters, .admin-card { border-color:#e9dfd2; box-shadow:0 2px 10px #31221308; }
+.book-card__cover { background:#f2ece3; }
+.book-card__cover img { object-fit:contain; }
+.book-cover img { object-fit:contain; }
+.book-card__price-sale, .book-detail__price-sale { color:#9b4c25; }
+.site-header a:focus-visible, .site-main a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline:3px solid #b97136; outline-offset:2px; }
+.admin-partners { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1rem; }
+.admin-partners__section { padding:1.25rem; }
+.admin-partners form { display:grid; gap:.65rem; margin:1rem 0; }
+.admin-partners label { display:grid; gap:.3rem; }
+.admin-partners input, .admin-partners textarea { width:100%; padding:.6rem; border:1px solid #cbbba8; border-radius:.35rem; font:inherit; }
+.admin-partners details { border-top:1px solid #e9dfd2; padding:.7rem 0; }
+.admin-partners summary { cursor:pointer; }
+.admin-partners button { justify-self:start; }
+@media (max-width:800px) {
+  .site-header__top { flex-wrap:wrap; gap:.5rem; padding:.75rem 1rem; }
+  .site-header__search { order:3; flex-basis:100%; }
+  .site-header__nav { flex-wrap:wrap; }
+  .site-header__nav a { padding:.35rem .5rem; }
+  main.site-main { padding:1rem; }
+  .admin-partners { grid-template-columns:1fr; }
+  .site-main table { display:block; overflow-x:auto; }
+}

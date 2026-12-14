@@ -1,7 +1,7 @@
 @page
 @model BookUs.Pages.CartModel
 <h1>Giỏ hàng</h1>
-@if (!Model.Cart.Items.Any()) { <p>Giỏ hàng trống.</p> }
+@if (!Model.Cart.Items.Any()) { <div class="empty-state"><p class="empty-state__title">Giỏ hàng trống</p><p>Chọn một cuốn sách để bắt đầu đơn hàng.</p><a class="btn btn-primary" asp-page="/Books/Index">Khám phá sách</a></div> }
 else
 {
     <p>Giỏ được giữ qua đăng nhập/đăng ký. Giá và tồn được kiểm tra lại khi đặt hàng.</p>

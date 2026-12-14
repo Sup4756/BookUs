@@ -16,7 +16,7 @@ Project vẫn net10.0. Package EF/Identity được đồng bộ bản vá 10.0.
 Nguồn: [Identity advisory](https://github.com/advisories/GHSA-47j5-f64q-w7xc), [PKCS advisory](https://github.com/advisories/GHSA-846f-f764-76mx).
 
 UseSqlite mặc định false; SQL Server connection cấu hình trong appsettings.json, DB mặc định BookUs.
-Không có mật khẩu seed cố định. Role cố định: Customer, OrderStaff, Moderator, Admin.
+Không có mật khẩu seed cố định. Role cố định: Customer, Staff, Moderator, Admin. Khi initialize, role cũ OrderStaff được đổi tên hoặc gộp membership/claims sang Staff; trước lần initialize đó, policy vẫn tương thích role cũ như Staff nhưng Admin UI không cho gán role thứ năm.
 Tạo một Admin bootstrap bằng cấu hình riêng; sau đó tài khoản thường đăng ký Customer, Admin gán vai trò nghiệp vụ qua /Admin/Accounts.
 
 Có thể đặt cấu hình riêng trong `appsettings.Local.json` (được ignore Git). Sao chép từ `appsettings.Local.example.json`, tự điền trên máy, không gửi secret vào chat hoặc commit.

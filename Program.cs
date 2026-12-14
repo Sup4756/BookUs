@@ -15,10 +15,15 @@ builder.Services.AddRazorPages(options =>
     options.Conventions.AuthorizeFolder("/Admin");
     options.Conventions.AuthorizeFolder("/Admin/Books", AppPolicies.Catalog);
     options.Conventions.AuthorizeFolder("/Admin/Categories", AppPolicies.Catalog);
+    options.Conventions.AuthorizeFolder("/Admin/Partners", AppPolicies.Catalog);
     options.Conventions.AuthorizeFolder("/Admin/Accounts", AppPolicies.Accounts);
     options.Conventions.AuthorizeFolder("/Admin/Orders", AppPolicies.Orders);
     options.Conventions.AuthorizeFolder("/Orders");
     options.Conventions.AuthorizePage("/Checkout");
+    options.Conventions.AuthorizePage("/Account/Profile");
+    options.Conventions.AuthorizeFolder("/Reports");
+    options.Conventions.AuthorizePage("/ReadingLists/Index");
+    options.Conventions.AuthorizeFolder("/Moderation", AppPolicies.Moderation);
 });
 builder.Services.AddControllers(options =>
 {
@@ -39,6 +44,10 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
 {
     options.User.RequireUniqueEmail = true;
     options.Password.RequiredLength = 12;
+    options.Password.RequireDigit = true;
+    options.Password.RequireLowercase = true;
+    options.Password.RequireUppercase = true;
+    options.Password.RequireNonAlphanumeric = true;
     options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
     options.Lockout.MaxFailedAccessAttempts = 5;
 }).AddEntityFrameworkStores<ApplicationDbContext>().AddDefaultTokenProviders();
@@ -65,7 +74,8 @@ builder.Services.AddAuthorization(options =>
 {
     options.AddPolicy(AppPolicies.Catalog, policy => policy.RequireRole(AppRoles.Admin));
     options.AddPolicy(AppPolicies.Accounts, policy => policy.RequireRole(AppRoles.Admin));
-    options.AddPolicy(AppPolicies.Orders, policy => policy.RequireRole(AppRoles.Admin, AppRoles.OrderStaff));
+    options.AddPolicy(AppPolicies.Orders, policy => policy.RequireRole(AppRoles.Admin, AppRoles.Staff, AppRoles.LegacyStaff));
+    options.AddPolicy(AppPolicies.Moderation, policy => policy.RequireRole(AppRoles.Admin, AppRoles.Moderator));
 });
 builder.Services.AddScoped<CurrentActor>();
 builder.Services.AddScoped<IBookService, BookService>();
@@ -74,6 +84,11 @@ builder.Services.AddScoped<OrderService>();
 builder.Services.AddScoped<PaymentService>();
 builder.Services.AddScoped<ReviewService>();
 builder.Services.AddScoped<AccountAdminService>();
+builder.Services.AddScoped<ProfileService>();
+builder.Services.AddScoped<CommunityService>();
+builder.Services.AddScoped<ModerationService>();
+builder.Services.AddScoped<ReadingService>();
+builder.Services.AddScoped<InventoryService>();
 
 var app = builder.Build();
 // Database changes are explicit. Normal startup never migrates, resets or reseeds a user's database.
@@ -103,6 +118,12 @@ if (builder.Configuration.GetValue<bool>("Database:Initialize"))
     await db.SaveChangesAsync();
     foreach (var id in await db.Books.IgnoreQueryFilters().Select(x => x.Id).ToListAsync())
         await scope.ServiceProvider.GetRequiredService<IBookService>().RecalculateRatingAsync(id);
+    if (builder.Configuration.GetValue<bool>("Demo:Seed"))
+    {
+        if (!app.Environment.IsDevelopment() || !string.Equals(db.Database.GetDbConnection().Database, "BookUs_Demo", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("Demo seed chỉ được chạy trong Development trên database BookUs_Demo.");
+        await DemoSeed.InitializeAsync(app.Services, builder.Configuration);
+    }
     return;
 }
 if (!app.Environment.IsDevelopment())

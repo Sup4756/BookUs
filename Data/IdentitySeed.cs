@@ -9,6 +9,7 @@ public static class IdentitySeed
     {
         var roles = services.GetRequiredService<RoleManager<IdentityRole>>();
         var users = services.GetRequiredService<UserManager<ApplicationUser>>();
+        await MigrateLegacyStaffRoleAsync(roles, users);
         foreach (var role in AppRoles.All)
             if (!await roles.RoleExistsAsync(role))
                 Check(await roles.CreateAsync(new IdentityRole(role)));
@@ -26,6 +27,39 @@ public static class IdentitySeed
         else if (!await users.IsInRoleAsync(user, AppRoles.Admin))
             throw new InvalidOperationException("Email bootstrap đã thuộc tài khoản khác; chọn email quản trị riêng.");
     }
+
+    private static async Task MigrateLegacyStaffRoleAsync(
+        RoleManager<IdentityRole> roles, UserManager<ApplicationUser> users)
+    {
+        var legacy = await roles.FindByNameAsync(AppRoles.LegacyStaff);
+        if (legacy is null) return;
+
+        var staff = await roles.FindByNameAsync(AppRoles.Staff);
+        if (staff is null)
+        {
+            Check(await roles.SetRoleNameAsync(legacy, AppRoles.Staff));
+            Check(await roles.UpdateAsync(legacy));
+            return;
+        }
+
+        var legacyClaims = await roles.GetClaimsAsync(legacy);
+        var staffClaims = await roles.GetClaimsAsync(staff);
+        foreach (var claim in legacyClaims.Where(x => !staffClaims.Any(y =>
+                     y.Type == x.Type && y.Value == x.Value && y.ValueType == x.ValueType && y.Issuer == x.Issuer)))
+            Check(await roles.AddClaimAsync(staff, claim));
+        foreach (var claim in legacyClaims)
+            Check(await roles.RemoveClaimAsync(legacy, claim));
+
+        foreach (var user in await users.GetUsersInRoleAsync(AppRoles.LegacyStaff))
+        {
+            if (!await users.IsInRoleAsync(user, AppRoles.Staff))
+                Check(await users.AddToRoleAsync(user, AppRoles.Staff));
+            Check(await users.RemoveFromRoleAsync(user, AppRoles.LegacyStaff));
+        }
+
+        Check(await roles.DeleteAsync(legacy));
+    }
+
     private static void Check(IdentityResult result)
     {
         if (!result.Succeeded) throw new InvalidOperationException(

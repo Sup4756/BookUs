@@ -9,6 +9,9 @@ public class IndexModel(ApplicationDbContext db, OrderService orders, PaymentSer
     [BindProperty(SupportsGet=true)] public string? Q { get; set; }
     [BindProperty(SupportsGet=true)] public string? Status { get; set; }
     [BindProperty(SupportsGet=true)] public DateTime? Date { get; set; }
+    [BindProperty(SupportsGet=true)] public string? Transaction { get; set; }
+    [BindProperty(SupportsGet=true)] public string? PaymentMethod { get; set; }
+    [BindProperty(SupportsGet=true)] public string? PaymentStatus { get; set; }
     public List<Order> Orders { get; set; } = [];
     public List<CancellationRequest> Requests { get; set; } = [];
     public List<RefundCase> Refunds { get; set; } = [];
@@ -22,7 +25,12 @@ public class IndexModel(ApplicationDbContext db, OrderService orders, PaymentSer
         Orders = await query.OrderByDescending(x => x.Id).Take(100).ToListAsync();
         Requests = await db.CancellationRequests.OrderByDescending(x => x.Id).Take(100).ToListAsync();
         Refunds = await db.RefundCases.OrderByDescending(x => x.Id).Take(100).ToListAsync();
-        Payments = await db.PaymentTransactions.OrderByDescending(x => x.Id).Take(100).ToListAsync();
+        var paymentQuery = db.PaymentTransactions.AsQueryable();
+        if (!string.IsNullOrWhiteSpace(Transaction)) paymentQuery = paymentQuery.Where(x => x.MerchantReference.Contains(Transaction) || (x.ProviderTransactionNo != null && x.ProviderTransactionNo.Contains(Transaction)));
+        if (!string.IsNullOrWhiteSpace(PaymentMethod)) paymentQuery = paymentQuery.Where(x => x.Method == PaymentMethod);
+        if (!string.IsNullOrWhiteSpace(PaymentStatus)) paymentQuery = paymentQuery.Where(x => x.Status == PaymentStatus);
+        if (Date.HasValue) { var day = Date.Value.Date; paymentQuery = paymentQuery.Where(x => x.CreatedAt >= day && x.CreatedAt < day.AddDays(1)); }
+        Payments = await paymentQuery.OrderByDescending(x => x.Id).Take(100).ToListAsync();
     }
     public Task<IActionResult> OnPostMoveAsync(long id, int version, string next, bool confirmCod, string reason) => RunAsync(async () =>
     { await orders.MoveAsync(id, version, next, confirmCod, reason ?? ""); return RedirectToPage(); });

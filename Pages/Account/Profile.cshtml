@@ -1,0 +1,36 @@
+@page
+@model BookUs.Pages.Account.ProfileModel
+@{ ViewData["Title"] = "Hồ sơ của tôi"; }
+<h1>Hồ sơ của tôi</h1>
+@if (TempData["Notice"] is string notice) { <p role="status">@notice</p> }
+<form method="post" asp-page-handler="Profile">
+    <div asp-validation-summary="All"></div>
+    <p><label asp-for="Profile.DisplayName">Tên hiển thị</label><input asp-for="Profile.DisplayName" required maxlength="100" /></p>
+    <p><label asp-for="Profile.Email">Email</label><input asp-for="Profile.Email" type="email" required maxlength="256" /></p>
+    <p><label asp-for="Profile.Phone">Số điện thoại</label><input asp-for="Profile.Phone" type="tel" maxlength="30" /></p>
+    <button type="submit">Lưu hồ sơ</button>
+</form>
+<h2>Sổ địa chỉ</h2>
+@foreach (var item in Model.Addresses)
+{
+    <section>
+        <h3>@item.ReceiverName @(item.IsDefault ? "(mặc định)" : "")</h3>
+        <p>@item.ReceiverPhone — @item.Address</p>
+        <form method="post" asp-page-handler="Address" asp-route-id="@item.Id">
+            <p><label>Tên người nhận <input name="Address.ReceiverName" value="@item.ReceiverName" required maxlength="100" /></label></p>
+            <p><label>Số điện thoại <input name="Address.ReceiverPhone" value="@item.ReceiverPhone" required maxlength="30" /></label></p>
+            <p><label>Địa chỉ <textarea name="Address.Address" required maxlength="1000">@item.Address</textarea></label></p>
+            <p><label><input name="Address.IsDefault" type="checkbox" value="true" checked="@item.IsDefault" /> Mặc định</label></p>
+            <button type="submit">Lưu địa chỉ</button>
+        </form>
+        <form method="post" asp-page-handler="DeleteAddress" asp-route-id="@item.Id"><button type="submit">Xóa địa chỉ</button></form>
+    </section>
+}
+<h3>Thêm địa chỉ</h3>
+<form method="post" asp-page-handler="Address">
+    <p><label asp-for="Address.ReceiverName">Tên người nhận</label><input asp-for="Address.ReceiverName" required maxlength="100" /></p>
+    <p><label asp-for="Address.ReceiverPhone">Số điện thoại</label><input asp-for="Address.ReceiverPhone" required maxlength="30" /></p>
+    <p><label asp-for="Address.Address">Địa chỉ</label><textarea asp-for="Address.Address" required maxlength="1000"></textarea></p>
+    <p><label asp-for="Address.IsDefault"><input asp-for="Address.IsDefault" /> Mặc định</label></p>
+    <button type="submit">Thêm địa chỉ</button>
+</form>
