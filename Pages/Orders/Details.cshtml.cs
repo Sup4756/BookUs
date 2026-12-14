@@ -11,6 +11,8 @@ public class DetailsModel(ApplicationDbContext db, CurrentActor actor, OrderServ
     public Order Order { get; set; } = null!;
     public List<CancellationRequest> Requests { get; set; } = [];
     public List<PaymentTransaction> Payments { get; set; } = [];
+    public bool VnpayAttemptActive => Payments.Any(x => x.Method == "VNPAY" && x.Status == "Pending" &&
+        x.CreatedAt > DateTime.UtcNow.AddMinutes(-15));
     public List<RefundCase> Refunds { get; set; } = [];
     public List<OrderStatusHistory> History { get; set; } = [];
     public async Task<IActionResult> OnGetAsync(long id)
@@ -33,6 +35,11 @@ public class DetailsModel(ApplicationDbContext db, CurrentActor actor, OrderServ
     {
         var url = await payments.StartAsync(id, HttpContext.Connection.RemoteIpAddress?.ToString() ?? "127.0.0.1");
         return Redirect(url);
+    });
+    public Task<IActionResult> OnPostPayDemoAsync(long id) => RunAsync(async () =>
+    {
+        await payments.StartDemoAsync(id);
+        return RedirectToPage("/Orders/DemoPayment", new { id });
     });
 }
 

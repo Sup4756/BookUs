@@ -6,8 +6,8 @@
     <title>@(ViewData["Title"] != null ? ViewData["Title"] + " – BookUs" : "BookUs – Nền tảng bán sách & cộng đồng đọc sách")</title>
     <meta name="description" content="@(ViewData["MetaDescription"] ?? "BookUs – Mua sách trực tuyến, đánh giá và kết nối cộng đồng đọc sách Việt Nam.")" />
     <link rel="icon" href="~/favicon.ico" />
-    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/css/ui.css" asp-append-version="true" />
+    <link rel="stylesheet" href="/css/site.css" />
+    <link rel="stylesheet" href="/css/ui.css" />
 </head>
 <body class="@(Context.Request.Path.StartsWithSegments("/Admin") || Context.Request.Path.StartsWithSegments("/Moderation") ? "area-admin" : "")">
     <a class="skip-link" href="#main-content">Bỏ qua điều hướng, đến nội dung</a>
@@ -37,7 +37,6 @@
             <nav id="site-main-nav" class="site-header__nav" aria-label="Điều hướng chính">
                 <a asp-page="/Index" aria-current="@(Context.Request.Path == "/" ? "page" : null)">Trang chủ</a>
                 <a asp-page="/Books/Index">Danh mục sách</a>
-                <a asp-page="/Books/Index" asp-fragment="filter-form">Tìm kiếm</a>
                 <a asp-page="/Cart">Giỏ hàng</a>
                 @if (User.Identity?.IsAuthenticated == true)
                 {
@@ -87,7 +86,7 @@
             <nav class="admin-nav" aria-label="Điều hướng quản trị">
                 @if (User.IsInRole("Admin"))
                 {
-                    <a asp-page="/Admin/Books/Index">Sách</a><a asp-page="/Admin/Categories/Index">Danh mục</a><a asp-page="/Admin/Partners/Index" asp-route-tab="authors">Tác giả</a><a asp-page="/Admin/Partners/Index" asp-route-tab="publishers">Nhà xuất bản</a><a asp-page="/Admin/Books/Index" asp-fragment="inventory">Tồn kho</a><a asp-page="/Admin/Accounts/Index">Tài khoản và vai trò</a>
+                    <a asp-page="/Admin/Books/Index">Sách</a><a asp-page="/Admin/Categories/Index">Danh mục</a><a asp-page="/Admin/Partners/Index" asp-route-tab="authors">Tác giả</a><a asp-page="/Admin/Partners/Index" asp-route-tab="publishers">Nhà xuất bản</a><a asp-page="/Admin/Books/Index" asp-fragment="inventory">Tồn kho</a><a asp-page="/Admin/DiscountCodes/Index">Mã giảm giá</a><a asp-page="/Admin/Accounts/Index">Tài khoản và vai trò</a>
                 }
                 @if (User.IsInRole("Admin") || User.IsInRole("Staff") || User.IsInRole(BookUs.Security.AppRoles.LegacyStaff)) { <a asp-page="/Admin/Orders/Index">Đơn hàng</a><a asp-page="/Admin/Orders/Index" asp-fragment="payments">Giao dịch thanh toán</a> }
                 @if (User.IsInRole("Admin") || User.IsInRole("Moderator")) { <a asp-page="/Moderation/Queue">Kiểm duyệt</a> }
@@ -113,7 +112,7 @@
         </div>
     </footer>
 
-    <script src="~/js/site.js" asp-append-version="true"></script>
+    <script src="/js/site.js"></script>
     @await RenderSectionAsync("Scripts", required: false)
 
     <!-- Tab switching script -->

@@ -8,6 +8,55 @@ namespace BookUs.Services;
 
 public class PaymentService(ApplicationDbContext db, CurrentActor actor, IConfiguration config)
 {
+    public async Task<PaymentTransaction> StartDemoAsync(long orderId)
+    {
+        var user = await actor.RequireUserAsync();
+        await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+        var order = await db.Orders.SingleOrDefaultAsync(x => x.Id == orderId && x.UserId == user.Id)
+            ?? throw new UnauthorizedAccessException();
+        if (order.OrderStatus != "Pending" || order.PaymentMethod != "VNPAYDEMO" || order.PaymentStatus == "Paid")
+            throw new InvalidOperationException("Đơn không còn cho phép thanh toán Demo.");
+        var payment = await db.PaymentTransactions.SingleOrDefaultAsync(x => x.OrderId == orderId && x.Method == "VNPAYDEMO" && x.Status == "Pending");
+        if (payment is null)
+        {
+            payment = new PaymentTransaction
+            {
+                OrderId = order.Id, MerchantReference = "DEMO-" + Guid.NewGuid().ToString("N"),
+                Method = "VNPAYDEMO", Amount = order.TotalAmount
+            };
+            db.PaymentTransactions.Add(payment);
+            order.PaymentStatus = "Pending";
+            order.Version++;
+            await db.SaveChangesAsync();
+        }
+        await tx.CommitAsync();
+        return payment;
+    }
+
+    public async Task CompleteDemoAsync(long orderId)
+    {
+        var user = await actor.RequireUserAsync();
+        await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+        var order = await db.Orders.SingleOrDefaultAsync(x => x.Id == orderId && x.UserId == user.Id)
+            ?? throw new UnauthorizedAccessException();
+        if (order.PaymentMethod != "VNPAYDEMO" || order.OrderStatus != "Pending")
+            throw new InvalidOperationException("Đơn không còn cho phép thanh toán Demo.");
+        if (order.PaymentStatus == "Paid") return;
+        var payment = await db.PaymentTransactions.SingleOrDefaultAsync(x => x.OrderId == orderId && x.Method == "VNPAYDEMO" && x.Status == "Pending")
+            ?? throw new InvalidOperationException("Chưa có phiên thanh toán Demo.");
+        if (payment.CreatedAt > DateTime.UtcNow.AddSeconds(-5))
+            throw new InvalidOperationException("Vui lòng đợi đủ 5 giây để hoàn tất mô phỏng thanh toán.");
+        payment.Status = "Succeeded";
+        payment.ResponseCode = "DEMO";
+        payment.VerifiedAt = DateTime.UtcNow;
+        payment.Version++;
+        order.PaymentStatus = "Paid";
+        order.UpdatedAt = DateTime.UtcNow;
+        order.Version++;
+        await db.SaveChangesAsync();
+        await tx.CommitAsync();
+    }
+
     private (string Merchant, string Secret, string ReturnUrl) Settings()
     {
         var merchant = config["Vnpay:TmnCode"];
@@ -30,16 +79,21 @@ public class PaymentService(ApplicationDbContext db, CurrentActor actor, IConfig
             throw new InvalidOperationException("Đơn không còn cho phép thanh toán.");
         if (order.TotalAmount < 5000 || order.TotalAmount != decimal.Truncate(order.TotalAmount) || order.TotalAmount > 9999999999m)
             throw new InvalidOperationException("Số tiền đơn không phù hợp giới hạn giao dịch VNPAY Sandbox; không tự ghi nhận đã trả tiền.");
+        var nowUtc = DateTime.UtcNow;
+        if (await db.PaymentTransactions.AnyAsync(x => x.OrderId == order.Id && x.Method == "VNPAY" &&
+            x.Status == "Pending" && x.CreatedAt > nowUtc.AddMinutes(-15)))
+            throw new InvalidOperationException("Giao dịch VNPAY trước vẫn đang chờ xác nhận. Vui lòng đợi kết quả hoặc thử lại sau 15 phút.");
         var payment = new PaymentTransaction
         {
-            OrderId = order.Id, MerchantReference = Guid.NewGuid().ToString("N"), Method = "VNPAY", Amount = order.TotalAmount
+            OrderId = order.Id, MerchantReference = Guid.NewGuid().ToString("N"), Method = "VNPAY", Amount = order.TotalAmount,
+            CreatedAt = nowUtc
         };
         db.PaymentTransactions.Add(payment);
         order.PaymentStatus = "Pending";
         order.Version++;
         order.UpdatedAt = DateTime.UtcNow;
         await db.SaveChangesAsync();
-        var now = DateTimeOffset.UtcNow.ToOffset(TimeSpan.FromHours(7));
+        var now = new DateTimeOffset(nowUtc, TimeSpan.Zero).ToOffset(TimeSpan.FromHours(7));
         var values = new Dictionary<string, string>
         {
             ["vnp_Version"] = "2.1.0", ["vnp_Command"] = "pay", ["vnp_TmnCode"] = settings.Merchant,

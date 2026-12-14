@@ -7,6 +7,7 @@ public partial class ApplicationDbContext
     public DbSet<Cart> Carts => Set<Cart>();
     public DbSet<CartItem> CartItems => Set<CartItem>();
     public DbSet<Order> Orders => Set<Order>();
+    public DbSet<DiscountCode> DiscountCodes => Set<DiscountCode>();
     public DbSet<OrderItem> OrderItems => Set<OrderItem>();
     public DbSet<OrderStatusHistory> OrderStatusHistories => Set<OrderStatusHistory>();
     public DbSet<CancellationRequest> CancellationRequests => Set<CancellationRequest>();
@@ -33,11 +34,15 @@ public partial class ApplicationDbContext
         m.Entity<CartItem>().HasIndex(x => new { x.CartId, x.BookId }).IsUnique();
         m.Entity<CartItem>().ToTable(t => t.HasCheckConstraint("CK_CartItems_Quantity", "[Quantity] > 0"));
         m.Entity<Order>().HasIndex(x => x.Code).IsUnique();
+        m.Entity<DiscountCode>().HasIndex(x => x.Code).IsUnique();
+        m.Entity<DiscountCode>().Property(x => x.MinimumSubtotal).HasPrecision(18, 2);
+        m.Entity<DiscountCode>().Property(x => x.MaximumDiscount).HasPrecision(18, 2);
+        m.Entity<DiscountCode>().ToTable(t => t.HasCheckConstraint("CK_DiscountCodes_Rules", "[Percent] BETWEEN 1 AND 100 AND [MinimumSubtotal] >= 0 AND [MaximumDiscount] > 0"));
         m.Entity<Order>().Property(x => x.Version).IsConcurrencyToken();
         m.Entity<Order>().HasOne<ApplicationUser>().WithMany().HasForeignKey(x => x.UserId);
         m.Entity<Order>().HasMany(x => x.Items).WithOne(x => x.Order).HasForeignKey(x => x.OrderId);
         m.Entity<Order>().ToTable(t => t.HasCheckConstraint("CK_Orders_Amounts",
-            "[Subtotal] >= 0 AND [ShippingFee] >= 0 AND [UsedPoints] >= 0 AND [PointDiscountAmount] >= 0 AND [TotalAmount] = [Subtotal] + [ShippingFee] - [PointDiscountAmount]"));
+            "[Subtotal] >= 0 AND [ShippingFee] >= 0 AND [UsedPoints] >= 0 AND [PointDiscountAmount] >= 0 AND [CouponDiscountAmount] >= 0 AND [TotalAmount] = [Subtotal] + [ShippingFee] - [PointDiscountAmount] - [CouponDiscountAmount]"));
         m.Entity<OrderItem>().HasOne<Book>().WithMany().HasForeignKey(x => x.BookId);
         m.Entity<OrderItem>().HasIndex(x => new { x.OrderId, x.BookId }).IsUnique();
         m.Entity<OrderItem>().ToTable(t => t.HasCheckConstraint("CK_OrderItems_Quantity", "[Quantity] > 0 AND [UnitPriceSnapshot] >= 0"));

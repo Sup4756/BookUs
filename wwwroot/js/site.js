@@ -24,13 +24,31 @@
         const points = document.getElementById('Input_UsedPoints');
         const total = document.getElementById('checkout-total');
         const discount = document.getElementById('checkout-discount');
+        const couponInput = document.getElementById('Input_DiscountCode');
+        const couponAmount = document.getElementById('checkout-coupon-discount');
+        const couponFeedback = document.getElementById('coupon-feedback');
+        let appliedAmount = Number(couponAmount.textContent.replace(/[^0-9]/g, '')) || 0;
         const money = value => value.toLocaleString('en-US') + 'đ';
         const update = () => {
             const used = Math.min(Number(points.max), Math.max(0, Number(points.value) || 0)) * 100;
-            total.textContent = money(Number(checkout.dataset.subtotal) + Number(checkout.dataset.ship) - used);
+            const coupon = Math.min(appliedAmount, Number(checkout.dataset.subtotal) - used);
+            total.textContent = money(Number(checkout.dataset.subtotal) + Number(checkout.dataset.ship) - used - coupon);
             discount.textContent = money(used);
+            couponAmount.textContent = '−' + money(coupon);
         };
         points.addEventListener('input', update);
+        couponInput.addEventListener('input', () => { appliedAmount = 0; couponFeedback.textContent = ''; update(); });
+        document.getElementById('apply-coupon').addEventListener('click', async () => {
+            const code = couponInput.value.trim().toUpperCase();
+            couponInput.value = code;
+            try {
+                const response = await fetch('/Checkout?handler=CouponQuote&code=' + encodeURIComponent(code) + '&usedPoints=' + encodeURIComponent(points.value || '0'));
+                const result = await response.json();
+                appliedAmount = response.ok ? Number(result.amount) : 0;
+                couponFeedback.textContent = response.ok ? result.message : result.error;
+            } catch { appliedAmount = 0; couponFeedback.textContent = 'Chưa kiểm tra được mã. Vui lòng thử lại.'; }
+            update();
+        });
         update();
         const saved = document.getElementById('saved-address');
         if (saved) {

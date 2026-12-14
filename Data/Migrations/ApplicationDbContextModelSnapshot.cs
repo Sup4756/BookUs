@@ -586,6 +586,44 @@ namespace BookUs.Data.Migrations
                     b.ToTable("CommentLikes");
                 });
 
+            modelBuilder.Entity("BookUs.Models.DiscountCode", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<decimal>("MaximumDiscount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("MinimumSubtotal")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("Percent")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.ToTable("DiscountCodes", t =>
+                        {
+                            t.HasCheckConstraint("CK_DiscountCodes_Rules", "[Percent] BETWEEN 1 AND 100 AND [MinimumSubtotal] >= 0 AND [MaximumDiscount] > 0");
+                        });
+                });
+
             modelBuilder.Entity("BookUs.Models.InventoryAdjustment", b =>
                 {
                     b.Property<long>("Id")
@@ -755,6 +793,10 @@ namespace BookUs.Data.Migrations
                         .HasMaxLength(32)
                         .HasColumnType("nvarchar(32)");
 
+                    b.Property<decimal>("CouponDiscountAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
@@ -762,6 +804,10 @@ namespace BookUs.Data.Migrations
                         .IsRequired()
                         .HasMaxLength(3)
                         .HasColumnType("nvarchar(3)");
+
+                    b.Property<string>("DiscountCode")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
 
                     b.Property<int>("EarnVndPerPoint")
                         .HasColumnType("int");
@@ -844,7 +890,7 @@ namespace BookUs.Data.Migrations
 
                     b.ToTable("Orders", t =>
                         {
-                            t.HasCheckConstraint("CK_Orders_Amounts", "[Subtotal] >= 0 AND [ShippingFee] >= 0 AND [UsedPoints] >= 0 AND [PointDiscountAmount] >= 0 AND [TotalAmount] = [Subtotal] + [ShippingFee] - [PointDiscountAmount]");
+                            t.HasCheckConstraint("CK_Orders_Amounts", "[Subtotal] >= 0 AND [ShippingFee] >= 0 AND [UsedPoints] >= 0 AND [PointDiscountAmount] >= 0 AND [CouponDiscountAmount] >= 0 AND [TotalAmount] = [Subtotal] + [ShippingFee] - [PointDiscountAmount] - [CouponDiscountAmount]");
                         });
                 });
 

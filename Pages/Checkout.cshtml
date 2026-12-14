@@ -29,7 +29,7 @@
         </div>
         <hr class="ui-divider" />
         <h2>Thanh toán</h2>
-        <div class="ui-field"><label asp-for="Input.Method">Phương thức thanh toán</label><select asp-for="Input.Method"><option value="COD">Thanh toán khi nhận hàng (COD)</option><option value="VNPAY" disabled="@(!Model.VnpayAvailable)">VNPAY Sandbox @(!Model.VnpayAvailable ? "— chưa sẵn sàng" : "")</option></select><span asp-validation-for="Input.Method"></span></div>
+        <div class="ui-field"><label asp-for="Input.Method">Phương thức thanh toán</label><select asp-for="Input.Method"><option value="COD">Thanh toán khi nhận hàng (COD)</option><option value="VNPAYDEMO">VNPay QR Demo — mô phỏng, không chuyển tiền</option><option value="VNPAY" disabled="@(!Model.VnpayAvailable)">VNPAY Sandbox @(!Model.VnpayAvailable ? "— chưa sẵn sàng" : "")</option></select><span asp-validation-for="Input.Method"></span></div>
         <p class="ui-hint" style="margin-top:12px">Giao hàng được mô phỏng trong bản demo. Với COD, nhân viên ghi nhận thanh toán sau khi giao và thu tiền.</p>
         @if (!Model.VnpayAvailable) { <p class="ui-hint">VNPAY Sandbox đang chờ cấu hình. Bạn có thể tiếp tục với COD.</p> }
     </section>
@@ -37,7 +37,8 @@
         <h2>Đơn hàng của bạn</h2>
         @foreach (var item in Model.Cart.Items) { <div class="ui-record"><strong>@item.Book.Title</strong><p class="ui-hint">@item.Quantity × @item.Book.SalePrice.ToString("N0")đ</p></div> }
         <div class="ui-field" style="margin-top:20px"><label asp-for="Input.UsedPoints">Điểm muốn sử dụng</label><input asp-for="Input.UsedPoints" type="number" min="0" max="@maxPoints" step="1" aria-describedby="points-help" /><p id="points-help" class="ui-hint">Có @Model.Points điểm · Dùng tối đa @maxPoints điểm.<br />1 điểm = 100đ, giảm tối đa 50% tiền sách.</p><span asp-validation-for="Input.UsedPoints"></span></div>
-        <dl class="ui-definition"><div><dt>Tiền sách</dt><dd>@subtotal.ToString("N0")đ</dd></div><div><dt>Phí giao hàng</dt><dd>@Model.Shipping.ToString("N0")đ</dd></div><div><dt>Giảm từ điểm</dt><dd id="checkout-discount">@((Math.Max(0, Model.Input.UsedPoints) * 100).ToString("N0"))đ</dd></div><div class="ui-total"><dt>Cần thanh toán</dt><dd><output id="checkout-total">@((subtotal + Model.Shipping - Math.Max(0, Model.Input.UsedPoints) * 100).ToString("N0"))đ</output></dd></div></dl>
+        <div class="ui-field"><label asp-for="Input.DiscountCode">Mã giảm giá</label><div class="checkout-coupon"><input asp-for="Input.DiscountCode" maxlength="32" autocomplete="off" placeholder="Nhập mã giảm giá" /><button type="button" id="apply-coupon" class="btn btn-secondary">Áp dụng</button></div><span asp-validation-for="Input.DiscountCode"></span><p id="coupon-feedback" class="ui-hint" role="status"></p></div>
+        <dl class="ui-definition"><div><dt>Tiền sách</dt><dd>@subtotal.ToString("N0")đ</dd></div><div><dt>Phí giao hàng</dt><dd>@Model.Shipping.ToString("N0")đ</dd></div><div><dt>Giảm từ điểm</dt><dd id="checkout-discount">@((Math.Max(0, Model.Input.UsedPoints) * 100).ToString("N0"))đ</dd></div><div><dt>Mã giảm giá</dt><dd id="checkout-coupon-discount">−@Model.CouponDiscount.ToString("N0")đ</dd></div><div class="ui-total"><dt>Cần thanh toán</dt><dd><output id="checkout-total">@((subtotal + Model.Shipping - Math.Max(0, Model.Input.UsedPoints) * 100 - Model.CouponDiscount).ToString("N0"))đ</output></dd></div></dl>
         <div class="ui-actions"><button type="submit">Xác nhận đặt hàng</button><a asp-page="/Cart">Sửa giỏ hàng</a></div>
         <p class="ui-hint" style="margin-top:16px">Giá, tồn kho và điểm sẽ được kiểm tra lại khi tạo đơn.</p>
     </aside>

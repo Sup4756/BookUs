@@ -27,7 +27,7 @@ public class OrderService(ApplicationDbContext db, CurrentActor actor, IDataProt
     {
         Validator.ValidateObject(input, new ValidationContext(input), true);
         if (string.IsNullOrWhiteSpace(input.ReceiverName) || string.IsNullOrWhiteSpace(input.ReceiverPhone) ||
-            string.IsNullOrWhiteSpace(input.Address) || input.Method is not ("COD" or "VNPAY"))
+            string.IsNullOrWhiteSpace(input.Address) || input.Method is not ("COD" or "VNPAY" or "VNPAYDEMO"))
             throw new InvalidOperationException("Thông tin giao hàng hoặc phương thức thanh toán không hợp lệ.");
         var user = await actor.RequireUserAsync();
         CheckoutTicket ticket;
@@ -51,6 +51,8 @@ public class OrderService(ApplicationDbContext db, CurrentActor actor, IDataProt
             var account = await db.PointAccounts.SingleAsync(x => x.UserId == user.Id);
             var subtotal = cart.Items.Sum(x => x.Book.SalePrice * x.Quantity);
             var discount = PaymentRules.Discount(subtotal, input.UsedPoints, account.Balance);
+            var code = input.DiscountCode?.Trim().ToUpperInvariant();
+            var couponDiscount = Math.Min(await QuoteDiscountAsync(code, subtotal), subtotal - discount);
             var shipping = config.GetValue<decimal>("Checkout:ShippingFee", 25000m);
             if (shipping < 0 || shipping != decimal.Truncate(shipping))
                 throw new InvalidOperationException("Phí giao hàng chưa được cấu hình hợp lệ.");
@@ -60,7 +62,8 @@ public class OrderService(ApplicationDbContext db, CurrentActor actor, IDataProt
                 ReceiverPhone = input.ReceiverPhone.Trim(), ReceiverEmail = input.ReceiverEmail?.Trim(),
                 AddressSnapshot = input.Address.Trim(), Note = input.Note?.Trim(), PaymentMethod = input.Method,
                 Subtotal = subtotal, ShippingFee = shipping, UsedPoints = input.UsedPoints,
-                PointDiscountAmount = discount, TotalAmount = subtotal + shipping - discount
+                PointDiscountAmount = discount, DiscountCode = string.IsNullOrEmpty(code) ? null : code,
+                CouponDiscountAmount = couponDiscount, TotalAmount = subtotal + shipping - discount - couponDiscount
             };
             foreach (var item in cart.Items)
             {
@@ -99,9 +102,21 @@ public class OrderService(ApplicationDbContext db, CurrentActor actor, IDataProt
             order.ReceiverPhone != input.ReceiverPhone.Trim() || order.ReceiverEmail != input.ReceiverEmail?.Trim() ||
             order.AddressSnapshot != input.Address.Trim() || order.Note != input.Note?.Trim() ||
             order.PaymentMethod != input.Method || order.UsedPoints != input.UsedPoints ||
+            order.DiscountCode != (string.IsNullOrWhiteSpace(input.DiscountCode) ? null : input.DiscountCode.Trim().ToUpperInvariant()) ||
             !order.Items.OrderBy(x => x.BookId).Select(x => new CheckoutLine(x.BookId, x.Quantity, x.UnitPriceSnapshot)).SequenceEqual(ticket.Lines))
             throw new InvalidOperationException("Mã checkout đã dùng với nội dung khác; vui lòng mở phiên checkout mới.");
         return order;
+    }
+
+    public async Task<decimal> QuoteDiscountAsync(string? code, decimal subtotal)
+    {
+        if (string.IsNullOrWhiteSpace(code)) return 0;
+        code = code.Trim().ToUpperInvariant();
+        var coupon = await db.DiscountCodes.AsNoTracking().SingleOrDefaultAsync(x => x.Code == code && x.IsActive);
+        if (coupon is null) throw new InvalidOperationException("Mã giảm giá không tồn tại hoặc đã ngừng áp dụng.");
+        if (subtotal < coupon.MinimumSubtotal)
+            throw new InvalidOperationException($"Mã này áp dụng cho tiền sách từ {coupon.MinimumSubtotal:N0}đ.");
+        return Math.Min(decimal.Floor(subtotal * coupon.Percent / 100m), coupon.MaximumDiscount);
     }
 
     public async Task RequestCancelAsync(long orderId, string reason)
@@ -153,7 +168,7 @@ public class OrderService(ApplicationDbContext db, CurrentActor actor, IDataProt
                     Amount = order.TotalAmount, Status = "Succeeded", VerifiedAt = DateTime.UtcNow, ConfirmedByUserId = staff.Id
                 });
             }
-            var earned = checked((long)decimal.Floor((order.Subtotal - order.PointDiscountAmount) / order.EarnVndPerPoint));
+            var earned = checked((long)decimal.Floor((order.Subtotal - order.PointDiscountAmount - order.CouponDiscountAmount) / order.EarnVndPerPoint));
             if (earned > 0 && !await db.PointTransactions.AnyAsync(x => x.OrderId == order.Id && x.Kind == "Earn"))
                 ApplyPoints(await db.PointAccounts.SingleAsync(x => x.UserId == order.UserId), order, "Earn", earned, staff.Id);
         }

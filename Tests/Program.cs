@@ -169,7 +169,7 @@ async Task<T> As<T>(string? userId, Func<IServiceProvider, Task<T>> action)
 }
 async Task Do(string? userId, Func<IServiceProvider, Task> action) =>
     await As(userId, async s => { await action(s); return true; });
-async Task<(Order Order, CheckoutInput Input)> Place(string method = "COD", long points = 0)
+async Task<(Order Order, CheckoutInput Input)> Place(string method = "COD", long points = 0, string? discountCode = null)
 {
     return await As(customerId, async s =>
     {
@@ -180,7 +180,7 @@ async Task<(Order Order, CheckoutInput Input)> Place(string method = "COD", long
         var cart = await carts.GetAsync();
         var service = s.GetRequiredService<OrderService>();
         var input = new CheckoutInput { ReceiverName = "Test buyer", ReceiverPhone = "0900000000",
-            Address = "Test address", Method = method, UsedPoints = points, Ticket = await service.MakeTicketAsync(cart) };
+            Address = "Test address", Method = method, UsedPoints = points, DiscountCode = discountCode, Ticket = await service.MakeTicketAsync(cart) };
         return (await service.CreateAsync(input), input);
     });
 }
@@ -206,6 +206,21 @@ Check(CatalogRules.IsIsbn13(null), "ISBN optional");
 Check(!CatalogRules.IsCoverPath("/images/books/../../file.jpg"), "cover path traversal rejected");
 Check(PaymentRules.Discount(200000, 500, 1000) == 50000 && PaymentRules.Earn(200000, 50000) == 15, "point formula");
 await Reject(() => Task.Run(() => PaymentRules.Discount(200000, 1001, 2000)), "point discount capped at 50%");
+await Do(adminId, async s =>
+{
+    var db = s.GetRequiredService<ApplicationDbContext>();
+    db.DiscountCodes.Add(new DiscountCode { Code = "SALE20", Percent = 20, MinimumSubtotal = 50000, MaximumDiscount = 20000 });
+    await db.SaveChangesAsync();
+});
+await Do(customerId, async s =>
+{
+    var service = s.GetRequiredService<OrderService>();
+    Check(await service.QuoteDiscountAsync(" sale20 ", 50000) == 10000 &&
+        await service.QuoteDiscountAsync("SALE20", 200000) == 20000,
+        "coupon requires 50k and caps 20 percent at 20k");
+    await Reject(() => service.QuoteDiscountAsync("SALE20", 49999), "coupon minimum is enforced");
+    await Reject(() => service.QuoteDiscountAsync("UNKNOWN", 200000), "unknown coupon rejected");
+});
 await Reject(() => Do(null, async s => await s.GetRequiredService<OrderService>().CreateAsync(new CheckoutInput
 { ReceiverName = "x", ReceiverPhone = "x", Address = "x", Ticket = "invalid" })), "guest cannot checkout");
 
@@ -411,7 +426,13 @@ var (vnp, _) = await Place("VNPAY");
 var refs = await As(customerId, async s =>
 {
     var service = s.GetRequiredService<PaymentService>();
-    await service.StartAsync(vnp.Id, "127.0.0.1"); await service.StartAsync(vnp.Id, "127.0.0.1");
+    await service.StartAsync(vnp.Id, "127.0.0.1");
+    await Reject(() => service.StartAsync(vnp.Id, "127.0.0.1"), "active VNPAY attempt blocks duplicate payment link");
+    var data = s.GetRequiredService<ApplicationDbContext>();
+    var first = await data.PaymentTransactions.SingleAsync(x => x.OrderId == vnp.Id);
+    first.CreatedAt = DateTime.UtcNow.AddMinutes(-16);
+    await data.SaveChangesAsync();
+    await service.StartAsync(vnp.Id, "127.0.0.1");
     return await s.GetRequiredService<ApplicationDbContext>().PaymentTransactions.Where(x => x.OrderId == vnp.Id).OrderBy(x => x.Id).Select(x => x.MerchantReference).ToArrayAsync();
 });
 await Reject(() => Do(staffId, s => s.GetRequiredService<OrderService>().MoveAsync(vnp.Id, 2, "Preparing", false, "")), "unpaid VNPAY cannot prepare");
@@ -522,6 +543,8 @@ using var customerClient = Client(); await Login(customerClient, "customer@examp
 Check((await customerClient.GetAsync("/Account/Profile")).StatusCode == HttpStatusCode.OK, "HTTP owner can open profile");
 Check((await customerClient.GetAsync("/Orders")).StatusCode == HttpStatusCode.OK, "HTTP Customer can see own order list");
 Check((await customerClient.GetAsync("/Moderation/Queue")).StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.Redirect, "HTTP customer denied moderation queue");
+Check((await customerClient.GetAsync("/Admin/DiscountCodes")).StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.Redirect,
+    "HTTP customer denied discount administration");
 Check((await customerClient.GetAsync("/Reports/Index")).StatusCode == HttpStatusCode.OK, "HTTP customer opens own reports");
 foreach (var path in new[] { "/Admin/Books", "/Admin/Categories", "/Admin/Accounts", "/Admin/Orders" })
     Check((await customerClient.GetAsync(path)).StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.Redirect,
@@ -529,6 +552,79 @@ foreach (var path in new[] { "/Admin/Books", "/Admin/Categories", "/Admin/Accoun
 Check((await customerClient.PostAsync("/api/orders", new StringContent("{}", System.Text.Encoding.UTF8, "application/json"))).StatusCode == HttpStatusCode.BadRequest, "HTTP authenticated API requires antiforgery");
 Check((await customerClient.GetAsync("/api/orders/" + cod.Id)).StatusCode == HttpStatusCode.OK, "HTTP owner can read own order");
 Check((await customerClient.GetAsync("/Orders/Details/" + cod.Id)).StatusCode == HttpStatusCode.OK, "HTTP Customer can open own order details");
+var (checkoutVnp, checkoutInput) = await Place("VNPAY");
+var (couponOrder, _) = await Place("COD", 0, " sale20 ");
+Check(couponOrder.DiscountCode == "SALE20" && couponOrder.CouponDiscountAmount == 20000 &&
+    couponOrder.TotalAmount == couponOrder.Subtotal + couponOrder.ShippingFee - 20000,
+    "checkout saves coupon snapshot and discounted total");
+var (demoOrder, _) = await Place("VNPAYDEMO");
+await As(customerId, async s =>
+{
+    var demoPayments = s.GetRequiredService<PaymentService>();
+    var first = await demoPayments.StartDemoAsync(demoOrder.Id);
+    var repeated = await demoPayments.StartDemoAsync(demoOrder.Id);
+    Check(first.Id == repeated.Id, "Demo payment start is idempotent");
+    await Reject(() => demoPayments.CompleteDemoAsync(demoOrder.Id), "Demo payment cannot complete before five seconds");
+    var db = s.GetRequiredService<ApplicationDbContext>();
+    first.CreatedAt = DateTime.UtcNow.AddSeconds(-6);
+    await db.SaveChangesAsync();
+    await demoPayments.CompleteDemoAsync(demoOrder.Id);
+    Check(await db.Orders.AnyAsync(x => x.Id == demoOrder.Id && x.PaymentMethod == "VNPAYDEMO" && x.PaymentStatus == "Paid") &&
+        await db.PaymentTransactions.AnyAsync(x => x.Id == first.Id && x.Method == "VNPAYDEMO" && x.Status == "Succeeded" && x.ResponseCode == "DEMO"),
+        "Demo payment records a separately labeled simulated receipt");
+    return true;
+});
+await As(otherId, async s => { await Reject(() => s.GetRequiredService<PaymentService>().StartDemoAsync(demoOrder.Id),
+    "Other customer cannot open Demo payment"); return true; });
+var (httpDemoOrder, httpDemoInput) = await Place("VNPAYDEMO");
+var demoToken = await Token(customerClient, "/Orders/Details/" + httpDemoOrder.Id);
+var demoCheckout = await customerClient.PostAsync("/Checkout", new FormUrlEncodedContent(new Dictionary<string, string>
+{
+    ["Input.ReceiverName"] = httpDemoInput.ReceiverName, ["Input.ReceiverPhone"] = httpDemoInput.ReceiverPhone,
+    ["Input.Address"] = httpDemoInput.Address, ["Input.Method"] = "VNPAYDEMO", ["Input.UsedPoints"] = "0",
+    ["Input.Ticket"] = httpDemoInput.Ticket, ["__RequestVerificationToken"] = demoToken
+}));
+Check(demoCheckout.StatusCode == HttpStatusCode.Redirect &&
+    demoCheckout.Headers.Location?.ToString().Contains($"/Orders/DemoPayment/{httpDemoOrder.Id}") == true,
+    "HTTP Demo checkout opens QR page");
+Check((await customerClient.GetStringAsync($"/Orders/DemoPayment/{httpDemoOrder.Id}")).Contains("Mã QR chỉ minh họa"),
+    "Demo QR page states no real money is transferred");
+using var demoOtherClient = Client(); await Login(demoOtherClient, "other@example.test");
+Check((await demoOtherClient.GetAsync($"/Orders/DemoPayment/{httpDemoOrder.Id}")).StatusCode == HttpStatusCode.NotFound,
+    "Another customer cannot view Demo QR page");
+var checkoutToken = await Token(customerClient, "/Orders/Details/" + checkoutVnp.Id);
+var checkoutResponse = await customerClient.PostAsync("/Checkout", new FormUrlEncodedContent(new Dictionary<string, string>
+{
+    ["Input.ReceiverName"] = checkoutInput.ReceiverName, ["Input.ReceiverPhone"] = checkoutInput.ReceiverPhone,
+    ["Input.Address"] = checkoutInput.Address, ["Input.Method"] = "VNPAY", ["Input.UsedPoints"] = "0",
+    ["Input.Ticket"] = checkoutInput.Ticket, ["__RequestVerificationToken"] = checkoutToken
+}));
+Check(checkoutResponse.StatusCode == HttpStatusCode.Redirect &&
+    checkoutResponse.Headers.Location?.Host == "sandbox.vnpayment.vn", "HTTP VNPAY checkout opens sandbox directly");
+var checkoutReference = await As(customerId, async s => await s.GetRequiredService<ApplicationDbContext>().PaymentTransactions
+    .Where(x => x.OrderId == checkoutVnp.Id).Select(x => x.MerchantReference).SingleAsync());
+var returnValues = Callback(checkoutReference, "2001", checked((long)(checkoutVnp.TotalAmount * 100)));
+string ReturnPath(Dictionary<string, string> values) => "/payments/vnpay/return?" + VnpayProtocol.Canonical(values) +
+    "&vnp_SecureHash=" + values["vnp_SecureHash"];
+var returnResponse = await customerClient.GetAsync(ReturnPath(returnValues));
+Check(returnResponse.StatusCode == HttpStatusCode.Redirect &&
+    returnResponse.Headers.Location?.ToString().Contains($"/Orders/Details/{checkoutVnp.Id}") == true,
+    "verified VNPAY return redirects owner to order");
+var pendingDetail = await customerClient.GetStringAsync("/Orders/Details/" + checkoutVnp.Id);
+Check(WebUtility.HtmlDecode(pendingDetail).Contains("đang chờ xác nhận thanh toán tự động") &&
+    await As(customerId, async s => await s.GetRequiredService<ApplicationDbContext>().Orders
+        .AnyAsync(x => x.Id == checkoutVnp.Id && x.PaymentStatus == "Pending")),
+    "return page explains pending IPN without marking order paid");
+Check(WebUtility.HtmlDecode(pendingDetail).Contains("Giao dịch VNPAY đang chờ xác nhận") &&
+    !pendingDetail.Contains("handler=Pay"), "pending VNPAY order does not invite an immediate duplicate payment");
+var tamperedReturn = new Dictionary<string, string>(returnValues) { ["vnp_Amount"] = "100" };
+Check((await customerClient.GetAsync(ReturnPath(tamperedReturn))).StatusCode == HttpStatusCode.Redirect &&
+    WebUtility.HtmlDecode(await customerClient.GetStringAsync("/Orders/Details/" + checkoutVnp.Id)).Contains("Không xác thực được kết quả"),
+    "tampered return shows warning without changing payment");
+await Do(null, async s => Check(await s.GetRequiredService<PaymentService>().ReceiveAsync(returnValues) == "00", "verified IPN settles checkout order"));
+await customerClient.GetAsync(ReturnPath(returnValues));
+Check(WebUtility.HtmlDecode(await customerClient.GetStringAsync("/Orders/Details/" + checkoutVnp.Id)).Contains("đã xác nhận thanh toán VNPAY"),
+    "return page confirms payment only after IPN");
 using var otherClient = Client(); await Login(otherClient, "other@example.test");
 Check((await otherClient.GetAsync("/api/orders/" + cod.Id)).StatusCode == HttpStatusCode.NotFound, "HTTP another user's order hidden");
 Check((await otherClient.GetAsync("/Orders/Details/" + cod.Id)).StatusCode == HttpStatusCode.NotFound, "HTTP direct order URL cannot expose another Customer's order");
@@ -537,6 +633,8 @@ Check(home.Contains("Chưa có ảnh bìa") && home.Contains("data-cover-fallbac
 Check(!home.Contains("<script>display as text</script>"), "review input not injected into home");
 using var adminClient = Client(); await Login(adminClient, "admin@example.test");
 Check((await adminClient.GetAsync("/Admin/Books")).StatusCode == HttpStatusCode.OK, "HTTP Admin opens catalog administration");
+Check((await adminClient.GetAsync("/Admin/DiscountCodes")).StatusCode == HttpStatusCode.OK,
+    "HTTP Admin opens discount administration");
 Check((await adminClient.GetAsync("/Admin/Accounts")).StatusCode == HttpStatusCode.OK, "HTTP Admin opens account administration");
 Check((await adminClient.GetAsync("/Admin/Orders")).StatusCode == HttpStatusCode.OK, "HTTP Admin opens order queue");
 Check((await adminClient.GetAsync("/Moderation/Queue")).StatusCode == HttpStatusCode.OK, "HTTP Admin reads moderation queue");
@@ -611,10 +709,10 @@ using (var invalid = new MultipartFormDataContent())
         "invalid image bytes keep the create form open without saving a book");
 }
 var accountsHtml = await adminClient.GetStringAsync("/Admin/Accounts");
-var legacyRowStart = accountsHtml.IndexOf("<strong>legacy-runtime@example.test</strong>", StringComparison.Ordinal);
+var legacyRowStart = accountsHtml.IndexOf("<summary>legacy-runtime@example.test", StringComparison.Ordinal);
 var legacyRowEnd = legacyRowStart < 0 ? -1 : accountsHtml.IndexOf("</form>", legacyRowStart, StringComparison.Ordinal);
 var legacyRow = legacyRowStart >= 0 && legacyRowEnd > legacyRowStart ? accountsHtml[legacyRowStart..legacyRowEnd] : "";
-Check(legacyRow.Contains("value=\"Staff\" checked", StringComparison.Ordinal) &&
+Check(Regex.IsMatch(legacyRow, "<input(?=[^>]*value=\"Staff\")(?=[^>]*checked)[^>]*>") &&
     !legacyRow.Contains("value=\"OrderStaff\"", StringComparison.Ordinal),
     "Admin account UI presents the legacy role as canonical Staff only");
 var categoriesHtml = await adminClient.GetStringAsync("/Admin/Categories");

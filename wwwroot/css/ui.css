@@ -225,6 +225,13 @@ html:not(.has-ui-js) button[onclick*="resetForm"], html:not(.has-ui-js) button[o
 .book-card__body { padding: 16px 0 24px; }
 .book-card__cover { height: 230px; }
 .book-card__btn { border-radius: 0 0 7px 7px !important; }
+.checkout-coupon { display:flex; gap:.5rem; }
+.checkout-coupon input { flex:1; min-width:0; }
+.checkout-coupon button { white-space:nowrap; }
+.discount-admin-form { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:1rem; align-items:end; }
+.discount-admin-form .ui-actions { grid-column:1/-1; }
+.site-main button.book-card__btn--primary { background:#fff; border-color:#8e5528; color:#8e5528; }
+.site-main button.book-card__btn--primary:hover:not(:disabled) { background:#f8efe5; border-color:#70411f; color:#70411f; }
 .book-card__badge-discount { background: #71451f; }
 .book-detail__cover-main { max-height: 480px; }
 .book-detail__meta, .book-detail__stock, .book-detail__qty-label, .book-detail__rating-count, .specs dt { font-size: .9375rem; color: var(--ui-muted); }

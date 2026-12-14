@@ -9,6 +9,7 @@ public sealed class CheckoutInput
     [Required(ErrorMessage = "Vui lòng nhập địa chỉ giao hàng."), MaxLength(1000)] public string Address { get; set; } = "";
     [MaxLength(500)] public string? Note { get; set; }
     [Required] public string Method { get; set; } = "COD";
+    [MaxLength(32)] public string? DiscountCode { get; set; }
     [Range(0, long.MaxValue, ErrorMessage = "Số điểm phải là số nguyên không âm.")] public long UsedPoints { get; set; }
     [Required] public string Ticket { get; set; } = "";
 }
@@ -25,6 +26,6 @@ public static class PaymentRules
     public static long Earn(decimal subtotal, decimal discount) => checked((long)decimal.Floor((subtotal - discount) / 10000m));
     public static bool CanPrepare(string method, string paymentStatus) => method == "COD" || paymentStatus == "Paid";
     public static bool CanComplete(string method, string paymentStatus, bool confirmsCod) =>
-        method == "COD" ? confirmsCod && paymentStatus == "Unpaid" : method == "VNPAY" && paymentStatus == "Paid";
+        method == "COD" ? confirmsCod && paymentStatus == "Unpaid" : method is "VNPAY" or "VNPAYDEMO" && paymentStatus == "Paid";
 }
 

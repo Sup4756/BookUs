@@ -4,11 +4,12 @@ using BookUs.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using System.Globalization;
 namespace BookUs.Controllers;
 
 [ApiController]
 [Route("payments/vnpay")]
-public class PaymentsController(PaymentService payments, ApplicationDbContext db, CurrentActor actor, ILogger<PaymentsController> logger) : ControllerBase
+public class PaymentsController(PaymentService payments, ApplicationDbContext db, CurrentActor actor, IConfiguration config, ILogger<PaymentsController> logger) : Controller
 {
     [AllowAnonymous]
     [HttpGet("ipn")]
@@ -30,12 +31,29 @@ public class PaymentsController(PaymentService payments, ApplicationDbContext db
     [HttpGet("return")]
     public async Task<IActionResult> Return()
     {
+        if (Request.Query.Any(x => x.Value.Count != 1)) return BadRequest();
         var user = await actor.RequireUserAsync();
         var reference = Request.Query["vnp_TxnRef"].ToString();
-        var orderId = await db.PaymentTransactions.Where(x => x.MerchantReference == reference)
-            .Join(db.Orders.Where(x => x.UserId == user.Id), p => p.OrderId, o => o.Id, (p, o) => (long?)o.Id).SingleOrDefaultAsync();
-        if (orderId is null) return NotFound();
-        return RedirectToPage("/Orders/Details", new { id = orderId.Value });
+        var payment = await db.PaymentTransactions.Where(x => x.MerchantReference == reference && x.Method == "VNPAY")
+            .Join(db.Orders.Where(x => x.UserId == user.Id), p => p.OrderId, o => o.Id,
+                (p, o) => new { OrderId = o.Id, p.Amount, o.PaymentStatus }).SingleOrDefaultAsync();
+        if (payment is null) return NotFound();
+        var values = Request.Query.ToDictionary(x => x.Key, x => x.Value.ToString(), StringComparer.Ordinal);
+        var verified = VnpayProtocol.Verify(values, config["Vnpay:HashSecret"] ?? "") &&
+            values.GetValueOrDefault("vnp_TmnCode") == config["Vnpay:TmnCode"] &&
+            long.TryParse(values.GetValueOrDefault("vnp_Amount"), NumberStyles.None, CultureInfo.InvariantCulture, out var returnedAmount) &&
+            returnedAmount == payment.Amount * 100;
+        if (!verified)
+            TempData["Error"] = "Không xác thực được kết quả trả về từ VNPAY. Trạng thái đơn chưa thay đổi.";
+        else if (payment.PaymentStatus == "Paid")
+            TempData["Notice"] = "BookUs đã xác nhận thanh toán VNPAY cho đơn này.";
+        else if (payment.PaymentStatus is "RefundRequired" or "Refunded")
+            TempData["Notice"] = "Đơn đã hủy sau khi thanh toán. Vui lòng xem trạng thái hoàn tiền trong chi tiết đơn.";
+        else if (values.GetValueOrDefault("vnp_ResponseCode") == "00" && values.GetValueOrDefault("vnp_TransactionStatus") == "00")
+            TempData["Notice"] = "VNPAY đã chuyển bạn về BookUs. Đơn đang chờ xác nhận thanh toán tự động; vui lòng tải lại sau ít phút.";
+        else
+            TempData["Error"] = "Giao dịch VNPAY chưa thành công. Vui lòng xem trạng thái trong chi tiết đơn trước khi thử lại.";
+        return RedirectToPage("/Orders/Details", new { id = payment.OrderId });
     }
 }
 

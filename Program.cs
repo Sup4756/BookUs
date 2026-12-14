@@ -16,6 +16,7 @@ builder.Services.AddRazorPages(options =>
     options.Conventions.AuthorizeFolder("/Admin/Books", AppPolicies.Catalog);
     options.Conventions.AuthorizeFolder("/Admin/Categories", AppPolicies.Catalog);
     options.Conventions.AuthorizeFolder("/Admin/Partners", AppPolicies.Catalog);
+    options.Conventions.AuthorizeFolder("/Admin/DiscountCodes", AppPolicies.Catalog);
     options.Conventions.AuthorizeFolder("/Admin/Accounts", AppPolicies.Accounts);
     options.Conventions.AuthorizeFolder("/Admin/Orders", AppPolicies.Orders);
     options.Conventions.AuthorizeFolder("/Orders");

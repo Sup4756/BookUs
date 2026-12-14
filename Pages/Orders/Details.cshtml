@@ -36,10 +36,18 @@
     <aside class="ui-stack">
         <section class="ui-panel">
             <h2>Thanh toán</h2><p><span class="ui-status" data-state="@Model.Order.PaymentStatus">@BookUs.Services.OrderLabels.Payment(Model.Order.PaymentStatus)</span> · @Model.Order.PaymentMethod</p>
-            <dl class="ui-definition"><div><dt>Tiền sách</dt><dd>@Model.Order.Subtotal.ToString("N0")đ</dd></div><div><dt>Phí giao hàng</dt><dd>@Model.Order.ShippingFee.ToString("N0")đ</dd></div><div><dt>Giảm từ @Model.Order.UsedPoints điểm</dt><dd>−@Model.Order.PointDiscountAmount.ToString("N0")đ</dd></div><div class="ui-total"><dt>Tổng tiền</dt><dd>@Model.Order.TotalAmount.ToString("N0")đ</dd></div></dl>
+            <dl class="ui-definition"><div><dt>Tiền sách</dt><dd>@Model.Order.Subtotal.ToString("N0")đ</dd></div><div><dt>Phí giao hàng</dt><dd>@Model.Order.ShippingFee.ToString("N0")đ</dd></div><div><dt>Giảm từ @Model.Order.UsedPoints điểm</dt><dd>−@Model.Order.PointDiscountAmount.ToString("N0")đ</dd></div>@if (Model.Order.DiscountCode is not null) { <div><dt>Mã @Model.Order.DiscountCode</dt><dd>−@Model.Order.CouponDiscountAmount.ToString("N0")đ</dd></div> }<div class="ui-total"><dt>Tổng tiền</dt><dd>@Model.Order.TotalAmount.ToString("N0")đ</dd></div></dl>
             @if (Model.Order.OrderStatus == "Pending" && Model.Order.PaymentMethod == "VNPAY" && Model.Order.PaymentStatus is "Unpaid" or "Pending")
-            { <form method="post" asp-page-handler="Pay" class="ui-actions" data-ui-submit><button type="submit">Thanh toán / thử lại VNPAY</button></form> }
+            {
+                @if (Model.VnpayAttemptActive) { <p class="ui-notice">Giao dịch VNPAY đang chờ xác nhận. Vui lòng tải lại trang sau ít phút; có thể thử lại khi yêu cầu thanh toán hết hạn sau 15 phút.</p> }
+                else { <form method="post" asp-page-handler="Pay" class="ui-actions" data-ui-submit><button type="submit">@((Model.Payments.Count == 0) ? "Thanh toán VNPAY" : "Thử lại thanh toán VNPAY")</button></form> }
+            }
+            @if (Model.Order.OrderStatus == "Pending" && Model.Order.PaymentMethod == "VNPAYDEMO" && Model.Order.PaymentStatus != "Paid")
+            {
+                <form method="post" asp-page-handler="PayDemo" class="ui-actions" data-ui-submit><button type="submit">Mở QR thanh toán Demo</button></form>
+            }
             @if (Model.Order.PaymentMethod == "COD") { <p class="ui-hint">Thanh toán khi nhận hàng. Bản demo mô phỏng việc giao và thu tiền qua tài khoản nghiệp vụ.</p> }
+            else if (Model.Order.PaymentMethod == "VNPAYDEMO") { <p class="ui-hint">Thanh toán Demo chỉ mô phỏng để thử quy trình mua hàng; không có tiền thật được chuyển.</p> }
             else { <p class="ui-hint">VNPAY Sandbox là môi trường thử nghiệm. Trạng thái chỉ cập nhật sau khi BookUs nhận xác nhận giao dịch hợp lệ.</p> }
         </section>
         @if (Model.Payments.Count > 0 || Model.Refunds.Count > 0)

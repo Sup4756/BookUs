@@ -1,0 +1,29 @@
+@page "{id:long}"
+@model BookUs.Pages.Orders.DemoPaymentModel
+@{ ViewData["Title"] = "Thanh toán VNPay QR Demo"; }
+<nav class="breadcrumb" aria-label="Đường dẫn"><a asp-page="/Orders/Index">Đơn hàng của tôi</a><span>/</span><span>VNPay QR Demo</span></nav>
+<section class="demo-payment ui-panel">
+    <h1>Thanh toán VNPay QR Demo</h1>
+    <p class="ui-hint">Mã QR chỉ minh họa. Không quét mã hoặc chuyển tiền thật.</p>
+    <div class="demo-payment__qr" role="img" aria-label="Mã QR minh họa, không dùng để chuyển tiền"><span>DEMO</span></div>
+    <p>Đơn <strong>@Model.Order.Code</strong> · <strong>@Model.Order.TotalAmount.ToString("N0")đ</strong></p>
+    <p id="demo-countdown" role="status">Hoàn tất mô phỏng sau <span>@Model.RemainingSeconds</span> giây...</p>
+    <form method="post" id="demo-complete-form"><button type="submit" class="btn btn-primary" disabled>Hoàn tất thanh toán Demo</button></form>
+    <p class="ui-hint">Sau khi hoàn tất, bạn sẽ được chuyển đến chi tiết đơn hàng.</p>
+</section>
+<script>
+(() => {
+    const form = document.getElementById('demo-complete-form');
+    const button = form.querySelector('button');
+    const seconds = document.querySelector('#demo-countdown span');
+    let left = Number(seconds.textContent);
+    const tick = () => {
+        left--;
+        seconds.textContent = String(Math.max(0, left));
+        if (left <= 0) { button.disabled = false; form.requestSubmit(); return; }
+        setTimeout(tick, 1000);
+    };
+    if (left <= 0) { button.disabled = false; form.requestSubmit(); }
+    else setTimeout(tick, 1000);
+})();
+</script>

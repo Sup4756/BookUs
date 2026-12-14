@@ -42,7 +42,7 @@
     }
 </nav>
 
-<div class="page-layout">
+<div class="page-layout catalog-page">
     <!-- ===== SIDEBAR FILTERS ===== -->
     <aside class="catalog-filters">
         <details class="catalog-filter-disclosure" open><summary>Lọc sách theo nhu cầu</summary>
@@ -63,6 +63,7 @@
                 <!-- Danh mục -->
                 <div class="filters__section">
                     <h3 class="filters__section-title">Danh mục</h3>
+                    <label class="filters__label"><input type="radio" name="categoryId" value="" @(!Model.CategoryId.HasValue ? "checked" : "") onchange="this.form.submit()" />Tất cả</label>
                     @foreach (var root in Model.RootCategories)
                     {
                         <label class="filters__label">

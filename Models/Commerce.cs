@@ -40,6 +40,8 @@ public class Order
     public int EarnVndPerPoint { get; set; } = 10000;
     public int MaxPointDiscountPercent { get; set; } = 50;
     public decimal PointDiscountAmount { get; set; }
+    [MaxLength(32)] public string? DiscountCode { get; set; }
+    public decimal CouponDiscountAmount { get; set; }
     public decimal TotalAmount { get; set; }
     [MaxLength(3)] public string Currency { get; set; } = "VND";
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;

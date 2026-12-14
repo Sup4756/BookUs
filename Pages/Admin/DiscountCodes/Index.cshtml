@@ -1,0 +1,24 @@
+@page
+@model BookUs.Pages.Admin.DiscountCodes.IndexModel
+@{ ViewData["Title"] = "Mã giảm giá"; }
+<nav class="breadcrumb" aria-label="Đường dẫn"><a asp-page="/Index">Trang chủ</a><span>/</span><span>Quản trị</span><span>/</span><span>Mã giảm giá</span></nav>
+<div class="ui-page-head"><h1>Quản lý mã giảm giá</h1></div>
+@if (Model.Notice is not null) { <p class="ui-notice" role="status">@Model.Notice</p> }
+<section class="ui-panel">
+    <h2>@(Model.Input.Id.HasValue ? "Sửa mã giảm giá" : "Thêm mã giảm giá")</h2>
+    <form method="post" asp-page-handler="Save" class="discount-admin-form">
+        <input asp-for="Input.Id" type="hidden" />
+        <div class="ui-field"><label asp-for="Input.Code">Mã</label><input asp-for="Input.Code" maxlength="32" autocomplete="off" /><span asp-validation-for="Input.Code"></span></div>
+        <div class="ui-field"><label asp-for="Input.Percent">Giảm (%)</label><input asp-for="Input.Percent" type="number" min="1" max="100" /><span asp-validation-for="Input.Percent"></span></div>
+        <div class="ui-field"><label asp-for="Input.MinimumSubtotal">Tiền sách tối thiểu (đ)</label><input asp-for="Input.MinimumSubtotal" type="number" min="0" step="1" /><span asp-validation-for="Input.MinimumSubtotal"></span></div>
+        <div class="ui-field"><label asp-for="Input.MaximumDiscount">Giảm tối đa (đ)</label><input asp-for="Input.MaximumDiscount" type="number" min="1" step="1" /><span asp-validation-for="Input.MaximumDiscount"></span></div>
+        <label class="ui-check"><input asp-for="Input.IsActive" /> Đang áp dụng</label>
+        <div class="ui-actions"><button type="submit" class="btn btn-primary">@(Model.Input.Id.HasValue ? "Lưu thay đổi" : "Thêm mã")</button>@if (Model.Input.Id.HasValue) { <a asp-page="./Index" class="btn btn-secondary">Hủy</a> }</div>
+    </form>
+</section>
+<section class="ui-panel">
+    <h2>Danh sách mã</h2>
+    <div class="table-scroll"><table class="admin-table"><thead><tr><th>Mã</th><th>Mức giảm</th><th>Đơn tối thiểu</th><th>Giảm tối đa</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>
+    @foreach (var code in Model.Codes) { <tr><td><strong>@code.Code</strong></td><td>@code.Percent%</td><td>@code.MinimumSubtotal.ToString("N0")đ</td><td>@code.MaximumDiscount.ToString("N0")đ</td><td>@(code.IsActive ? "Đang áp dụng" : "Đã tắt")</td><td><a asp-page="./Index" asp-route-editId="@code.Id" class="btn btn-secondary btn-sm">Sửa</a></td></tr> }
+    </tbody></table></div>
+</section>
