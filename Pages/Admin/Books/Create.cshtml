@@ -11,17 +11,11 @@
         </a>
     </div>
 
-    <form method="post" id="book-create-form">
+    <form method="post" enctype="multipart/form-data" id="book-create-form" data-submit-once>
         <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:.5rem;margin-bottom:1.5rem">
             <div>
                 <p class="text-mono" style="font-size:.75rem;color:#888;text-transform:uppercase;margin:0">Quản trị / Sách</p>
                 <h1 style="font-size:1.75rem;font-weight:800;margin:.25rem 0 0">Thêm sách mới</h1>
-            </div>
-            <div style="display:flex;gap:.5rem">
-                <a asp-page="./Index" class="btn btn-secondary btn-sm">Hủy</a>
-                <button type="submit" class="btn btn-primary btn-sm">
-                    💾 Tạo sách
-                </button>
             </div>
         </div>
 
@@ -79,17 +73,11 @@
                         </h2>
 
                         <div class="admin-form-group">
-                            <label>Tác giả (Có thể chọn nhiều)</label>
-                            <div class="checkbox-list">
-                                @foreach (var author in Model.Authors)
-                                {
-                                    <label class="checkbox-item">
-                                        <input type="checkbox" name="Input.SelectedAuthorIds" value="@author.Id"
-                                               @(Model.Input.SelectedAuthorIds.Contains(author.Id) ? "checked" : "") />
-                                        <span>@author.FullName</span>
-                                    </label>
-                                }
-                            </div>
+                            <label asp-for="Input.AuthorNames">Tác giả</label>
+                            <input asp-for="Input.AuthorNames" class="admin-form-control" list="author-suggestions" autocomplete="off" placeholder="Nhập tên tác giả" />
+                            <datalist id="author-suggestions">@foreach (var author in Model.Authors) { <option value="@author.FullName"></option> }</datalist>
+                            <button type="button" class="author-add-option" hidden></button>
+                            <span asp-validation-for="Input.AuthorNames" class="admin-form-feedback"></span>
                         </div>
 
                         <div class="admin-form-group">
@@ -173,6 +161,13 @@
                                    oninput="updateImagePreview(this.value)" />
                             <div class="admin-form-hint">File trong /images/books/; xem BOOK_COVERS.md.</div>
                         </div>
+                        <div class="admin-form-group">
+                            <label asp-for="CoverFile">Chọn ảnh từ máy</label>
+                            <input asp-for="CoverFile" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" class="admin-form-control" />
+                            <div class="admin-form-hint">JPG, PNG hoặc WebP, tối đa 5 MB. Nếu lưu lỗi, cần chọn lại ảnh.</div>
+                            <button type="button" class="btn btn-secondary btn-sm" data-clear-cover>Bỏ ảnh vừa chọn</button>
+                            <span asp-validation-for="CoverFile" class="admin-form-feedback"></span>
+                        </div>
 
                         <!-- Khung xem trước ảnh bìa -->
                         <div style="aspect-ratio:3/4;background:#f3f3f3;border:1px dashed #ccc;border-radius:6px;display:flex;align-items:center;justify-content:center;overflow:hidden;margin-top:.75rem">
@@ -197,11 +192,22 @@
                 </div>
             </div>
         </div>
+        <div class="admin-form-actions"><button type="submit" class="btn btn-primary">Thêm sách</button><a asp-page="./Index" class="btn btn-secondary" data-book-cancel>Hủy</a></div>
     </form>
 </div>
 
 @section Scripts {
     <script>
+        const authorInput = document.getElementById('Input_AuthorNames');
+        const authorOption = document.querySelector('.author-add-option');
+        const knownAuthors = [...document.querySelectorAll('#author-suggestions option')].map(x => x.value);
+        authorInput?.addEventListener('input', () => {
+            const name = authorInput.value.trim().replace(/\s+/g, ' ');
+            authorOption.hidden = !name || knownAuthors.some(x => x.trim().replace(/\s+/g, ' ').toLocaleLowerCase() === name.toLocaleLowerCase());
+            authorOption.textContent = `Thêm tác giả: ${name}`;
+        });
+        authorOption?.addEventListener('click', () => { authorInput.value = authorInput.value.trim().replace(/\s+/g, ' '); authorOption.hidden = true; authorInput.focus(); });
+        document.querySelector('[data-book-cancel]')?.addEventListener('click', event => { if (window.parent !== window && window.parent.document.getElementById('book-dialog')) { event.preventDefault(); window.parent.document.getElementById('book-dialog').close(); } });
         function updateImagePreview(url) {
             const preview = document.getElementById('cover-preview');
             const fallback = document.getElementById('cover-fallback');
@@ -214,5 +220,13 @@
                 fallback.style.display = 'block';
             }
         }
+        document.querySelector('[name="CoverFile"]')?.addEventListener('change', function () {
+            const file = this.files?.[0];
+            if (file) updateImagePreview(URL.createObjectURL(file));
+        });
+        document.querySelector('[data-clear-cover]')?.addEventListener('click', function () {
+            document.querySelector('[name="CoverFile"]').value = '';
+            updateImagePreview(document.getElementById('cover-url-input').value);
+        });
     </script>
 }

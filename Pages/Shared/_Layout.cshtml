@@ -31,27 +31,32 @@
                 </form>
             </div>
 
-            <!-- Nav icons -->
-            <nav class="site-header__nav" aria-label="Tài khoản">
-                <a asp-page="/Index">Trang chủ</a>
-                <a asp-page="/Categories/Index">Danh mục</a>
-                @if (User.IsInRole("Admin"))
-                {
-                    <a asp-page="/Admin/Books/Index">Quản lý sách</a>
-                    <a asp-page="/Admin/Accounts/Index">Tài khoản</a>
-                }
-                @if (User.IsInRole("Admin") || User.IsInRole("Staff") || User.IsInRole(BookUs.Security.AppRoles.LegacyStaff)) { <a asp-page="/Admin/Orders/Index">Xử lý đơn</a> }
+            <button type="button" class="site-header__menu-toggle" aria-controls="site-main-nav" aria-expanded="false">☰ Menu</button>
+            <nav id="site-main-nav" class="site-header__nav" aria-label="Điều hướng chính">
+                <a asp-page="/Index" aria-current="@(Context.Request.Path == "/" ? "page" : null)">Trang chủ</a>
+                <a asp-page="/Books/Index">Danh mục sách</a>
+                <a asp-page="/Books/Index" asp-fragment="filter-form">Tìm kiếm</a>
                 <a asp-page="/Cart">Giỏ hàng</a>
                 @if (User.Identity?.IsAuthenticated == true)
                 {
-                    <a asp-page="/Account/Profile">Hồ sơ của tôi</a>
-                    <a asp-page="/ReadingLists/Index">Tủ sách</a>
-                    <a asp-page="/Reports/Index">Báo cáo của tôi</a>
-                    @if (User.IsInRole("Moderator") || User.IsInRole("Admin")) { <a asp-page="/Moderation/Queue">Kiểm duyệt</a> }
-                    <a asp-page="/Orders/Index">Đơn và điểm của tôi</a>
-                    <form method="post" asp-page="/Account/Logout"><button type="submit">Đăng xuất</button></form>
+                    var displayName = User.Identity.Name ?? "Tài khoản";
+                    <details class="nav-menu"><summary><span class="account-avatar" aria-hidden="true">@displayName[..1].ToUpperInvariant()</span> Tài khoản</summary>
+                        <div class="nav-menu__items">
+                            <a asp-page="/Account/Profile">Hồ sơ</a>
+                            <a asp-page="/Account/Profile" asp-fragment="addresses">Địa chỉ giao hàng</a>
+                            <a asp-page="/Orders/Index">Đơn hàng của tôi</a>
+                            <a asp-page="/Orders/Index" asp-fragment="points">Điểm thưởng</a>
+                            <a asp-page="/ReadingLists/Index">Tủ sách cá nhân</a>
+                            <a asp-page="/ReadingLists/Index" asp-fragment="lists">Danh sách đọc</a>
+                            <a asp-page="/ReadingLists/Following">Đang theo dõi</a>
+                            <a asp-page="/Reports/Index">Báo cáo của tôi</a>
+                            <form method="post" asp-page="/Account/Logout"><button type="submit">Đăng xuất</button></form>
+                        </div>
+                    </details>
+                    @if (User.IsInRole("Admin") || User.IsInRole("Staff") || User.IsInRole(BookUs.Security.AppRoles.LegacyStaff) || User.IsInRole("Moderator"))
+                    { <a asp-page="@(User.IsInRole("Admin") ? "/Admin/Books/Index" : User.IsInRole("Staff") || User.IsInRole(BookUs.Security.AppRoles.LegacyStaff) ? "/Admin/Orders/Index" : "/Moderation/Queue")">Quản trị</a> }
                 }
-                else { <a asp-page="/Account/Login">Đăng nhập</a> }
+                else { <a asp-page="/Account/Login">Đăng nhập</a><a asp-page="/Account/Register">Đăng ký</a> }
             </nav>
         </div>
 
@@ -75,19 +80,23 @@
 
     <!-- ===== MAIN ===== -->
     <main class="site-main" role="main">
+        <div class="@(Context.Request.Path.StartsWithSegments("/Admin") || Context.Request.Path.StartsWithSegments("/Moderation") ? "admin-shell" : "")">
         @if (Context.Request.Path.StartsWithSegments("/Admin") || Context.Request.Path.StartsWithSegments("/Moderation"))
         {
             <nav class="admin-nav" aria-label="Điều hướng quản trị">
                 @if (User.IsInRole("Admin"))
                 {
-                    <a asp-page="/Admin/Books/Index">Sách &amp; tồn kho</a><a asp-page="/Admin/Categories/Index">Danh mục</a><a asp-page="/Admin/Partners/Index">Tác giả &amp; NXB</a><a asp-page="/Admin/Accounts/Index">Tài khoản</a>
+                    <a asp-page="/Admin/Books/Index">Sách</a><a asp-page="/Admin/Categories/Index">Danh mục</a><a asp-page="/Admin/Partners/Index" asp-route-tab="authors">Tác giả</a><a asp-page="/Admin/Partners/Index" asp-route-tab="publishers">Nhà xuất bản</a><a asp-page="/Admin/Books/Index" asp-fragment="inventory">Tồn kho</a><a asp-page="/Admin/Accounts/Index">Tài khoản và vai trò</a>
                 }
-                @if (User.IsInRole("Admin") || User.IsInRole("Staff") || User.IsInRole(BookUs.Security.AppRoles.LegacyStaff)) { <a asp-page="/Admin/Orders/Index">Đơn hàng</a> }
+                @if (User.IsInRole("Admin") || User.IsInRole("Staff") || User.IsInRole(BookUs.Security.AppRoles.LegacyStaff)) { <a asp-page="/Admin/Orders/Index">Đơn hàng</a><a asp-page="/Admin/Orders/Index" asp-fragment="payments">Giao dịch thanh toán</a> }
                 @if (User.IsInRole("Admin") || User.IsInRole("Moderator")) { <a asp-page="/Moderation/Queue">Kiểm duyệt</a> }
             </nav>
         }
+        <div class="admin-shell__content">
         @if (TempData["Error"] is string error) { <p role="alert" style="padding:1rem;color:#991b1b">@error</p> }
+        @if (TempData["Notice"] is string message) { <p role="status" class="site-notice">@message</p> }
         @RenderBody()
+        </div></div>
     </main>
 
     <!-- ===== FOOTER ===== -->
@@ -103,6 +112,44 @@
 
     <!-- Tab switching script -->
     <script>
+        const menuToggle = document.querySelector('.site-header__menu-toggle');
+        menuToggle?.addEventListener('click', () => {
+            const expanded = menuToggle.getAttribute('aria-expanded') === 'true';
+            menuToggle.setAttribute('aria-expanded', String(!expanded));
+            document.getElementById('site-main-nav').classList.toggle('is-open', !expanded);
+        });
+        document.querySelectorAll('form[data-confirm-form]').forEach(form => {
+            const title = form.dataset.confirmTitle || 'Xác nhận thao tác';
+            const opener = document.createElement('button');
+            opener.type = 'button';
+            opener.className = 'btn btn-secondary btn-sm admin-action-opener';
+            opener.textContent = title;
+            const dialog = document.createElement('dialog');
+            dialog.className = 'admin-dialog admin-dialog--small admin-confirm';
+            const heading = document.createElement('h2');
+            heading.textContent = title;
+            const close = document.createElement('button');
+            close.type = 'button';
+            close.textContent = 'Đóng';
+            close.addEventListener('click', () => dialog.close());
+            dialog.append(heading, close);
+            form.before(opener, dialog);
+            dialog.append(form);
+            opener.addEventListener('click', () => dialog.showModal());
+            dialog.addEventListener('close', () => opener.focus());
+            form.addEventListener('submit', () => { setTimeout(() => form.querySelectorAll('[type="submit"]').forEach(button => button.disabled = true), 0); });
+        });
+        document.querySelectorAll('form[data-submit-once]').forEach(form => form.addEventListener('submit', () => {
+            setTimeout(() => form.querySelectorAll('[type="submit"]').forEach(button => button.disabled = true), 0);
+        }));
+        const adminSection = location.hash === '#inventory' || location.hash === '#payments' ? location.hash : '';
+        const adminTab = location.pathname.toLowerCase() === '/admin/partners' ? (new URLSearchParams(location.search).get('tab') === 'publishers' || location.hash === '#publishers' ? 'publishers' : 'authors') : '';
+        document.querySelectorAll('.admin-nav a').forEach(link => {
+            const samePage = link.pathname.toLowerCase() === location.pathname.toLowerCase() || (location.pathname.toLowerCase().startsWith('/admin/books/') && link.pathname.toLowerCase() === '/admin/books' && adminSection === '');
+            if (samePage && link.hash === adminSection && (adminTab === '' || new URL(link.href).searchParams.get('tab') === adminTab))
+                link.setAttribute('aria-current', 'page');
+        });
+        window.addEventListener('hashchange', () => { document.querySelectorAll('.admin-nav a').forEach(link => link.removeAttribute('aria-current')); const section = location.hash === '#inventory' || location.hash === '#payments' ? location.hash : ''; const tab = location.pathname.toLowerCase() === '/admin/partners' ? (location.hash === '#publishers' ? 'publishers' : 'authors') : ''; const link = [...document.querySelectorAll('.admin-nav a')].find(x => x.pathname.toLowerCase() === location.pathname.toLowerCase() && x.hash === section && (!tab || new URL(x.href).searchParams.get('tab') === tab)); link?.setAttribute('aria-current', 'page'); });
         document.querySelectorAll('.tabs__btn').forEach(btn => {
             btn.addEventListener('click', () => {
                 const tabId = btn.dataset.tab;

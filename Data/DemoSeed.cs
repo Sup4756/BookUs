@@ -86,6 +86,8 @@ public static class DemoSeed
                 await db.SaveChangesAsync();
             }
             var authorId = authors[i % authors.Count].Id;
+            if (string.IsNullOrWhiteSpace(book.CoverImageUrl))
+                book.CoverImageUrl = $"/images/books/demo-{i + 1:0000}.webp";
             var categoryId = categories[Categories[i / 6]].Id;
             if (!await db.BookAuthors.AnyAsync(x => x.BookId == book.Id && x.AuthorId == authorId))
                 db.BookAuthors.Add(new BookAuthor { BookId = book.Id, AuthorId = authorId });
@@ -160,6 +162,34 @@ public static class DemoSeed
         }
         var completedBookId = await db.OrderItems.Where(x => x.OrderId == completedId).Select(x => x.BookId).SingleAsync();
         await As(ids["reader01"], async services => { await services.GetRequiredService<ReviewService>().SaveAsync(completedBookId, 5, "Sách dễ đọc, nội dung rõ ràng. Đây là đánh giá mẫu cho buổi demo."); return true; });
+        foreach (var (reader, sku, rating, content, reporter) in new[]
+        {
+            ("reader02", "DEMO-0011", 4, "Nhịp kể vừa phải, các ví dụ gần gũi nên mình đọc hết trong hai buổi. Phần cuối có vài gợi ý dễ áp dụng.", "reader06"),
+            ("reader03", "DEMO-0020", 5, "Mình thích cách sách giải thích khái niệm bằng tình huống nhỏ. Người mới học lập trình có thể theo từng chương.", "reader07"),
+            ("reader04", "DEMO-0025", 4, "Minh họa vui và câu chữ ngắn. Bé nhà mình tự chọn đọc lại nhiều lần trước giờ ngủ.", "reader08"),
+            ("reader05", "DEMO-0031", 3, "Các câu chuyện khoa học thú vị, nhưng mình muốn có thêm sơ đồ ở một vài chương khó.", "reader06")
+        })
+        {
+            var orderId = await Place(reader, sku, $"BookUs Demo: review {sku}");
+            if (await db.Orders.AnyAsync(x => x.Id == orderId && x.OrderStatus == "Pending"))
+                await As(ids["staff01"], async services =>
+                {
+                    var data = services.GetRequiredService<ApplicationDbContext>();
+                    var orders = services.GetRequiredService<OrderService>();
+                    foreach (var next in new[] { "Preparing", "Shipping", "Completed" })
+                    {
+                        var order = await data.Orders.AsNoTracking().SingleAsync(x => x.Id == orderId);
+                        await orders.MoveAsync(order.Id, order.Version, next, next == "Completed", "Dữ liệu demo đã giao và thu COD");
+                    }
+                    return true;
+                });
+            var bookId = await db.Books.Where(x => x.SKU == sku).Select(x => x.Id).SingleAsync();
+            if (!await db.BookReviews.AnyAsync(x => x.BookId == bookId && x.UserId == ids[reader]))
+                await As(ids[reader], async services => { await services.GetRequiredService<ReviewService>().SaveAsync(bookId, rating, content); return true; });
+            var sampleReviewId = await db.BookReviews.Where(x => x.BookId == bookId && x.UserId == ids[reader]).Select(x => x.Id).SingleAsync();
+            if (!await db.ModerationReports.AnyAsync(x => x.ReporterUserId == ids[reporter] && x.ReviewId == sampleReviewId))
+                await As(ids[reporter], async services => { await services.GetRequiredService<ModerationService>().SubmitAsync(bookId, "review", sampleReviewId, "Other", "Báo cáo mẫu để kiểm tra hàng đợi duyệt."); return true; });
+        }
         var reviewId = await db.BookReviews.Where(x => x.BookId == completedBookId && x.UserId == ids["reader01"]).Select(x => x.Id).SingleAsync();
         if (!await db.Comments.AnyAsync(x => x.ReviewId == reviewId && x.UserId == ids["reader02"] && !x.IsDeleted))
             await As(ids["reader02"], async services => { await services.GetRequiredService<CommunityService>().AddCommentAsync(completedBookId, reviewId, null, "Mình cũng quan tâm cuốn này. Cảm ơn bạn đã chia sẻ!"); return true; });

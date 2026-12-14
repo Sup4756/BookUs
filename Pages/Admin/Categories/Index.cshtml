@@ -147,13 +147,16 @@
             </div>
 
             <!-- Cột phải: Form Thêm / Sửa -->
-            <div class="admin-card" style="margin:0;padding:1.25rem;height:fit-content">
+            <dialog id="category-dialog" class="admin-dialog admin-dialog--small" aria-labelledby="form-title">
+            <div class="admin-card" style="margin:0;padding:1.25rem">
+                <button type="button" class="admin-dialog__close" onclick="document.getElementById('category-dialog').close()" aria-label="Đóng biểu mẫu">Đóng</button>
                 <h2 id="form-title" style="font-size:1rem;font-weight:700;margin:0 0 1rem">
                     + Thêm danh mục mới
                 </h2>
 
-                <form method="post" id="category-form" asp-page-handler="Create">
-                    <input type="hidden" id="cat-id" name="Input.Id" value="" />
+                <form method="post" id="category-form" asp-page-handler="Create" onsubmit="this.querySelector('[type=submit]').disabled=true">
+                    <div asp-validation-summary="ModelOnly" role="alert"></div>
+                    <input type="hidden" id="cat-id" name="Input.Id" value="@Model.Input.Id" />
 
                     <div class="admin-form-group">
                         <label for="cat-name">Tên danh mục <span style="color:#dc2626">*</span></label>
@@ -163,7 +166,8 @@
                                class="admin-form-control"
                                placeholder="Ví dụ: Khoa học viễn tưởng"
                                required
-                               maxlength="100" />
+                               maxlength="100" value="@Model.Input.Name" />
+                        <span asp-validation-for="Input.Name" class="admin-form-feedback"></span>
                     </div>
 
                     <div class="admin-form-group">
@@ -172,22 +176,24 @@
                             <option value="">-- Không có (Làm danh mục gốc) --</option>
                             @foreach (var parent in Model.RootCategories)
                             {
-                                <option value="@parent.Id">📁 @parent.Name</option>
+                                <option value="@parent.Id" selected="@(Model.Input.ParentCategoryId == parent.Id)">📁 @parent.Name</option>
                             }
                         </select>
                         <div class="admin-form-hint">Chọn danh mục cha để tạo cây phân cấp</div>
+                        <span asp-validation-for="Input.ParentCategoryId" class="admin-form-feedback"></span>
                     </div>
 
                     <div style="display:flex;gap:.5rem;margin-top:1.5rem">
                         <button type="submit" id="submit-btn" class="btn btn-primary btn-sm" style="flex:1">
                             💾 Lưu danh mục
                         </button>
-                        <button type="button" onclick="resetForm()" class="btn btn-secondary btn-sm">
-                            Đặt lại
+                        <button type="button" onclick="document.getElementById('category-dialog').close()" class="btn btn-secondary btn-sm">
+                            Hủy
                         </button>
                     </div>
                 </form>
             </div>
+            </dialog>
         </div>
     </div>
 </div>
@@ -207,9 +213,11 @@
             form.action = '?handler=Edit';
             document.getElementById('submit-btn').innerText = '💾 Lưu thay đổi';
 
-            window.scrollTo({ top: 0, behavior: 'smooth' });
+            categoryOpener = document.activeElement;
+            document.getElementById('category-dialog').showModal();
         }
 
+        let categoryOpener;
         function resetForm() {
             document.getElementById('form-title').innerText = '+ Thêm danh mục mới';
             document.getElementById('cat-id').value = '';
@@ -219,6 +227,16 @@
             const form = document.getElementById('category-form');
             form.action = '?handler=Create';
             document.getElementById('submit-btn').innerText = '💾 Lưu danh mục';
+            categoryOpener = document.activeElement;
+            document.getElementById('category-dialog').showModal();
+        }
+        document.getElementById('category-dialog').addEventListener('close', () => categoryOpener?.focus());
+        @if (!ViewData.ModelState.IsValid)
+        {
+            <text>
+            document.getElementById('category-form').action = '@(Model.Input.Id.HasValue ? "?handler=Edit" : "?handler=Create")';
+            document.getElementById('category-dialog').showModal();
+            </text>
         }
     </script>
 }

@@ -540,6 +540,76 @@ Check((await adminClient.GetAsync("/Admin/Books")).StatusCode == HttpStatusCode.
 Check((await adminClient.GetAsync("/Admin/Accounts")).StatusCode == HttpStatusCode.OK, "HTTP Admin opens account administration");
 Check((await adminClient.GetAsync("/Admin/Orders")).StatusCode == HttpStatusCode.OK, "HTTP Admin opens order queue");
 Check((await adminClient.GetAsync("/Moderation/Queue")).StatusCode == HttpStatusCode.OK, "HTTP Admin reads moderation queue");
+var coverToken = await Token(adminClient, "/Admin/Books/Create");
+var coverBytes = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/lXcAAAAASUVORK5CYII=");
+var existingAuthor = await As(adminId, async s => await s.GetRequiredService<ApplicationDbContext>().Authors.Select(x => new { x.Id, x.FullName }).FirstAsync());
+using (var upload = new MultipartFormDataContent())
+{
+    upload.Add(new StringContent("Sách kiểm tra ảnh bìa"), "Input.Title");
+    upload.Add(new StringContent("100000"), "Input.OriginalPrice");
+    upload.Add(new StringContent("80000"), "Input.SalePrice");
+    upload.Add(new StringContent("2"), "Input.StockQuantity");
+    upload.Add(new StringContent($"  {existingAuthor.FullName.ToUpperInvariant()}  "), "Input.AuthorNames");
+    upload.Add(new StringContent(coverToken), "__RequestVerificationToken");
+    var image = new ByteArrayContent(coverBytes);
+    image.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("image/png");
+    upload.Add(image, "CoverFile", "cover.png");
+    Check((await adminClient.PostAsync("/Admin/Books/Create", upload)).StatusCode == HttpStatusCode.Redirect,
+        "Admin uploads cover when saving a new book");
+}
+var uploadedBook = await As(adminId, async s => await s.GetRequiredService<ApplicationDbContext>().Books
+    .Where(x => x.Title == "Sách kiểm tra ảnh bìa").Select(x => new { x.Id, x.CoverImageUrl, x.SKU }).SingleAsync());
+Check(await As(adminId, async s => await s.GetRequiredService<ApplicationDbContext>().BookAuthors.AnyAsync(x => x.BookId == uploadedBook.Id && x.AuthorId == existingAuthor.Id)),
+    "typed existing author reuses the author record");
+try
+{
+    Check(uploadedBook.CoverImageUrl?.StartsWith("/images/books/upload-") == true && !string.IsNullOrWhiteSpace(uploadedBook.SKU) &&
+        (await guestClient.GetAsync(uploadedBook.CoverImageUrl)).StatusCode == HttpStatusCode.OK,
+        "uploaded cover is public and new book has a generated SKU");
+    coverToken = await Token(adminClient, $"/Admin/Books/Edit/{uploadedBook.Id}");
+    var editCover = await adminClient.PostAsync($"/Admin/Books/Edit/{uploadedBook.Id}", new FormUrlEncodedContent(new Dictionary<string, string>
+    {
+        ["Input.Title"] = "Sách kiểm tra ảnh bìa", ["Input.OriginalPrice"] = "100000", ["Input.SalePrice"] = "80000",
+        ["Input.StockQuantity"] = "2", ["Input.IsForSale"] = "true", ["__RequestVerificationToken"] = coverToken
+    }));
+    Check(editCover.StatusCode == HttpStatusCode.Redirect && await As(adminId, async s => await s.GetRequiredService<ApplicationDbContext>().Books
+        .AnyAsync(x => x.Id == uploadedBook.Id && x.CoverImageUrl == uploadedBook.CoverImageUrl && x.SKU == uploadedBook.SKU)),
+        "editing without another upload keeps the old cover and SKU");
+}
+finally
+{
+    if (uploadedBook.CoverImageUrl is not null)
+        File.Delete(Path.Combine(Path.GetFullPath("../../../../wwwroot", AppContext.BaseDirectory), uploadedBook.CoverImageUrl.TrimStart('/').Replace('/', Path.DirectorySeparatorChar)));
+}
+coverToken = await Token(adminClient, "/Admin/Books/Create");
+var newAuthorName = "Tác Giả Mới Kiểm Tra";
+using (var created = new MultipartFormDataContent())
+{
+    created.Add(new StringContent("Sách tác giả mới"), "Input.Title");
+    created.Add(new StringContent("100000"), "Input.OriginalPrice");
+    created.Add(new StringContent("80000"), "Input.SalePrice");
+    created.Add(new StringContent("  Tác  Giả Mới Kiểm Tra  "), "Input.AuthorNames");
+    created.Add(new StringContent(coverToken), "__RequestVerificationToken");
+    Check((await adminClient.PostAsync("/Admin/Books/Create", created)).StatusCode == HttpStatusCode.Redirect,
+        "typed new author and book save together");
+}
+Check(await As(adminId, async s => await s.GetRequiredService<ApplicationDbContext>().BookAuthors
+    .AnyAsync(x => x.Book.Title == "Sách tác giả mới" && x.Author.FullName == newAuthorName)),
+    "new author is linked to the new book");
+Check(System.Net.WebUtility.HtmlDecode(await adminClient.GetStringAsync("/Admin/Partners")).Contains(newAuthorName),
+    "new author appears in author management");
+coverToken = await Token(adminClient, "/Admin/Books/Create");
+using (var invalid = new MultipartFormDataContent())
+{
+    invalid.Add(new StringContent("Ảnh không hợp lệ"), "Input.Title");
+    invalid.Add(new StringContent("100000"), "Input.OriginalPrice");
+    invalid.Add(new StringContent("80000"), "Input.SalePrice");
+    invalid.Add(new StringContent(coverToken), "__RequestVerificationToken");
+    invalid.Add(new ByteArrayContent(new byte[20]), "CoverFile", "fake.png");
+    var response = await adminClient.PostAsync("/Admin/Books/Create", invalid);
+    Check(response.StatusCode == HttpStatusCode.OK && !await As(adminId, async s => await s.GetRequiredService<ApplicationDbContext>().Books.AnyAsync(x => x.Title == "Ảnh không hợp lệ")),
+        "invalid image bytes keep the create form open without saving a book");
+}
 var accountsHtml = await adminClient.GetStringAsync("/Admin/Accounts");
 var legacyRowStart = accountsHtml.IndexOf("<strong>legacy-runtime@example.test</strong>", StringComparison.Ordinal);
 var legacyRowEnd = legacyRowStart < 0 ? -1 : accountsHtml.IndexOf("</form>", legacyRowStart, StringComparison.Ordinal);
@@ -656,6 +726,27 @@ await Reject(() => Do(otherId, s => s.GetRequiredService<ReadingService>().SetBo
 await Do(customerId, async s => { await s.GetRequiredService<ReadingService>().SaveListAsync(privateListId, "Công khai", true); });
 Check((await As(null, s => s.GetRequiredService<ReadingService>().GetListAsync(privateListId))).IsPublic, "guest can read public list");
 Check((await guestClient.GetAsync($"/ReadingLists/Details/{privateListId}")).StatusCode == HttpStatusCode.OK, "guest direct URL can read public list");
+await Do(adminId, async s =>
+{
+    var db = s.GetRequiredService<ApplicationDbContext>();
+    var pagingOrders = new List<Order>();
+    for (var i = 0; i < 105; i++)
+    {
+        var email = $"paging-{i:000}@example.test";
+        db.Users.Add(new ApplicationUser { Id = Guid.NewGuid().ToString(), UserName = email, NormalizedUserName = email.ToUpperInvariant(), Email = email, NormalizedEmail = email.ToUpperInvariant() });
+        var order = new Order { Code = $"PAGING-{i:000}", UserId = customerId, ReceiverName = "Kiểm tra phân trang", ReceiverPhone = "0900000000",
+            AddressSnapshot = "Địa chỉ kiểm tra", Subtotal = 1000, TotalAmount = 1000 };
+        db.Orders.Add(order);
+        pagingOrders.Add(order);
+    }
+    await db.SaveChangesAsync();
+    foreach (var order in pagingOrders)
+        db.PaymentTransactions.Add(new PaymentTransaction { OrderId = order.Id, MerchantReference = order.Code, Method = "COD", Amount = 1000 });
+    await db.SaveChangesAsync();
+});
+Check((await adminClient.GetStringAsync("/Admin/Accounts?pageNumber=6")).Contains("Trang 6 /"), "accounts paginate past 100 rows");
+Check((await adminClient.GetStringAsync("/Admin/Orders?orderPage=6")).Contains("Đơn hàng: trang 6 /"), "orders paginate past 100 rows");
+Check((await adminClient.GetStringAsync("/Admin/Orders?paymentPage=6")).Contains("Giao dịch: trang 6 /"), "payments paginate past 100 rows");
 await using (var sql = new ApplicationDbContext(new DbContextOptionsBuilder<ApplicationDbContext>()
     .UseSqlServer("Server=(localdb)\\MSSQLLocalDB;Database=NeverConnect;Trusted_Connection=True").Options))
 {

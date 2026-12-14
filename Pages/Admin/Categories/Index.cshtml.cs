@@ -44,15 +44,9 @@ public class IndexModel : PageModel
     public async Task<IActionResult> OnPostCreateAsync()
     {
         if (!ModelState.IsValid || !await ValidParentAsync(null))
-        {
-            ErrorMessage = "Tên danh mục hoặc danh mục cha không hợp lệ.";
-            return RedirectToPage();
-        }
+            return await InvalidAsync("Input.ParentCategoryId", "Tên danh mục hoặc danh mục cha không hợp lệ.");
         if (string.IsNullOrWhiteSpace(Input.Name))
-        {
-            ErrorMessage = "Vui lòng nhập tên danh mục.";
-            return RedirectToPage();
-        }
+            return await InvalidAsync("Input.Name", "Vui lòng nhập tên danh mục.");
 
         var trimmedName = Input.Name.Trim();
 
@@ -62,10 +56,7 @@ public class IndexModel : PageModel
             c.ParentCategoryId == Input.ParentCategoryId);
 
         if (exists)
-        {
-            ErrorMessage = $"Danh mục \"{trimmedName}\" đã tồn tại ở cấp này.";
-            return RedirectToPage();
-        }
+            return await InvalidAsync("Input.Name", $"Danh mục \"{trimmedName}\" đã tồn tại ở cấp này.");
 
         var category = new Category
         {
@@ -84,10 +75,7 @@ public class IndexModel : PageModel
     public async Task<IActionResult> OnPostEditAsync()
     {
         if (!ModelState.IsValid || !await ValidParentAsync(Input.Id))
-        {
-            ErrorMessage = "Tên danh mục hoặc danh mục cha không hợp lệ; không được tạo chu trình.";
-            return RedirectToPage();
-        }
+            return await InvalidAsync("Input.ParentCategoryId", "Tên danh mục hoặc danh mục cha không hợp lệ; không được tạo chu trình.");
         if (!Input.Id.HasValue) return RedirectToPage();
 
         var cat = await _db.Categories.FindAsync(Input.Id.Value);
@@ -98,17 +86,15 @@ public class IndexModel : PageModel
         }
 
         if (string.IsNullOrWhiteSpace(Input.Name))
-        {
-            ErrorMessage = "Tên danh mục không được để trống.";
-            return RedirectToPage();
-        }
+            return await InvalidAsync("Input.Name", "Tên danh mục không được để trống.");
 
         // Không cho phép chọn chính nó làm cha
         if (Input.ParentCategoryId == cat.Id)
-        {
-            ErrorMessage = "Một danh mục không thể làm cha của chính nó.";
-            return RedirectToPage();
-        }
+            return await InvalidAsync("Input.ParentCategoryId", "Một danh mục không thể làm cha của chính nó.");
+
+        var name = Input.Name.Trim();
+        if (await _db.Categories.AnyAsync(c => c.Id != cat.Id && c.Name.ToLower() == name.ToLower() && c.ParentCategoryId == Input.ParentCategoryId))
+            return await InvalidAsync("Input.Name", "Tên danh mục đã tồn tại ở cấp này.");
 
         cat.Name = Input.Name.Trim();
         cat.ParentCategoryId = Input.ParentCategoryId;
@@ -184,5 +170,13 @@ public class IndexModel : PageModel
             .GroupBy(bc => bc.CategoryId)
             .Select(g => new { CategoryId = g.Key, Count = g.Count() })
             .ToDictionaryAsync(x => x.CategoryId, x => x.Count);
+    }
+
+    private async Task<IActionResult> InvalidAsync(string field, string message)
+    {
+        ModelState.AddModelError(field, message);
+        await LoadDataAsync();
+        ViewData["Title"] = "Quản lý danh mục";
+        return Page();
     }
 }

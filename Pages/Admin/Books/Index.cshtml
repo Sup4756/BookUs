@@ -15,13 +15,13 @@
                 <span>›</span>
                 <span>Quản lý sách</span>
             </div>
-            <h1 style="font-size:1.75rem;font-weight:800;margin:0">Quản lý sách</h1>
+            <h1 id="inventory" style="font-size:1.75rem;font-weight:800;margin:0">Quản lý sách và tồn kho</h1>
         </div>
         <div style="display:flex;gap:.5rem">
             <a asp-page="/Admin/Categories/Index" class="btn btn-secondary btn-sm">
                 🗂️ Quản lý danh mục
             </a>
-            <a asp-page="/Admin/Books/Create" class="btn btn-primary btn-sm">
+            <a asp-page="/Admin/Books/Create" class="btn btn-primary btn-sm" data-book-dialog>
                 + Thêm sách mới
             </a>
         </div>
@@ -103,7 +103,7 @@
 
         <!-- Danh sách sách -->
         <div style="overflow-x:auto">
-            <table class="admin-table">
+            <table class="admin-table admin-books-table">
                 <thead>
                     <tr>
                         <th style="width:50px">ID</th>
@@ -197,10 +197,11 @@
                                 }
                             </td>
                             <td style="text-align:right">
-                                <div style="display:inline-flex;gap:.35rem">
-                                    <a asp-page="/Admin/Books/Edit" asp-route-id="@book.Id" class="btn btn-secondary btn-sm" title="Chỉnh sửa">
+                                <div class="admin-book-actions">
+                                    <a asp-page="/Admin/Books/Edit" asp-route-id="@book.Id" class="btn btn-secondary btn-sm" title="Chỉnh sửa" data-book-dialog>
                                         ✏️ Sửa
                                     </a>
+                                    <a asp-page="/Admin/Books/Edit" asp-route-id="@book.Id" asp-fragment="stock-adjustment" class="btn btn-secondary btn-sm">Tồn kho</a>
 
                                     @if (!book.IsDeleted)
                                     {
@@ -227,3 +228,27 @@
         </div>
     </div>
 </div>
+<dialog id="book-dialog" class="admin-dialog admin-dialog--book" aria-labelledby="book-dialog-title">
+    <div class="admin-dialog__head"><h2 id="book-dialog-title">Thông tin sách</h2><button type="button" class="admin-dialog__close" aria-label="Đóng">Đóng</button></div>
+    <iframe title="Biểu mẫu sách" loading="lazy"></iframe>
+</dialog>
+@section Scripts {
+<script>
+    const bookDialog = document.getElementById('book-dialog');
+    let bookOpener;
+    document.querySelectorAll('[data-book-dialog]').forEach(link => link.addEventListener('click', event => {
+        event.preventDefault();
+        bookOpener = link;
+        document.getElementById('book-dialog-title').textContent = link.textContent.trim();
+        bookDialog.querySelector('iframe').src = link.href;
+        bookDialog.showModal();
+    }));
+    bookDialog.querySelector('.admin-dialog__close').addEventListener('click', () => bookDialog.close());
+    bookDialog.addEventListener('close', () => { bookDialog.querySelector('iframe').src = 'about:blank'; bookOpener?.focus(); });
+    bookDialog.querySelector('iframe').addEventListener('load', function () {
+        if (this.contentWindow.location.pathname.toLowerCase() === '/admin/books' || this.contentWindow.location.pathname.toLowerCase() === '/admin/books/index')
+            location.reload();
+        else this.contentDocument.body.classList.add('book-form-frame');
+    });
+</script>
+}

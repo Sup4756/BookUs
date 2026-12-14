@@ -11,11 +11,13 @@ namespace BookUs.Pages.Admin.Books;
 public class CreateModel : PageModel
 {
     private readonly ApplicationDbContext _db;
+    private readonly BookCoverUpload _covers;
 
-    public CreateModel(ApplicationDbContext db) => _db = db;
+    public CreateModel(ApplicationDbContext db, BookCoverUpload covers) { _db = db; _covers = covers; }
 
     [BindProperty]
     public BookInput Input { get; set; } = new();
+    [BindProperty] public IFormFile? CoverFile { get; set; }
 
     // Data cho Select / Checkboxes
     public List<Author> Authors { get; set; } = new();
@@ -65,6 +67,7 @@ public class CreateModel : PageModel
         public int? PublisherId { get; set; }
 
         public List<int> SelectedAuthorIds { get; set; } = new();
+        [MaxLength(1000)] public string? AuthorNames { get; set; }
         public List<int> SelectedCategoryIds { get; set; } = new();
     }
 
@@ -87,6 +90,8 @@ public class CreateModel : PageModel
         if (Input.PublisherId.HasValue && !await _db.Publishers.AnyAsync(x => x.Id == Input.PublisherId))
             ModelState.AddModelError("Input.PublisherId", "Nhà xuất bản không hợp lệ.");
         Input.SelectedAuthorIds = Input.SelectedAuthorIds.Distinct().ToList();
+        if (AuthorNames.Parse(Input.AuthorNames).Any(x => x.Length > 200))
+            ModelState.AddModelError("Input.AuthorNames", "Mỗi tên tác giả tối đa 200 ký tự.");
         Input.SelectedCategoryIds = Input.SelectedCategoryIds.Distinct().ToList();
         if (await _db.Authors.CountAsync(x => Input.SelectedAuthorIds.Contains(x.Id)) != Input.SelectedAuthorIds.Count ||
             await _db.Categories.CountAsync(x => Input.SelectedCategoryIds.Contains(x.Id)) != Input.SelectedCategoryIds.Count)
@@ -106,7 +111,12 @@ public class CreateModel : PageModel
             return Page();
         }
 
+        string? newCover = null;
+        try
+        {
+        if (CoverFile is not null) newCover = await _covers.SaveAsync(CoverFile);
         await using var transaction = await _db.Database.BeginTransactionAsync();
+        var authorIds = Input.SelectedAuthorIds.Concat(await AuthorNames.ResolveAsync(_db, Input.AuthorNames)).Distinct().ToArray();
         // Tạo Book entity
         var book = new Book
         {
@@ -114,7 +124,7 @@ public class CreateModel : PageModel
             ISBN          = string.IsNullOrWhiteSpace(Input.ISBN) ? null : Input.ISBN.Trim(),
             SKU           = CatalogRules.NewSku(),
             Description   = Input.Description?.Trim(),
-            CoverImageUrl = string.IsNullOrWhiteSpace(Input.CoverImageUrl) ? null : Input.CoverImageUrl.Trim(),
+            CoverImageUrl = newCover ?? (string.IsNullOrWhiteSpace(Input.CoverImageUrl) ? null : Input.CoverImageUrl.Trim()),
             OriginalPrice = Input.OriginalPrice,
             SalePrice     = Input.SalePrice,
             StockQuantity = Input.StockQuantity,
@@ -131,9 +141,9 @@ public class CreateModel : PageModel
         await _db.SaveChangesAsync();
 
         // Gán Tác giả (Many-to-Many)
-        if (Input.SelectedAuthorIds.Any())
+        if (authorIds.Length > 0)
         {
-            foreach (var authorId in Input.SelectedAuthorIds)
+            foreach (var authorId in authorIds)
             {
                 _db.BookAuthors.Add(new BookAuthor { BookId = book.Id, AuthorId = authorId });
             }
@@ -153,6 +163,14 @@ public class CreateModel : PageModel
         await transaction.CommitAsync();
         TempData["SuccessMessage"] = $"Đã thêm thành công cuốn sách \"{book.Title}\"!";
         return RedirectToPage("./Index");
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or IOException or DbUpdateException)
+        {
+            _covers.DeleteNew(newCover);
+            ModelState.AddModelError(CoverFile is null ? "" : nameof(CoverFile), ex is DbUpdateException ? "Không lưu được sách; kiểm tra dữ liệu trùng và thử lại." : ex.Message);
+            await LoadFormDataAsync();
+            return Page();
+        }
     }
 
     private async Task LoadFormDataAsync()

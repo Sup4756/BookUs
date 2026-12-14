@@ -1,10 +1,15 @@
 @page
 @model BookUs.Pages.Admin.Accounts.IndexModel
 <h1>Quản lý tài khoản</h1>
-<form method="get"><label>Tìm email <input asp-for="Q" /></label><button type="submit">Tìm</button></form>
+<form method="get"><label>Tìm email <input asp-for="Q" /></label>
+    <label>Vai trò <select asp-for="Role"><option value="">Tất cả</option>@foreach (var role in BookUs.Security.AppRoles.All) { <option value="@role">@role</option> }</select></label>
+    <label>Trạng thái <select asp-for="LockState"><option value="">Tất cả</option><option value="active">Đang hoạt động</option><option value="locked">Đã khóa</option></select></label>
+    <button type="submit">Lọc</button></form>
+@if (Model.Accounts.Count == 0) { <p>Không có tài khoản phù hợp.</p> }
 @foreach (var row in Model.Accounts)
 {
-    <form method="post" style="margin:1rem 0;padding:1rem;border:1px solid #aaa">
+    <form method="post" style="margin:1rem 0;padding:1rem;border:1px solid #aaa" data-confirm-form data-confirm-title="Cập nhật tài khoản @row.User.Email">
+        <input type="hidden" name="Q" value="@Model.Q" /><input type="hidden" name="Role" value="@Model.Role" /><input type="hidden" name="LockState" value="@Model.LockState" /><input type="hidden" name="PageNumber" value="@Model.PageNumber" />
         <strong>@row.User.Email</strong><input type="hidden" name="id" value="@row.User.Id" />
         @foreach (var role in BookUs.Security.AppRoles.All)
         { <label><input type="checkbox" name="roles" value="@role" checked="@row.Roles.Contains(role)" />@role</label> }
@@ -13,6 +18,11 @@
         <button type="submit">Cập nhật vai trò / trạng thái khóa</button>
     </form>
 }
+<nav class="admin-pagination" aria-label="Trang tài khoản">
+    @if (Model.PageNumber > 1) { <a asp-page="/Admin/Accounts/Index" asp-route-q="@Model.Q" asp-route-role="@Model.Role" asp-route-lockState="@Model.LockState" asp-route-pageNumber="@(Model.PageNumber - 1)">Trang trước</a> }
+    <span>Trang @Model.PageNumber / @Model.TotalPages</span>
+    @if (Model.PageNumber < Model.TotalPages) { <a asp-page="/Admin/Accounts/Index" asp-route-q="@Model.Q" asp-route-role="@Model.Role" asp-route-lockState="@Model.LockState" asp-route-pageNumber="@(Model.PageNumber + 1)">Trang sau</a> }
+</nav>
 <h2>Lịch sử thay đổi gần đây</h2>
 @if (Model.Audit.Count == 0) { <p>Chưa có thay đổi tài khoản.</p> }
 @foreach (var entry in Model.Audit)

@@ -2,7 +2,7 @@
 @model BookUs.Pages.Admin.Orders.IndexModel
 <h1>Xử lý đơn — giao hàng mô phỏng</h1>
 <form method="get">
-    <label>Mã đơn <input asp-for="Q" /></label><label>Trạng thái <input asp-for="Status" /></label>
+    <label>Mã đơn <input asp-for="Q" /></label><label>Trạng thái <select asp-for="Status"><option value="">Tất cả</option><option value="Pending">Chờ xác nhận</option><option value="Preparing">Đang chuẩn bị</option><option value="Shipping">Đang giao hàng</option><option value="Completed">Hoàn tất</option><option value="Cancelled">Đã hủy</option></select></label>
     <label>Ngày UTC <input asp-for="Date" type="date" /></label>
     <label>Mã giao dịch <input asp-for="Transaction" /></label>
     <label>Phương thức <select asp-for="PaymentMethod"><option value="">Tất cả</option><option value="COD">COD</option><option value="VNPAY">VNPAY</option></select></label>
@@ -14,43 +14,64 @@
 {
     <section style="margin:1rem 0;padding:1rem;border:1px solid #aaa">
     <h2>@order.Code</h2>
-    <p>@order.OrderStatus / @order.PaymentStatus — @order.PaymentMethod — @order.TotalAmount.ToString("N0")đ</p>
+    <p>Đơn: @BookUs.Services.OrderLabels.Status(order.OrderStatus) · Thanh toán: @BookUs.Services.OrderLabels.Payment(order.PaymentStatus) — @order.PaymentMethod — @order.TotalAmount.ToString("N0")đ</p>
     <p>@order.ReceiverName — @order.ReceiverPhone — @order.AddressSnapshot</p>
     @foreach (var item in order.Items) { <p>@item.TitleSnapshot × @item.Quantity — @item.UnitPriceSnapshot.ToString("N0")đ</p> }
     @if (order.OrderStatus is "Pending" or "Preparing" or "Shipping")
     {
-        <form method="post" asp-page-handler="Move">
+        <form method="post" asp-page-handler="Move" data-confirm-form data-confirm-title="Chuyển trạng thái đơn @order.Code">
+            <input type="hidden" name="Q" value="@Model.Q" /><input type="hidden" name="Status" value="@Model.Status" /><input type="hidden" name="Date" value="@Model.Date?.ToString("yyyy-MM-dd")" /><input type="hidden" name="Transaction" value="@Model.Transaction" /><input type="hidden" name="PaymentMethod" value="@Model.PaymentMethod" /><input type="hidden" name="PaymentStatus" value="@Model.PaymentStatus" /><input type="hidden" name="OrderPage" value="@Model.OrderPage" /><input type="hidden" name="PaymentPage" value="@Model.PaymentPage" />
             <input type="hidden" name="id" value="@order.Id" /><input type="hidden" name="version" value="@order.Version" />
-            <label>Chuyển sang <select name="next"><option value="Preparing">Đang chuẩn bị</option><option value="Shipping">Đang giao</option><option value="Completed">Hoàn tất</option><option value="Cancelled">Hủy trước khi giao (cần lý do)</option></select></label>
-            <label><input type="checkbox" name="confirmCod" value="true" />Đã giao và đã thu đủ tiền COD</label>
-            <label>Ghi chú <input name="reason" maxlength="500" /></label><button type="submit">Xác nhận</button>
+            <input type="hidden" name="next" value="@(order.OrderStatus == "Pending" ? "Preparing" : order.OrderStatus == "Preparing" ? "Shipping" : "Completed")" />
+            @if (order.OrderStatus == "Shipping" && order.PaymentMethod == "COD") { <label><input type="checkbox" name="confirmCod" value="true" required />Đã giao và đã thu đủ tiền COD</label> }
+            <label>Ghi chú <input name="reason" maxlength="500" /></label><button type="submit">@(order.OrderStatus == "Pending" ? "Đang chuẩn bị" : order.OrderStatus == "Preparing" ? "Đang giao hàng" : "Hoàn tất")</button>
         </form>
+        @if (order.OrderStatus is "Pending" or "Preparing")
+        {
+            <form method="post" asp-page-handler="Move" data-confirm-form data-confirm-title="Hủy đơn @order.Code">
+                <input type="hidden" name="Q" value="@Model.Q" /><input type="hidden" name="Status" value="@Model.Status" /><input type="hidden" name="Date" value="@Model.Date?.ToString("yyyy-MM-dd")" /><input type="hidden" name="Transaction" value="@Model.Transaction" /><input type="hidden" name="PaymentMethod" value="@Model.PaymentMethod" /><input type="hidden" name="PaymentStatus" value="@Model.PaymentStatus" /><input type="hidden" name="OrderPage" value="@Model.OrderPage" /><input type="hidden" name="PaymentPage" value="@Model.PaymentPage" />
+                <input type="hidden" name="id" value="@order.Id" /><input type="hidden" name="version" value="@order.Version" /><input type="hidden" name="next" value="Cancelled" />
+                <label>Lý do hủy <input name="reason" maxlength="500" required /></label><button type="submit">Hủy đơn</button>
+            </form>
+        }
     }
     </section>
 }
+<nav class="admin-pagination" aria-label="Trang đơn hàng">
+    @if (Model.OrderPage > 1) { <a href="@Url.Page("/Admin/Orders/Index", new { Model.Q, Model.Status, Model.Date, Model.Transaction, Model.PaymentMethod, Model.PaymentStatus, OrderPage = Model.OrderPage - 1, Model.PaymentPage })">Trang trước</a> }
+    <span>Đơn hàng: trang @Model.OrderPage / @Model.OrderPages</span>
+    @if (Model.OrderPage < Model.OrderPages) { <a href="@Url.Page("/Admin/Orders/Index", new { Model.Q, Model.Status, Model.Date, Model.Transaction, Model.PaymentMethod, Model.PaymentStatus, OrderPage = Model.OrderPage + 1, Model.PaymentPage })">Trang sau</a> }
+</nav>
 <h2>Yêu cầu hủy</h2>
 @foreach (var r in Model.Requests)
 {
     <p>Đơn #@r.OrderId — @r.RequestReason — @r.Status</p>
     @if (r.Status == "Pending")
     {
-        <form method="post" asp-page-handler="Cancel">
+        <form method="post" asp-page-handler="Cancel" data-confirm-form data-confirm-title="Xử lý yêu cầu hủy đơn #@r.OrderId">
+            <input type="hidden" name="Q" value="@Model.Q" /><input type="hidden" name="Status" value="@Model.Status" /><input type="hidden" name="Date" value="@Model.Date?.ToString("yyyy-MM-dd")" /><input type="hidden" name="Transaction" value="@Model.Transaction" /><input type="hidden" name="PaymentMethod" value="@Model.PaymentMethod" /><input type="hidden" name="PaymentStatus" value="@Model.PaymentStatus" /><input type="hidden" name="OrderPage" value="@Model.OrderPage" /><input type="hidden" name="PaymentPage" value="@Model.PaymentPage" />
             <input type="hidden" name="requestId" value="@r.Id" />
             <label>Kết quả <select name="accept"><option value="true">Chấp thuận</option><option value="false">Từ chối</option></select></label>
             <label>Lý do <input name="reason" maxlength="500" required /></label><button type="submit">Xử lý yêu cầu</button>
         </form>
     }
 }
-<h2>Giao dịch</h2>
+<h2 id="payments">Giao dịch thanh toán</h2>
 @if (Model.Payments.Count == 0) { <p>Không có giao dịch phù hợp.</p> }
 @foreach (var p in Model.Payments) { <p>Đơn #@p.OrderId — @p.Method — @p.Status — @p.Amount.ToString("N0")đ — @p.CreatedAt — Mã: @p.MerchantReference @(p.ProviderTransactionNo is null ? "" : $"/ {p.ProviderTransactionNo}")</p> }
+<nav class="admin-pagination" aria-label="Trang giao dịch">
+    @if (Model.PaymentPage > 1) { <a href="@Url.Page("/Admin/Orders/Index", new { Model.Q, Model.Status, Model.Date, Model.Transaction, Model.PaymentMethod, Model.PaymentStatus, Model.OrderPage, PaymentPage = Model.PaymentPage - 1 })#payments">Trang trước</a> }
+    <span>Giao dịch: trang @Model.PaymentPage / @Model.PaymentPages</span>
+    @if (Model.PaymentPage < Model.PaymentPages) { <a href="@Url.Page("/Admin/Orders/Index", new { Model.Q, Model.Status, Model.Date, Model.Transaction, Model.PaymentMethod, Model.PaymentStatus, Model.OrderPage, PaymentPage = Model.PaymentPage + 1 })#payments">Trang sau</a> }
+</nav>
 <h2>Hồ sơ hoàn tiền Sandbox</h2><p>Chỉ ghi nhận khi có căn cứ xử lý. Đây không phải lệnh hoàn tiền production.</p>
 @foreach (var r in Model.Refunds)
 {
     <p>Đơn #@r.OrderId — @r.Amount.ToString("N0")đ — @r.Reason — @r.Status</p>
     @if (r.Status != "Resolved")
     {
-        <form method="post" asp-page-handler="Refund">
+        <form method="post" asp-page-handler="Refund" data-confirm-form data-confirm-title="Ghi nhận xử lý hoàn tiền đơn #@r.OrderId">
+            <input type="hidden" name="Q" value="@Model.Q" /><input type="hidden" name="Status" value="@Model.Status" /><input type="hidden" name="Date" value="@Model.Date?.ToString("yyyy-MM-dd")" /><input type="hidden" name="Transaction" value="@Model.Transaction" /><input type="hidden" name="PaymentMethod" value="@Model.PaymentMethod" /><input type="hidden" name="PaymentStatus" value="@Model.PaymentStatus" /><input type="hidden" name="OrderPage" value="@Model.OrderPage" /><input type="hidden" name="PaymentPage" value="@Model.PaymentPage" />
             <input type="hidden" name="refundId" value="@r.Id" />
             <label>Mã/căn cứ xử lý Sandbox <input name="reference" maxlength="200" required /></label>
             <label>Ghi chú <input name="note" maxlength="1000" required /></label><button type="submit">Ghi nhận kết quả xử lý</button>

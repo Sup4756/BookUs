@@ -25,7 +25,7 @@
             <form method="post" asp-page-handler="Report" asp-route-id="@Model.BookId">
                 <input type="hidden" name="kind" value="comment" />
                 <input type="hidden" name="targetId" value="@Model.Comment.Id" />
-                <label>Lý do <select name="reasonCode" required><option value="">Chọn lý do</option><option value="Spam">Spam</option><option value="Abuse">Quấy rối</option><option value="Hate">Thù ghét</option><option value="Other">Khác</option></select></label>
+                <label>Lý do <select name="reasonCode" required><option value="">Chọn lý do</option><option value="Spam">Spam</option><option value="Abuse">Quấy rối</option><option value="Hate">Thù ghét</option><option value="Spoiler">Tiết lộ tình tiết quan trọng (spoiler)</option><option value="Other">Khác</option></select></label>
                 <label>Mô tả thêm <textarea name="description" maxlength="1000"></textarea></label>
                 <button type="submit">Gửi báo cáo</button>
             </form>

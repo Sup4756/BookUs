@@ -1,7 +1,21 @@
 @page
 @model BookUs.Pages.ReadingLists.IndexModel
 @{ ViewData["Title"] = "Tủ sách của tôi"; }
-<h1>Tủ sách của tôi</h1>
+<h1 id="lists">Tủ sách của tôi</h1>
+<div class="reading-states" aria-label="Trạng thái đọc">
+@foreach (var state in new[] { "Muốn đọc", "Đang đọc", "Đã đọc" })
+{
+    var stateList = Model.Lists.FirstOrDefault(x => x.Name == state);
+    if (stateList is null)
+    {
+        <form method="post" asp-page-handler="Save"><input type="hidden" name="name" value="@state" /><button type="submit">Tạo kệ @state</button></form>
+    }
+    else
+    {
+        <a asp-page="/ReadingLists/Details" asp-route-id="@stateList.Id">@state (@stateList.Items.Count)</a>
+    }
+}
+</div>
 <p>Danh sách mới mặc định riêng tư. Chỉ bạn được sửa và xem danh sách riêng tư.</p>
 <form method="post" asp-page-handler="Save">
     <label>Tên danh sách <input name="name" maxlength="100" required /></label>

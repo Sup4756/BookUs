@@ -1,11 +1,13 @@
 @page
 @model BookUs.Pages.Orders.IndexModel
 <h1>Đơn hàng của tôi</h1>
-<p>Điểm khả dụng: @Model.Points</p>
+<p id="points">Điểm khả dụng: @Model.Points</p>
+@if (Model.Orders.Count == 0) { <p>Bạn chưa có đơn hàng nào.</p> }
 @foreach (var order in Model.Orders)
 {
-    <p><a asp-page="Details" asp-route-id="@order.Id">@order.Code</a> — @order.TotalAmount.ToString("N0")đ — @order.OrderStatus / @order.PaymentStatus</p>
+    <p><a asp-page="Details" asp-route-id="@order.Id">@order.Code</a> — @order.TotalAmount.ToString("N0")đ — @BookUs.Services.OrderLabels.Status(order.OrderStatus) / @BookUs.Services.OrderLabels.Payment(order.PaymentStatus)</p>
 }
 <h2>Lịch sử điểm</h2>
+@if (Model.PointHistory.Count == 0) { <p>Chưa có giao dịch điểm.</p> }
 @foreach (var line in Model.PointHistory) { <p>@line.CreatedAt.ToLocalTime() — @line.Kind: @line.Delta điểm; số dư @line.BalanceAfter; đơn #@line.OrderId</p> }
 

@@ -23,6 +23,7 @@ builder.Services.AddRazorPages(options =>
     options.Conventions.AuthorizePage("/Account/Profile");
     options.Conventions.AuthorizeFolder("/Reports");
     options.Conventions.AuthorizePage("/ReadingLists/Index");
+    options.Conventions.AuthorizePage("/ReadingLists/Following");
     options.Conventions.AuthorizeFolder("/Moderation", AppPolicies.Moderation);
 });
 builder.Services.AddControllers(options =>
@@ -89,6 +90,7 @@ builder.Services.AddScoped<CommunityService>();
 builder.Services.AddScoped<ModerationService>();
 builder.Services.AddScoped<ReadingService>();
 builder.Services.AddScoped<InventoryService>();
+builder.Services.AddScoped<BookCoverUpload>();
 
 var app = builder.Build();
 // Database changes are explicit. Normal startup never migrates, resets or reseeds a user's database.
@@ -97,6 +99,9 @@ if (builder.Configuration.GetValue<bool>("Database:Initialize"))
     await using var scope = app.Services.CreateAsyncScope();
     var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
     if (!db.Database.IsSqlServer()) throw new InvalidOperationException("Khởi tạo triển khai chỉ dành cho SQL Server.");
+    if (builder.Configuration.GetValue<bool>("Demo:Accounts:Seed") &&
+        (!app.Environment.IsDevelopment() || !string.Equals(db.Database.GetDbConnection().Database, "BookUs_Demo", StringComparison.OrdinalIgnoreCase)))
+        throw new InvalidOperationException("Tài khoản demo chỉ được seed trong Development trên BookUs_Demo.");
     if (await db.Database.CanConnectAsync())
     {
         await db.Database.OpenConnectionAsync();
@@ -111,6 +116,8 @@ if (builder.Configuration.GetValue<bool>("Database:Initialize"))
     }
     await db.Database.MigrateAsync();
     await IdentitySeed.InitializeAsync(scope.ServiceProvider, builder.Configuration);
+    if (builder.Configuration.GetValue<bool>("Demo:Accounts:Seed"))
+        await DemoAccountSeed.InitializeAsync(scope.ServiceProvider);
     await SeedData.InitializeAsync(db);
     foreach (var id in await db.Users.Select(x => x.Id).ToListAsync())
         if (!await db.PointAccounts.AnyAsync(x => x.UserId == id))

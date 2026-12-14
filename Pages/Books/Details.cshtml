@@ -49,12 +49,6 @@
             {
                 <p><a asp-page="/ReadingLists/Index" asp-route-bookId="@book.Id">Thêm vào tủ sách của tôi →</a></p>
             }
-            <div class="book-detail__thumbs">
-                @for (int t = 0; t < 4; t++)
-                {
-                    <div class="book-detail__thumb" title="Ảnh @(t+1)"></div>
-                }
-            </div>
         </div>
 
         <!-- Cột phải: Thông tin -->
@@ -223,7 +217,7 @@
                 <form method="post" asp-page-handler="Report" asp-route-id="@book.Id">
                     <input type="hidden" name="kind" value="review" />
                     <input type="hidden" name="targetId" value="@review.Id" />
-                    <label>Lý do <select name="reasonCode" required><option value="">Chọn lý do</option><option value="Spam">Spam</option><option value="Abuse">Quấy rối</option><option value="Hate">Thù ghét</option><option value="Other">Khác</option></select></label>
+                    <label>Lý do <select name="reasonCode" required><option value="">Chọn lý do</option><option value="Spam">Spam</option><option value="Abuse">Quấy rối</option><option value="Hate">Thù ghét</option><option value="Spoiler">Tiết lộ tình tiết quan trọng (spoiler)</option><option value="Other">Khác</option></select></label>
                     <label>Mô tả thêm <textarea name="description" maxlength="1000"></textarea></label>
                     <button type="submit">Gửi báo cáo</button>
                 </form>
@@ -241,15 +235,17 @@
         }
     </article>
 }
-@if (User.Identity?.IsAuthenticated == true)
+@if (Model.CanReview)
 {
     <form method="post" asp-page-handler="Review" asp-route-id="@book.Id">
-        <label>Số sao <input type="number" name="rating" min="1" max="5" required /></label>
-        <label>Nội dung <textarea name="content" maxlength="5000" required></textarea></label>
-        <button type="submit">Lưu đánh giá của tôi</button>
+        <label>Số sao <input type="number" name="rating" min="1" max="5" value="@(Model.OwnReview?.Rating ?? 5)" required /></label>
+        <label>Nội dung <textarea name="content" maxlength="5000" required>@Model.OwnReview?.Content</textarea></label>
+        <button type="submit">@(Model.OwnReview is null ? "Viết đánh giá" : "Lưu đánh giá của tôi")</button>
     </form>
-    <form method="post" asp-page-handler="DeleteReview" asp-route-id="@book.Id"><button type="submit">Xóa mềm đánh giá của tôi</button></form>
+    @if (Model.OwnReview is not null)
+    { <form method="post" asp-page-handler="DeleteReview" asp-route-id="@book.Id"><button type="submit">Xóa đánh giá của tôi</button></form> }
 }
+else if (Model.ViewerId is not null) { <p>Bạn cần có đơn Hoàn tất chứa sách này để viết đánh giá.</p> }
 </section>
 <!-- ===== RELATED BOOKS ===== -->
 @if (Model.RelatedBooks.Any())

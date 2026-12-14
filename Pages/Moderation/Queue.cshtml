@@ -18,7 +18,7 @@
         @if (Model.LastReasons.TryGetValue(report.Id, out var lastReason)) { <p>Kết quả gần nhất: @lastReason</p> }
         @if ((report.Status == "Pending" && User.IsInRole("Moderator")) || (report.Status == "Escalated" && User.IsInRole("Admin")))
         {
-            <form method="post" asp-page-handler="Decide">
+            <form method="post" asp-page-handler="Decide" data-confirm-form data-confirm-title="Xử lý báo cáo #@report.Id">
                 <input type="hidden" name="reportId" value="@report.Id" />
                 <input type="hidden" name="version" value="@report.Version" />
                 <label>Lý do xử lý <textarea name="reason" maxlength="1000" required></textarea></label>

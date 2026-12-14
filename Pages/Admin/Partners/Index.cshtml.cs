@@ -11,6 +11,9 @@ public class IndexModel(ApplicationDbContext db) : UiPage
     public List<Author> Authors { get; private set; } = [];
     public List<Publisher> Publishers { get; private set; } = [];
     [BindProperty] public Entry Input { get; set; } = new();
+    [BindProperty] public string Editor { get; set; } = "";
+    [BindProperty(SupportsGet = true)] public string Tab { get; set; } = "authors";
+    public bool ShowPublishers => Tab == "publishers";
     public class Entry
     {
         public int? Id { get; set; }
@@ -19,10 +22,11 @@ public class IndexModel(ApplicationDbContext db) : UiPage
     }
     public async Task OnGetAsync()
     {
-        Authors = await db.Authors.OrderBy(x => x.FullName).ToListAsync();
-        Publishers = await db.Publishers.OrderBy(x => x.Name).ToListAsync();
+        Tab = ShowPublishers ? "publishers" : "authors";
+        if (ShowPublishers) Publishers = await db.Publishers.OrderBy(x => x.Name).ToListAsync();
+        else Authors = await db.Authors.OrderBy(x => x.FullName).ToListAsync();
     }
-    public Task<IActionResult> OnPostAuthorAsync() => RunAsync(async () =>
+    public Task<IActionResult> OnPostAuthorAsync() => RunFormAsync(async () =>
     {
         var name = Input.Name?.Trim() ?? "";
         if (!ModelState.IsValid || name.Length == 0 || await db.Authors.AnyAsync(x => x.FullName == name && x.Id != Input.Id))
@@ -34,9 +38,9 @@ public class IndexModel(ApplicationDbContext db) : UiPage
         if (!Input.Id.HasValue) db.Authors.Add(item);
         await db.SaveChangesAsync();
         TempData["Notice"] = "Đã lưu tác giả.";
-        return RedirectToPage();
+        return RedirectToPage(new { tab = "authors" });
     });
-    public Task<IActionResult> OnPostPublisherAsync() => RunAsync(async () =>
+    public Task<IActionResult> OnPostPublisherAsync() => RunFormAsync(async () =>
     {
         var name = Input.Name?.Trim() ?? "";
         if (!ModelState.IsValid || name.Length == 0 || await db.Publishers.AnyAsync(x => x.Name == name && x.Id != Input.Id))
@@ -47,7 +51,7 @@ public class IndexModel(ApplicationDbContext db) : UiPage
         if (!Input.Id.HasValue) db.Publishers.Add(item);
         await db.SaveChangesAsync();
         TempData["Notice"] = "Đã lưu nhà xuất bản.";
-        return RedirectToPage();
+        return RedirectToPage(new { tab = "publishers" });
     });
     public Task<IActionResult> OnPostDeleteAuthorAsync(int id) => RunAsync(async () =>
     {
@@ -57,7 +61,7 @@ public class IndexModel(ApplicationDbContext db) : UiPage
         db.Authors.Remove(item);
         await db.SaveChangesAsync();
         TempData["Notice"] = "Đã xóa tác giả.";
-        return RedirectToPage();
+        return RedirectToPage(new { tab = "authors" });
     });
     public Task<IActionResult> OnPostDeletePublisherAsync(int id) => RunAsync(async () =>
     {
@@ -67,6 +71,18 @@ public class IndexModel(ApplicationDbContext db) : UiPage
         db.Publishers.Remove(item);
         await db.SaveChangesAsync();
         TempData["Notice"] = "Đã xóa nhà xuất bản.";
-        return RedirectToPage();
+        return RedirectToPage(new { tab = "publishers" });
     });
+
+    private async Task<IActionResult> RunFormAsync(Func<Task<IActionResult>> action)
+    {
+        try { return await action(); }
+        catch (Exception ex) when (ex is InvalidOperationException or DbUpdateException)
+        {
+            Tab = Editor == "publisher" ? "publishers" : "authors";
+            ModelState.AddModelError("Input.Name", ex is DbUpdateException ? "Không lưu được; kiểm tra dữ liệu liên quan." : ex.Message);
+            await OnGetAsync();
+            return Page();
+        }
+    }
 }

@@ -27,6 +27,8 @@ public class DetailsModel : UiPage
     public int BookLikeCount { get; set; }
     public bool LikedBook { get; set; }
     public string? ViewerId { get; set; }
+    public bool CanReview { get; set; }
+    public BookReview? OwnReview { get; set; }
 
     public Book Book { get; set; } = null!;
     public List<Book> RelatedBooks { get; set; } = new();
@@ -86,6 +88,8 @@ public class DetailsModel : UiPage
         ViewerId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
         if (ViewerId is not null)
         {
+            CanReview = await _db.OrderItems.AnyAsync(x => x.BookId == id && x.Order.UserId == ViewerId && x.Order.OrderStatus == "Completed");
+            OwnReview = await _db.BookReviews.FirstOrDefaultAsync(x => x.BookId == id && x.UserId == ViewerId && !x.IsDeleted);
             LikedBook = await _db.BookLikes.AnyAsync(x => x.BookId == id && x.UserId == ViewerId);
             LikedReviews = (await _db.ReviewLikes.Where(x => reviewIds.Contains(x.ReviewId) && x.UserId == ViewerId).Select(x => x.ReviewId).ToListAsync()).ToHashSet();
             LikedComments = (await _db.CommentLikes.Where(x => commentIds.Contains(x.CommentId) && x.UserId == ViewerId).Select(x => x.CommentId).ToListAsync()).ToHashSet();

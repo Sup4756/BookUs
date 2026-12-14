@@ -10,7 +10,7 @@
     <p><label asp-for="Profile.Phone">Số điện thoại</label><input asp-for="Profile.Phone" type="tel" maxlength="30" /></p>
     <button type="submit">Lưu hồ sơ</button>
 </form>
-<h2>Sổ địa chỉ</h2>
+<h2 id="addresses">Sổ địa chỉ</h2>
 @foreach (var item in Model.Addresses)
 {
     <section>

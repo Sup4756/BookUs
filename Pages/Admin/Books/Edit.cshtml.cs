@@ -12,16 +12,19 @@ public class EditModel : UiPage
 {
     private readonly ApplicationDbContext _db;
     private readonly InventoryService _inventory;
+    private readonly BookCoverUpload _covers;
 
-    public EditModel(ApplicationDbContext db, InventoryService inventory) { _db = db; _inventory = inventory; }
+    public EditModel(ApplicationDbContext db, InventoryService inventory, BookCoverUpload covers) { _db = db; _inventory = inventory; _covers = covers; }
 
     [BindProperty]
     public BookEditInput Input { get; set; } = new();
+    [BindProperty] public IFormFile? CoverFile { get; set; }
 
     public int BookId { get; set; }
     public string CurrentTitle { get; set; } = string.Empty;
     public int CurrentStock { get; set; }
     public List<InventoryAdjustment> StockHistory { get; set; } = [];
+    public Dictionary<string, string> StockActors { get; set; } = [];
 
     // Data cho Select / Checkboxes
     public List<Author> Authors { get; set; } = new();
@@ -76,6 +79,7 @@ public class EditModel : UiPage
         public bool IsForSale { get; set; } = true;
 
         public List<int> SelectedAuthorIds { get; set; } = new();
+        [MaxLength(1000)] public string? AuthorNames { get; set; }
         public List<int> SelectedCategoryIds { get; set; } = new();
     }
 
@@ -93,7 +97,8 @@ public class EditModel : UiPage
         CurrentTitle = book.Title;
         CurrentStock = book.StockQuantity;
         StockHistory = await _db.InventoryAdjustments.Where(x => x.BookId == id).OrderByDescending(x => x.Id).Take(20).ToListAsync();
-
+        var actorIds = StockHistory.Select(h => h.ActorUserId).ToArray();
+        StockActors = await _db.Users.Where(x => actorIds.Contains(x.Id)).ToDictionaryAsync(x => x.Id, x => x.Email ?? x.UserName ?? x.Id);
         Input = new BookEditInput
         {
             Id                  = book.Id,
@@ -111,6 +116,7 @@ public class EditModel : UiPage
             IsDeleted           = book.IsDeleted,
             IsForSale           = book.IsForSale,
             SelectedAuthorIds   = book.BookAuthors.Select(ba => ba.AuthorId).ToList(),
+            AuthorNames         = string.Join(", ", await _db.Authors.Where(a => book.BookAuthors.Select(ba => ba.AuthorId).Contains(a.Id)).Select(a => a.FullName).ToListAsync()),
             SelectedCategoryIds = book.BookCategories.Select(bc => bc.CategoryId).ToList()
         };
 
@@ -131,6 +137,10 @@ public class EditModel : UiPage
 
         BookId = book.Id;
         CurrentTitle = book.Title;
+        CurrentStock = book.StockQuantity;
+        StockHistory = await _db.InventoryAdjustments.Where(x => x.BookId == id).OrderByDescending(x => x.Id).Take(20).ToListAsync();
+        var postedActorIds = StockHistory.Select(h => h.ActorUserId).ToArray();
+        StockActors = await _db.Users.Where(x => postedActorIds.Contains(x.Id)).ToDictionaryAsync(x => x.Id, x => x.Email ?? x.UserName ?? x.Id);
 
         // Ràng buộc giá bán <= giá bìa
         if (Input.SalePrice > Input.OriginalPrice)
@@ -143,6 +153,8 @@ public class EditModel : UiPage
         if (Input.PublisherId.HasValue && !await _db.Publishers.AnyAsync(x => x.Id == Input.PublisherId))
             ModelState.AddModelError("Input.PublisherId", "Nhà xuất bản không hợp lệ.");
         Input.SelectedAuthorIds = Input.SelectedAuthorIds.Distinct().ToList();
+        if (AuthorNames.Parse(Input.AuthorNames).Any(x => x.Length > 200))
+            ModelState.AddModelError("Input.AuthorNames", "Mỗi tên tác giả tối đa 200 ký tự.");
         Input.SelectedCategoryIds = Input.SelectedCategoryIds.Distinct().ToList();
         if (await _db.Authors.CountAsync(x => Input.SelectedAuthorIds.Contains(x.Id)) != Input.SelectedAuthorIds.Count ||
             await _db.Categories.CountAsync(x => Input.SelectedCategoryIds.Contains(x.Id)) != Input.SelectedCategoryIds.Count)
@@ -174,11 +186,17 @@ public class EditModel : UiPage
         }
 
         // Cập nhật các trường thông tin cơ bản
+        string? newCover = null;
+        try
+        {
+        if (CoverFile is not null) newCover = await _covers.SaveAsync(CoverFile);
+        await using var transaction = await _db.Database.BeginTransactionAsync();
+        var selectedNames = await AuthorNames.ResolveAsync(_db, Input.AuthorNames);
         book.Title         = Input.Title.Trim();
         book.ISBN          = string.IsNullOrWhiteSpace(Input.ISBN) ? null : Input.ISBN.Trim();
         // SKU is immutable; posted changes are ignored.
         book.Description   = Input.Description?.Trim();
-        book.CoverImageUrl = string.IsNullOrWhiteSpace(Input.CoverImageUrl) ? null : Input.CoverImageUrl.Trim();
+        book.CoverImageUrl = newCover ?? (string.IsNullOrWhiteSpace(Input.CoverImageUrl) ? book.CoverImageUrl : Input.CoverImageUrl.Trim());
         book.OriginalPrice = Input.OriginalPrice;
         book.SalePrice     = Input.SalePrice;
         // Stock changes only through AdjustAsync, so a stale edit form cannot overwrite orders.
@@ -190,7 +208,7 @@ public class EditModel : UiPage
 
         // Đồng bộ Tác giả (Many-to-Many)
         var existingAuthorIds = book.BookAuthors.Select(ba => ba.AuthorId).ToHashSet();
-        var selectedAuthorIds = Input.SelectedAuthorIds.ToHashSet();
+        var selectedAuthorIds = selectedNames.Concat(Input.SelectedAuthorIds).ToHashSet();
 
         // Xóa những tác giả bị bỏ chọn
         var authorsToRemove = book.BookAuthors.Where(ba => !selectedAuthorIds.Contains(ba.AuthorId)).ToList();
@@ -215,9 +233,18 @@ public class EditModel : UiPage
             _db.BookCategories.Add(new BookCategory { BookId = book.Id, CategoryId = catId });
 
         await _db.SaveChangesAsync();
+        await transaction.CommitAsync();
 
         TempData["SuccessMessage"] = $"Đã cập nhật thành công cuốn sách \"{book.Title}\"!";
         return RedirectToPage("./Index");
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or IOException or DbUpdateException)
+        {
+            _covers.DeleteNew(newCover);
+            ModelState.AddModelError(CoverFile is null ? "" : nameof(CoverFile), ex is DbUpdateException ? "Không lưu được sách; kiểm tra dữ liệu trùng và thử lại." : ex.Message);
+            await LoadFormDataAsync();
+            return Page();
+        }
     }
 
     public Task<IActionResult> OnPostAdjustAsync(int id, int delta, string reason) => RunAsync(async () =>

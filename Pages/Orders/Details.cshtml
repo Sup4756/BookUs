@@ -1,7 +1,7 @@
 @page "{id:long}"
 @model BookUs.Pages.Orders.DetailsModel
 <h1>Đơn @Model.Order.Code</h1>
-<p>Trạng thái đơn: @Model.Order.OrderStatus; thanh toán: @Model.Order.PaymentStatus (@Model.Order.PaymentMethod)</p>
+<p>Trạng thái đơn: @BookUs.Services.OrderLabels.Status(Model.Order.OrderStatus); thanh toán: @BookUs.Services.OrderLabels.Payment(Model.Order.PaymentStatus) (@Model.Order.PaymentMethod)</p>
 <p>Người nhận: @Model.Order.ReceiverName — @Model.Order.ReceiverPhone — @Model.Order.AddressSnapshot</p>
 @foreach (var item in Model.Order.Items) { <p>@item.SkuSnapshot — @item.TitleSnapshot × @item.Quantity — @item.UnitPriceSnapshot.ToString("N0")đ</p> }
 <p>Tiền sách @Model.Order.Subtotal.ToString("N0")đ + ship @Model.Order.ShippingFee.ToString("N0")đ − điểm @Model.Order.PointDiscountAmount.ToString("N0")đ = <strong>@Model.Order.TotalAmount.ToString("N0")đ</strong></p>

@@ -9,7 +9,7 @@ namespace BookUs.Services;
 
 public sealed class ModerationService(ApplicationDbContext db, CurrentActor actor, UserManager<ApplicationUser> users, IBookService books)
 {
-    private static readonly string[] Reasons = ["Spam", "Abuse", "Hate", "Other"];
+    private static readonly string[] Reasons = ["Spam", "Abuse", "Hate", "Spoiler", "Other"];
 
     public async Task SubmitAsync(int bookId, string kind, long targetId, string reasonCode, string? description)
     {
