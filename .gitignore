@@ -12,6 +12,8 @@
 
 # SQLite local databases
 appsettings.Local.json
+# Local service secrets
+.env
 /Accounts.txt
 *.db
 *.db-shm

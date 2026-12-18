@@ -1,0 +1,28 @@
+@page
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+@inject IConfiguration Configuration
+@{
+    ViewData["Title"] = "Học cùng AI";
+    var configured = Uri.TryCreate(Configuration["NodeTrail:WebUrl"], UriKind.Absolute, out var url)
+        && (url.Scheme == Uri.UriSchemeHttps || url.Scheme == Uri.UriSchemeHttp && url.IsLoopback)
+        && url.UserInfo.Length == 0 && url.Query.Length == 0 && url.Fragment.Length == 0;
+}
+
+<div class="container py-4">
+    <section class="ui-panel" aria-labelledby="learn-title">
+        <header class="ui-page-head">
+            <div>
+                <h1 id="learn-title">Học cùng AI</h1>
+                <p>Dùng tài liệu PDF bạn có quyền sử dụng để tạo sơ đồ kiến thức, làm trắc nghiệm và ôn lại các phần còn yếu.</p>
+            </div>
+        </header>
+        @if (configured)
+        {
+            <div class="ui-actions"><a class="btn btn-primary" href="@url">Mở dịch vụ học NodeTrail</a></div>
+        }
+        else
+        {
+            <p role="status">Dịch vụ học chưa được cấu hình. Vui lòng quay lại sau.</p>
+        }
+    </section>
+</div>

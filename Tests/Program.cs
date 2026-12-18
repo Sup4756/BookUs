@@ -540,6 +540,19 @@ Check((await guestClient.GetAsync("/Account/Profile")).StatusCode == HttpStatusC
 Check((await guestClient.GetAsync("/Moderation/Queue")).StatusCode == HttpStatusCode.Redirect, "HTTP guest blocked from moderation");
 Check((await guestClient.PostAsync("/api/orders", new StringContent("{}", System.Text.Encoding.UTF8, "application/json"))).StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Redirect, "HTTP unauthenticated API blocked");
 using var customerClient = Client(); await Login(customerClient, "customer@example.test");
+var learnConfig = app.GetRequiredService<IConfiguration>();
+var demoBookId = await As(customerId, s => s.GetRequiredService<ApplicationDbContext>().Books
+    .Where(book => book.SKU == "VH-0001").Select(book => book.Id).SingleAsync());
+Check((await guestClient.GetStringAsync("/")).Contains("href=\"/Learn\"") &&
+    !(await guestClient.GetStringAsync($"/Books/Details/{demoBookId}")).Contains("/Books/Study/"),
+    "main menu links to PDF learning independently from book details");
+Check((await guestClient.GetAsync("/Learn")).StatusCode == HttpStatusCode.Redirect,
+    "PDF learning entry requires BookUs sign-in");
+Check((await customerClient.GetStringAsync("/Learn")).Contains("https://nodetrail.example.test/"),
+    "signed-in customers can open configured NodeTrail web");
+learnConfig["NodeTrail:WebUrl"] = "http://insecure.example.test/";
+Check(!(await customerClient.GetStringAsync("/Learn")).Contains("insecure.example.test"),
+    "PDF learning rejects insecure remote URLs");
 await Do(customerId, async s =>
 {
     var db = s.GetRequiredService<ApplicationDbContext>();
@@ -879,7 +892,8 @@ public sealed class ChecksFactory : WebApplicationFactory<global::Program>
         builder.ConfigureAppConfiguration((context, cfg) => cfg.AddInMemoryCollection(new Dictionary<string,string?>
         {
             ["Database:Initialize"]="false", ["Vnpay:TmnCode"]="CHECKS", ["Vnpay:HashSecret"]=Secret,
-            ["Vnpay:ReturnUrl"]="https://localhost/payments/vnpay/return", ["Logging:LogLevel:Default"]="Warning"
+            ["Vnpay:ReturnUrl"]="https://localhost/payments/vnpay/return", ["Logging:LogLevel:Default"]="Warning",
+            ["NodeTrail:WebUrl"]="https://nodetrail.example.test/"
         }));
         builder.ConfigureServices(services =>
         {

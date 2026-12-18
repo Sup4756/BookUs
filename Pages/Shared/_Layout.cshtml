@@ -37,6 +37,7 @@
             <nav id="site-main-nav" class="site-header__nav" aria-label="Điều hướng chính">
                 <a asp-page="/Index" aria-current="@(Context.Request.Path == "/" ? "page" : null)">Trang chủ</a>
                 <a asp-page="/Books/Index">Danh mục sách</a>
+                <a asp-page="/Learn" aria-current="@(Context.Request.Path == "/Learn" ? "page" : null)">Học cùng AI</a>
                 <a asp-page="/Cart">Giỏ hàng</a>
                 @if (User.Identity?.IsAuthenticated == true)
                 {

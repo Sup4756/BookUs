@@ -13,3 +13,7 @@ dotnet run --project BookUs.csproj -c Release --launch-profile https
 Mở `https://localhost:7186`. Tài khoản demo: `admin@gmail.com` và `user@gmail.com`, cùng mật khẩu `abc`. Seed chỉ chạy khi bật cờ tường minh, trong Development và database đúng tên `BookUs_Demo`. Mật khẩu được hash bằng Identity; đăng ký tài khoản thông thường vẫn phải theo chính sách mật khẩu mạnh. Seed chạy lại không thêm tài khoản hoặc vai trò trùng. Nếu email đã mang vai trò khác, seed dừng để tránh tự nâng quyền.
 
 VNPAY cần cấu hình Sandbox và IPN HTTPS công khai để thử giao dịch thật; COD dùng được khi database có sách còn tồn kho. Ảnh bìa thiếu sẽ hiện khung dự phòng.
+
+## Học cùng AI
+
+Trên menu chính của BookUs, chọn **Học cùng AI** rồi mở NodeTrail để tải PDF, xem sơ đồ kiến thức và luyện tập. Xem [hướng dẫn chạy trên Windows](docs/NODETRAIL.md).
