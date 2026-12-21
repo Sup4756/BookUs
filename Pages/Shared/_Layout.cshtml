@@ -1,3 +1,12 @@
+@{
+    var path = Context.Request.Path;
+    var isAdminArea = path.StartsWithSegments("/Admin") || path.StartsWithSegments("/Moderation");
+    var isAdmin = User.IsInRole("Admin");
+    var managesOrders = isAdmin || User.IsInRole("Staff") || User.IsInRole(BookUs.Security.AppRoles.LegacyStaff);
+    var isHome = path == "/" || path == "/Index";
+    var isCatalog = path.StartsWithSegments("/Books");
+    var isCatalogIndex = path == "/Books" || path == "/Books/Index";
+}
 <!DOCTYPE html>
 <html lang="vi">
 <head>
@@ -6,114 +15,136 @@
     <title>@(ViewData["Title"] != null ? ViewData["Title"] + " – BookUs" : "BookUs – Nền tảng bán sách & cộng đồng đọc sách")</title>
     <meta name="description" content="@(ViewData["MetaDescription"] ?? "BookUs – Mua sách trực tuyến, đánh giá và kết nối cộng đồng đọc sách Việt Nam.")" />
     <link rel="icon" href="~/favicon.ico" />
-    <link rel="stylesheet" href="/css/site.css" />
-    <link rel="stylesheet" href="/css/ui.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/ui.css" asp-append-version="true" />
 </head>
-<body class="@(Context.Request.Path.StartsWithSegments("/Admin") || Context.Request.Path.StartsWithSegments("/Moderation") ? "area-admin" : "")">
+<body class="@(isAdminArea ? "area-admin" : "area-store")">
     <a class="skip-link" href="#main-content">Bỏ qua điều hướng, đến nội dung</a>
 
-    <!-- ===== HEADER ===== -->
-    <header class="site-header">
-        <div class="site-header__top">
-            <!-- Logo -->
-            <a class="site-header__brand" asp-page="/Index">
-                <span class="site-header__brand-icon" aria-hidden="true">B</span>
-                BookUs
-            </a>
-
-            <!-- Search -->
-            <div class="site-header__search">
-                <form method="get" asp-page="/Books/Index" role="search">
-                    <input type="search"
-                           name="q"
-                           value="@(ViewData["SearchQuery"])"
-                           placeholder="Tìm theo tên sách, tác giả, ISBN..."
-                           aria-label="Tìm kiếm sách" />
-                    <button type="submit">Tìm</button>
-                </form>
+    @if (!isAdminArea)
+    {
+        <header class="site-header">
+            <div class="site-header__top">
+                <a class="site-header__brand" asp-page="/Index"><partial name="_UiIcon" model=' "book" ' /> BookUs</a>
+                <span class="bookus-tagline">Mua sách, đọc sách và chia sẻ cùng cộng đồng</span>
+                @if (!isCatalogIndex)
+                {
+                    <div class="site-header__search">
+                        <form method="get" asp-page="/Books/Index" role="search">
+                            <input type="search" name="q" value="@(ViewData["SearchQuery"])" placeholder="Tìm tên sách, tác giả, ISBN…" aria-label="Tìm kiếm sách" />
+                            <button type="submit" aria-label="Tìm sách"><partial name="_UiIcon" model=' "search" ' /></button>
+                        </form>
+                    </div>
+                }
+                <div class="header-actions">
+                    <a asp-page="/ReadingLists/Index" aria-label="Tủ sách của tôi" title="Tủ sách của tôi"><partial name="_UiIcon" model=' "heart" ' /></a>
+                    <a asp-page="/Cart" aria-label="Giỏ hàng" title="Giỏ hàng"><partial name="_UiIcon" model=' "cart" ' /></a>
+                    <partial name="_SiteAccountMenu" />
+                </div>
             </div>
+            <div class="site-header__sub">
+                <button type="button" class="site-header__menu-toggle" aria-controls="site-main-nav" aria-expanded="false"><partial name="_UiIcon" model=' "menu" ' /> Menu</button>
+                <nav id="site-main-nav" class="site-header__nav" aria-label="Điều hướng cửa hàng">
+                    <a asp-page="/Index" aria-current="@(isHome ? "page" : null)">Trang chủ</a>
+                    <a asp-page="/Books/Index" aria-current="@(isCatalog ? "page" : null)">Danh mục sách</a>
+                    @if (ViewData["RootCategories"] is IEnumerable<BookUs.Models.Category> categories)
+                    {
+                        <details class="nav-menu category-menu">
+                            <summary>Thể loại <partial name="_UiIcon" model=' "chevron" ' /></summary>
+                            <div class="nav-menu__items">
+                                <a asp-page="/Categories/Index">Tất cả thể loại</a>
+                                @foreach (var category in categories)
+                                {
+                                    <a asp-page="/Books/Index" asp-route-categoryId="@category.Id"
+                                       aria-current="@(ViewData["ActiveCategoryId"]?.ToString() == category.Id.ToString() ? "page" : null)">@category.Name</a>
+                                }
+                            </div>
+                        </details>
+                    }
+                    else
+                    {
+                        <a asp-page="/Categories/Index" aria-current="@(path.StartsWithSegments("/Categories") ? "page" : null)">Thể loại</a>
+                    }
+                    <a asp-page="/ReadingLists/Following">Cộng đồng đọc sách</a>
+                    <a asp-page="/Learn" aria-current="@(path == "/Learn" ? "page" : null)">Học cùng AI</a>
+                    <a asp-page="/Books/Index" asp-route-sort="rating">Sách được đánh giá cao</a>
+                    @if (managesOrders)
+                    {
+                        <a asp-page="@(isAdmin ? "/Admin/Dashboard/Index" : "/Admin/Orders/Index")">Quản trị</a>
+                    }
+                </nav>
+            </div>
+        </header>
+    }
 
-            <button type="button" class="site-header__menu-toggle" aria-controls="site-main-nav" aria-expanded="false">☰ Menu</button>
-            <nav id="site-main-nav" class="site-header__nav" aria-label="Điều hướng chính">
-                <a asp-page="/Index" aria-current="@(Context.Request.Path == "/" ? "page" : null)">Trang chủ</a>
-                <a asp-page="/Books/Index">Danh mục sách</a>
-                <a asp-page="/Learn" aria-current="@(Context.Request.Path == "/Learn" ? "page" : null)">Học cùng AI</a>
-                <a asp-page="/Cart">Giỏ hàng</a>
-                @if (User.Identity?.IsAuthenticated == true)
-                {
-                    var displayName = User.Identity.Name ?? "Tài khoản";
-                    <details class="nav-menu"><summary><span class="account-avatar" aria-hidden="true">@displayName[..1].ToUpperInvariant()</span> Tài khoản</summary>
-                        <div class="nav-menu__items">
-                            <a asp-page="/Account/Profile">Hồ sơ của tôi</a>
-                            <a asp-page="/Account/Profile" asp-fragment="addresses">Địa chỉ giao hàng</a>
-                            <a asp-page="/Orders/Index">Đơn hàng của tôi</a>
-                            <a asp-page="/Orders/Index" asp-fragment="points">Điểm thưởng</a>
-                            <a asp-page="/ReadingLists/Index">Tủ sách của tôi</a>
-                            <a asp-page="/ReadingLists/Following">Đang theo dõi</a>
-                            <a asp-page="/Reports/Index">Báo cáo của tôi</a>
-                            <form method="post" asp-page="/Account/Logout"><button type="submit">Đăng xuất</button></form>
-                        </div>
-                    </details>
-                    @if (User.IsInRole("Admin") || User.IsInRole("Staff") || User.IsInRole(BookUs.Security.AppRoles.LegacyStaff) || User.IsInRole("Moderator"))
-                    { <a asp-page="@(User.IsInRole("Admin") ? "/Admin/Books/Index" : User.IsInRole("Staff") || User.IsInRole(BookUs.Security.AppRoles.LegacyStaff) ? "/Admin/Orders/Index" : "/Moderation/Queue")">Quản trị</a> }
-                }
-                else { <a asp-page="/Account/Login">Đăng nhập</a><a asp-page="/Account/Register">Đăng ký</a> }
-            </nav>
-        </div>
-
-        <!-- Category Nav -->
-        <div class="site-header__categories" id="site-category-nav">
-            <a asp-page="/Books/Index" class="@(ViewData["ActivePage"] as string == "Books" ? "active" : "")">
-                Tất cả sách
-            </a>
-            @if (ViewData["RootCategories"] is IEnumerable<BookUs.Models.Category> cats)
-            {
-                foreach (var cat in cats)
-                {
-                    <a asp-page="/Books/Index" asp-route-categoryId="@cat.Id"
-                       class="@(ViewData["ActiveCategoryId"]?.ToString() == cat.Id.ToString() ? "active" : "")">
-                        @cat.Name
-                    </a>
-                }
-            }
-        </div>
-    </header>
-
-    <!-- ===== MAIN ===== -->
     <main id="main-content" class="site-main" tabindex="-1">
-        <div class="@(Context.Request.Path.StartsWithSegments("/Admin") || Context.Request.Path.StartsWithSegments("/Moderation") ? "admin-shell" : "")">
-        @if (Context.Request.Path.StartsWithSegments("/Admin") || Context.Request.Path.StartsWithSegments("/Moderation"))
+        <div class="@(isAdminArea ? "admin-shell" : null)">
+        @if (isAdminArea)
         {
-            <nav class="admin-nav" aria-label="Điều hướng quản trị">
-                @if (User.IsInRole("Admin"))
-                {
-                    <a asp-page="/Admin/Books/Index">Sách</a><a asp-page="/Admin/Categories/Index">Danh mục</a><a asp-page="/Admin/Partners/Index" asp-route-tab="authors">Tác giả</a><a asp-page="/Admin/Partners/Index" asp-route-tab="publishers">Nhà xuất bản</a><a asp-page="/Admin/Books/Index" asp-fragment="inventory">Tồn kho</a><a asp-page="/Admin/DiscountCodes/Index">Mã giảm giá</a><a asp-page="/Admin/Accounts/Index">Tài khoản và vai trò</a>
-                }
-                @if (User.IsInRole("Admin") || User.IsInRole("Staff") || User.IsInRole(BookUs.Security.AppRoles.LegacyStaff)) { <a asp-page="/Admin/Orders/Index">Đơn hàng</a><a asp-page="/Admin/Orders/Index" asp-fragment="payments">Giao dịch thanh toán</a> }
-                @if (User.IsInRole("Admin") || User.IsInRole("Moderator")) { <a asp-page="/Moderation/Queue">Kiểm duyệt</a> }
-            </nav>
+            <aside class="admin-sidebar">
+                <a class="site-header__brand" asp-page="@(isAdmin ? "/Admin/Dashboard/Index" : "/Admin/Orders/Index")">
+                    <partial name="_UiIcon" model=' "book" ' />
+                    <span>BookUs<small>Quản trị hệ thống</small></span>
+                </a>
+                <nav class="admin-nav" aria-label="Điều hướng quản trị">
+                    @if (isAdmin)
+                    {
+                        <a asp-page="/Admin/Dashboard/Index"><partial name="_UiIcon" model=' "home" ' /> <span>Tổng quan</span></a>
+                        <a asp-page="/Admin/Books/Index"><partial name="_UiIcon" model=' "book" ' /> <span>Quản lý sách</span></a>
+                    }
+                    @if (managesOrders)
+                    {
+                        <a asp-page="/Admin/Orders/Index"><partial name="_UiIcon" model=' "cart" ' /> <span>Quản lý đơn hàng</span></a>
+                    }
+                    @if (isAdmin)
+                    {
+                        <a asp-page="/Admin/Accounts/Index"><partial name="_UiIcon" model=' "user" ' /> <span>Tài khoản và vai trò</span></a>
+                        <a asp-page="/Admin/Categories/Index"><partial name="_UiIcon" model=' "layers" ' /> <span>Quản lý danh mục</span></a>
+                        <a asp-page="/Admin/Partners/Index" asp-route-tab="authors"><partial name="_UiIcon" model=' "user" ' /> <span>Quản lý tác giả</span></a>
+                        <a asp-page="/Admin/Partners/Index" asp-route-tab="publishers"><partial name="_UiIcon" model=' "book" ' /> <span>Nhà xuất bản</span></a>
+                        <a asp-page="/Admin/Books/Index" asp-fragment="inventory"><partial name="_UiIcon" model=' "box" ' /> <span>Quản lý tồn kho</span></a>
+                        <a asp-page="/Admin/DiscountCodes/Index"><partial name="_UiIcon" model=' "tag" ' /> <span>Mã giảm giá</span></a>
+                    }
+                    @if (managesOrders)
+                    {
+                        <a asp-page="/Admin/Orders/Index" asp-fragment="payments"><partial name="_UiIcon" model=' "chart" ' /> <span>Giao dịch thanh toán</span></a>
+                    }
+                </nav>
+                <img class="admin-sidebar__art" src="~/images/admin-reading-desk.png" asp-append-version="true" alt="" width="170" height="125" />
+            </aside>
         }
         <div class="admin-shell__content">
+        @if (isAdminArea && managesOrders)
+        {
+            <header class="admin-toolbar">
+                <form method="get" asp-page="@(isAdmin ? "/Admin/Books/Index" : "/Admin/Orders/Index")" role="search">
+                    <button type="submit" aria-label="Tìm trong quản trị"><partial name="_UiIcon" model=' "search" ' /></button>
+                    <input type="search" name="q" aria-label="@(isAdmin ? "Tìm sách quản trị" : "Tìm mã đơn hàng")" placeholder="@(isAdmin ? "Tìm sách trong quản trị…" : "Tìm mã đơn hàng…")" />
+                </form>
+                <div class="header-actions">
+                    <a asp-page="/Index">Cửa hàng</a>
+                    <partial name="_SiteAccountMenu" />
+                </div>
+            </header>
+        }
         @if (User.Identity?.IsAuthenticated == true &&
             (Context.Request.Path.StartsWithSegments("/Orders") || Context.Request.Path.StartsWithSegments("/ReadingLists") ||
              Context.Request.Path.StartsWithSegments("/Reports") || Context.Request.Path.StartsWithSegments("/Account/Profile")))
         { <partial name="_AccountNav" /> }
-        @if (TempData["Error"] is string error) { <p role="alert" style="padding:1rem;color:#991b1b">@error</p> }
+        @if (TempData["Error"] is string error) { <p role="alert" class="ui-notice ui-notice-error">@error</p> }
         @if (TempData["Notice"] is string message) { <p role="status" class="site-notice">@message</p> }
         @RenderBody()
         </div></div>
     </main>
 
-    <!-- ===== FOOTER ===== -->
-    <footer class="site-footer">
-        <div>
-            &copy; 2026 BookUs – Nền tảng bán sách &amp; cộng đồng đọc sách
-            &nbsp;·&nbsp;
-            <a asp-page="/Privacy">Quyền riêng tư</a>
-        </div>
-    </footer>
+    @if (!isAdminArea)
+    {
+        <footer class="site-footer">
+            <div><a asp-page="/Index">BookUs</a> · <a asp-page="/Privacy">Quyền riêng tư</a> · &copy; 2026</div>
+        </footer>
+    }
 
-    <script src="/js/site.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 
     <!-- Tab switching script -->
@@ -148,14 +179,29 @@
         document.querySelectorAll('form[data-submit-once]').forEach(form => form.addEventListener('submit', () => {
             setTimeout(() => form.querySelectorAll('[type="submit"]').forEach(button => button.disabled = true), 0);
         }));
-        const adminSection = location.hash === '#inventory' || location.hash === '#payments' ? location.hash : '';
-        const adminTab = location.pathname.toLowerCase() === '/admin/partners' ? (new URLSearchParams(location.search).get('tab') === 'publishers' || location.hash === '#publishers' ? 'publishers' : 'authors') : '';
-        document.querySelectorAll('.admin-nav a').forEach(link => {
-            const samePage = link.pathname.toLowerCase() === location.pathname.toLowerCase() || (location.pathname.toLowerCase().startsWith('/admin/books/') && link.pathname.toLowerCase() === '/admin/books' && adminSection === '');
-            if (samePage && link.hash === adminSection && (adminTab === '' || new URL(link.href).searchParams.get('tab') === adminTab))
+        const markAdminNav = () => {
+            const path = location.pathname.toLowerCase().replace(/\/index$/, '').replace(/\/$/, '');
+            const section = path.startsWith('/admin/books') ? (['#inventory', '#stock-adjustment'].includes(location.hash) ? 'inventory' : 'books')
+                : path.startsWith('/admin/orders') ? (location.hash === '#payments' ? 'payments' : 'orders') : '';
+            const tab = location.hash === '#publishers' ? 'publishers' : location.hash === '#authors' ? 'authors'
+                : new URLSearchParams(location.search).get('tab') === 'publishers' ? 'publishers' : 'authors';
+            document.querySelectorAll('.admin-nav a').forEach(link => {
+                link.removeAttribute('aria-current');
+                const linkPath = link.pathname.toLowerCase().replace(/\/index$/, '').replace(/\/$/, '');
+                const active = section ? linkPath === (section === 'books' || section === 'inventory' ? '/admin/books' : '/admin/orders') && link.hash === (section === 'inventory' || section === 'payments' ? '#' + section : '')
+                    : path === '/admin/partners' ? linkPath === path && new URL(link.href).searchParams.get('tab') === tab
+                    : linkPath === path;
+                if (!active) return;
                 link.setAttribute('aria-current', 'page');
-        });
-        window.addEventListener('hashchange', () => { document.querySelectorAll('.admin-nav a').forEach(link => link.removeAttribute('aria-current')); const section = location.hash === '#inventory' || location.hash === '#payments' ? location.hash : ''; const tab = location.pathname.toLowerCase() === '/admin/partners' ? (location.hash === '#publishers' ? 'publishers' : 'authors') : ''; const link = [...document.querySelectorAll('.admin-nav a')].find(x => x.pathname.toLowerCase() === location.pathname.toLowerCase() && x.hash === section && (!tab || new URL(x.href).searchParams.get('tab') === tab)); link?.setAttribute('aria-current', 'page'); });
+                const labels = document.querySelectorAll('[data-admin-section]');
+                if (labels.length) {
+                    labels.forEach(label => label.textContent = link.textContent.trim());
+                    document.title = link.textContent.trim() + ' – BookUs';
+                }
+            });
+        };
+        markAdminNav();
+        window.addEventListener('hashchange', markAdminNav);
         document.querySelectorAll('.tabs__btn').forEach(btn => {
             btn.addEventListener('click', () => {
                 const tabId = btn.dataset.tab;

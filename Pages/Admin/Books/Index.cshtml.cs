@@ -16,8 +16,7 @@ public class IndexModel : PageModel
     [BindProperty(SupportsGet = true)] public string? Q          { get; set; }
     [BindProperty(SupportsGet = true)] public int?    CategoryId { get; set; }
     [BindProperty(SupportsGet = true)] public string? Status     { get; set; } = "all";
-    [BindProperty(SupportsGet = true)] public int PageNumber { get; set; } = 1;
-    public int TotalPages { get; set; }
+    private const int BatchSize = 10;
     public int TotalCount { get; set; }
 
     // Stats
@@ -41,22 +40,41 @@ public class IndexModel : PageModel
             .ToListAsync();
 
         // Thống kê toàn bộ kho (bỏ qua query filter)
-        var allBooks = await _db.Books
+        var stats = await _db.Books
             .IgnoreQueryFilters()
-            .Select(b => new { b.IsDeleted, b.IsForSale, b.StockQuantity })
-            .ToListAsync();
+            .GroupBy(b => 1)
+            .Select(g => new
+            {
+                Selling = g.Count(b => !b.IsDeleted && b.IsForSale),
+                Empty = g.Count(b => !b.IsDeleted && b.IsForSale && b.StockQuantity == 0),
+                Low = g.Count(b => !b.IsDeleted && b.IsForSale && b.StockQuantity > 0 && b.StockQuantity <= 10),
+                Hidden = g.Count(b => b.IsDeleted)
+            }).SingleOrDefaultAsync();
+        TotalBooks = stats?.Selling ?? 0;
+        TotalOutOfStock = stats?.Empty ?? 0;
+        TotalLowStock = stats?.Low ?? 0;
+        TotalDeleted = stats?.Hidden ?? 0;
 
-        TotalBooks      = allBooks.Count(b => !b.IsDeleted && b.IsForSale);
-        TotalOutOfStock = allBooks.Count(b => !b.IsDeleted && b.IsForSale && b.StockQuantity == 0);
-        TotalLowStock   = allBooks.Count(b => !b.IsDeleted && b.IsForSale && b.StockQuantity > 0 && b.StockQuantity <= 10);
-        TotalDeleted    = allBooks.Count(b => b.IsDeleted);
+        var query = FilteredBooks();
+        TotalCount = await query.CountAsync();
+        Books = await query.OrderByDescending(b => b.Id).Take(BatchSize).ToListAsync();
+        ViewData["Title"] = "Quản lý sách";
+    }
 
-        // Truy vấn sách quản trị
+    public async Task<IActionResult> OnGetMoreAsync(int beforeId)
+    {
+        if (beforeId <= 0) return BadRequest();
+        Books = await FilteredBooks().Where(x => x.Id < beforeId)
+            .OrderByDescending(x => x.Id).Take(BatchSize).ToListAsync();
+        return Partial("_BookRows", Books);
+    }
+
+    private IQueryable<Book> FilteredBooks()
+    {
         var query = _db.Books
-            .IgnoreQueryFilters()
+            .IgnoreQueryFilters().AsNoTracking()
             .Include(b => b.Publisher)
             .Include(b => b.BookAuthors).ThenInclude(ba => ba.Author)
-            .Include(b => b.BookCategories).ThenInclude(bc => bc.Category)
             .AsQueryable();
 
         // Tìm kiếm
@@ -79,21 +97,14 @@ public class IndexModel : PageModel
         query = Status switch
         {
             "active"  => query.Where(b => !b.IsDeleted && b.IsForSale && b.StockQuantity > 0),
+            "low"     => query.Where(b => !b.IsDeleted && b.IsForSale && b.StockQuantity > 0 && b.StockQuantity <= 10),
             "out"     => query.Where(b => !b.IsDeleted && b.IsForSale && b.StockQuantity == 0),
             "paused"  => query.Where(b => !b.IsDeleted && !b.IsForSale),
             "deleted" => query.Where(b => b.IsDeleted),
             _         => query
         };
 
-        TotalCount = await query.CountAsync();
-        TotalPages = Math.Max(1, (int)Math.Ceiling(TotalCount / 20.0));
-        PageNumber = Math.Clamp(PageNumber, 1, TotalPages);
-        Books = await query
-            .OrderByDescending(b => b.Id)
-            .Skip((PageNumber - 1) * 20).Take(20)
-            .ToListAsync();
-
-        ViewData["Title"] = "Quản lý sách";
+        return query;
     }
 
     // Xóa mềm (Soft Delete)
@@ -109,7 +120,7 @@ public class IndexModel : PageModel
         book.IsDeleted = true;
         await _db.SaveChangesAsync();
         SuccessMessage = $"Đã ẩn sách \"{book.Title}\" khỏi cửa hàng.";
-        return RedirectToPage(new { Q, CategoryId, Status, PageNumber });
+        return RedirectToPage(new { Q, CategoryId, Status });
     }
 
     // Khôi phục sách đã xóa mềm
@@ -125,7 +136,7 @@ public class IndexModel : PageModel
         book.IsDeleted = false;
         await _db.SaveChangesAsync();
         SuccessMessage = $"Đã khôi phục sách \"{book.Title}\" thành công!";
-        return RedirectToPage(new { Q, CategoryId, Status, PageNumber });
+        return RedirectToPage(new { Q, CategoryId, Status });
     }
 
     // Legacy handler remains safe for old forms; books are always soft-deleted.
@@ -142,6 +153,6 @@ public class IndexModel : PageModel
         book.IsForSale = false;
         await _db.SaveChangesAsync();
         SuccessMessage = $"Đã ẩn cuốn sách \"{book.Title}\"; giữ lịch sử và liên kết dữ liệu.";
-        return RedirectToPage(new { Q, CategoryId, Status, PageNumber });
+        return RedirectToPage(new { Q, CategoryId, Status });
     }
 }

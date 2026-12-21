@@ -8,7 +8,7 @@
 }
 else
 {
-    <section class="ui-panel ui-table-wrap" aria-label="Danh sách đơn hàng">
+    <section class="ui-panel ui-table-wrap" tabindex="0" aria-label="Danh sách đơn hàng">
         <table class="ui-table"><thead><tr><th scope="col">Đơn hàng</th><th scope="col">Trạng thái</th><th scope="col">Thanh toán</th><th scope="col" class="ui-money">Tổng tiền</th><th scope="col">Chi tiết</th></tr></thead><tbody>
         @foreach (var order in Model.Orders)
         {
@@ -22,7 +22,7 @@ else
     @if (Model.PointHistory.Count == 0) { <p class="ui-muted">Chưa có giao dịch điểm. Lịch sử tích, dùng và hoàn điểm sẽ xuất hiện tại đây.</p> }
     else
     {
-        <div class="ui-table-wrap"><table class="ui-table"><thead><tr><th scope="col">Thời gian</th><th scope="col">Nội dung</th><th scope="col">Biến động</th><th scope="col">Số dư sau giao dịch</th></tr></thead><tbody>
+        <div class="ui-table-wrap" tabindex="0" role="region" aria-label="Lịch sử điểm thưởng"><table class="ui-table"><thead><tr><th scope="col">Thời gian</th><th scope="col">Nội dung</th><th scope="col">Biến động</th><th scope="col">Số dư sau giao dịch</th></tr></thead><tbody>
         @foreach (var line in Model.PointHistory) { <tr><td>@line.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td><td>@BookUs.Services.OrderLabels.Text(line.Kind) · <a asp-page="Details" asp-route-id="@line.OrderId">Đơn #@line.OrderId</a></td><td>@(line.Delta > 0 ? "+" : "")@line.Delta điểm</td><td>@line.BalanceAfter điểm</td></tr> }
         </tbody></table></div>
     }

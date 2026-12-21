@@ -3,36 +3,53 @@
 @{
     ViewData["Title"] = "Trang chủ";
     ViewData["MetaDescription"] = "BookUs – Mua sách online, đọc review cộng đồng và theo dõi hành trình đọc sách của bạn.";
+    string PageUrl(int page) => Url.Page("/Index", null, new { pageIndex = page }, null, null, "sach-moi")!;
 }
 
-<section class="home-banner" aria-label="Khám phá sách">
-    <div class="home-banner__content">
-        <h1>Chọn sách cho lần đọc tới</h1>
-        <p>Khám phá @Model.BookCount đầu sách tại BookUs.</p>
-        <a asp-page="/Books/Index" class="btn btn-primary">Xem tất cả sách</a>
+<section class="home-banner" aria-label="Khám phá sách" data-carousel>
+    <div class="home-banner__slides" aria-hidden="true">
+        <img src="~/images/reading-room.jpg" asp-append-version="true" alt="" fetchpriority="high" data-carousel-slide class="is-active" />
+        <img src="~/images/reading-room-rain.jpg" asp-append-version="true" alt="" decoding="async" data-carousel-slide />
+        <img src="~/images/reading-room-weekend.jpg" asp-append-version="true" alt="" decoding="async" data-carousel-slide />
+        <img src="~/images/reading-room-garden.jpg" asp-append-version="true" alt="" decoding="async" data-carousel-slide />
     </div>
-    <div class="home-banner__art" aria-hidden="true">
-        @foreach (var book in Model.HighlyRated.Take(3))
-        {
-            <div class="home-banner__book"><partial name="_BookCover" model="new BookUs.Models.BookCoverViewModel(book.CoverImageUrl, book.Title)" /></div>
-        }
+    <div class="home-banner__content">
+        <h1>Đọc nhiều hơn <span>Cùng BookUs</span></h1>
+        <p>Khám phá @Model.BookCount đầu sách và chia sẻ những cuốn bạn yêu thích với cộng đồng.</p>
+        <a asp-page="/Books/Index" class="btn btn-primary">Khám phá ngay <partial name="_UiIcon" model=' "arrow" ' /></a>
+    </div>
+    <div class="home-banner__controls" data-carousel-controls hidden>
+        <button type="button" class="btn btn-secondary" data-carousel-toggle>Tạm dừng</button>
+        <div class="home-banner__pages" role="group" aria-label="Chọn ảnh banner">
+            <button type="button" aria-label="Ảnh 1: Bàn đọc bên cửa sổ" aria-pressed="true" data-carousel-page></button>
+            <button type="button" aria-label="Ảnh 2: Chiều mưa" aria-pressed="false" data-carousel-page></button>
+            <button type="button" aria-label="Ảnh 3: Buổi sáng cuối tuần" aria-pressed="false" data-carousel-page></button>
+            <button type="button" aria-label="Ảnh 4: Góc đọc cạnh vườn" aria-pressed="false" data-carousel-page></button>
+        </div>
     </div>
 </section>
 
 <!-- ===== SHELF: Mới cập nhật ===== -->
 @if (Model.Newest.Any())
 {
-    <section class="shelf" aria-label="Sách mới cập nhật">
+    <section id="sach-moi" class="shelf" aria-label="Sách mới cập nhật">
         <div class="shelf__header">
             <h2 class="shelf__title">Sách mới cập nhật</h2>
             <a asp-page="/Books/Index" asp-route-sort="newest" class="shelf__link">Xem tất cả →</a>
         </div>
-        <div class="books-grid">
+        <div class="books-grid shelf-covers">
             @foreach (var book in Model.Newest)
             {
-                <partial name="_BookCard" model="book" />
+                <a class="shelf-cover" asp-page="/Books/Details" asp-route-id="@book.Id">
+                    <span class="shelf-cover__image"><partial name="_BookCover" model="new BookUs.Models.BookCoverViewModel(book.CoverImageUrl, book.Title)" /></span>
+                    <strong>@book.Title</strong>
+                </a>
             }
         </div>
+        @if (Model.NewestPageCount > 1)
+        {
+            <partial name="_BookPagination" model="(Model.PageIndex, Model.NewestPageCount, (Func<int, string>)PageUrl)" />
+        }
     </section>
 }
 

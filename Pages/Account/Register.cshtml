@@ -5,7 +5,7 @@
     <h1>Bắt đầu cùng BookUs</h1>
     <p>Tạo tài khoản để mua sách, quản lý đơn hàng và lưu những cuốn bạn quan tâm.</p>
     <form method="post" class="ui-panel" data-ui-submit>
-        <div asp-validation-summary="All" role="alert"></div>
+        <div asp-validation-summary="ModelOnly" role="alert"></div>
         <input type="hidden" asp-for="ReturnUrl" />
         <div class="ui-stack">
             <div class="ui-field"><label asp-for="Input.Email">Email</label><input asp-for="Input.Email" type="email" autocomplete="username" maxlength="256" required placeholder="ban@example.com" /><span asp-validation-for="Input.Email"></span></div>

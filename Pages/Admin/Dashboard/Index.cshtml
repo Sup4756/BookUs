@@ -1,0 +1,80 @@
+@page
+@model BookUs.Pages.Admin.Dashboard.IndexModel
+@{
+    ViewData["Title"] = "Tổng quan";
+    var maxRevenue = Math.Max(1m, Model.Chart.Count > 0 ? Model.Chart.Max(x => x.Amount) : 0m);
+    (string Status, string Color)[] orderStates = [
+        ("Completed", "#25573f"), ("Shipping", "#769869"), ("Preparing", "#c6a664"),
+        ("Pending", "#dcd1a6"), ("Cancelled", "#9b552e")
+    ];
+    var stops = new List<string>();
+    var orderPosition = 0m;
+    foreach (var (status, color) in orderStates)
+    {
+        var count = Model.OrderCounts.GetValueOrDefault(status);
+        if (count == 0) continue;
+        var next = orderPosition + 100m * count / Model.TotalOrders;
+        stops.Add(FormattableString.Invariant($"{color} {orderPosition:F4}% {next:F4}%"));
+        orderPosition = next;
+    }
+    if (orderPosition < 100m) stops.Add(FormattableString.Invariant($"#e7eee4 {orderPosition:F4}% 100%"));
+}
+<nav class="breadcrumb" aria-label="Đường dẫn"><a asp-page="/Index">Trang chủ</a><span>/</span><span>Quản trị</span><span>/</span><span>Tổng quan</span></nav>
+<div class="ui-page-head">
+    <div><h1><partial name="_UiIcon" model=' "chart" ' /> Tổng quan quản trị</h1><p>Số liệu theo giờ Việt Nam · @Model.StartDate.ToString("dd/MM/yyyy") – @Model.EndDate.ToString("dd/MM/yyyy")</p></div>
+    <form method="get" class="ui-filter dashboard-period">
+        <div class="ui-field"><label class="sr-only" for="dashboard-period">Thời gian</label>
+        <select id="dashboard-period" asp-for="Period" onchange="if (this.value !== 'range') this.form.submit()"><option value="today">Hôm nay</option><option value="7">7 ngày gần nhất</option><option value="30">30 ngày gần nhất</option><option value="range">Khoảng ngày</option></select></div>
+        <div class="ui-field dashboard-period__date"><label for="dashboard-from">Từ</label><input id="dashboard-from" asp-for="From" type="date" asp-format="{0:yyyy-MM-dd}" /></div>
+        <div class="ui-field dashboard-period__date"><label for="dashboard-to">Đến</label><input id="dashboard-to" asp-for="To" type="date" asp-format="{0:yyyy-MM-dd}" /></div>
+        <button type="submit" class="btn btn-primary">Áp dụng</button>
+    </form>
+</div>
+<div asp-validation-summary="All" role="alert"></div>
+<div class="dashboard-stats">
+    <div class="dashboard-stat"><span>Doanh thu đơn hoàn tất</span><strong>@Model.Revenue.ToString("N0")đ</strong><small>Đã thu tiền, gồm phí giao hàng; không tính mô phỏng</small></div>
+    <div class="dashboard-stat"><span>Tổng số đơn</span><strong>@Model.TotalOrders</strong><small>Đơn tạo trong kỳ đã chọn</small></div>
+    <a class="dashboard-stat" asp-page="/Admin/Orders/Index" asp-route-status="Pending"><span>Đơn chờ xử lý</span><strong>@Model.PendingOrders</strong><small>Đơn tạo trong kỳ còn chờ · Xem đơn hàng →</small></a>
+    <a class="dashboard-stat" asp-page="/Admin/Books/Index" asp-route-status="low" asp-fragment="inventory"><span>Đầu sách sắp hết hàng</span><strong>@Model.LowStockBooks</strong><small>Còn 1–10 cuốn · Xem tồn kho →</small></a>
+</div>
+<p class="dashboard-demo">VNPAY mô phỏng trong kỳ: <strong>@Model.SimulatedRevenue.ToString("N0")đ</strong> <span class="ui-status">Mô phỏng</span> · Không cộng vào doanh thu.</p>
+<div class="dashboard-visuals">
+<section class="ui-panel dashboard-panel">
+    <h2>Doanh thu đơn hoàn tất theo ngày</h2>
+    <p class="ui-hint">Theo ngày chuyển sang Hoàn tất. Tổng tiền đơn sau mã giảm giá và điểm thưởng, gồm phí giao hàng. Đơn hủy không được tính; khoản hoàn đã ghi nhận được trừ.</p>
+    <div class="dashboard-chart ui-table-wrap" tabindex="0" role="list" aria-label="Doanh thu theo ngày">
+        @foreach (var day in Model.Chart)
+        {
+            var height = Math.Max(3m, day.Amount * 100m / maxRevenue);
+            <div class="dashboard-chart__day" role="listitem" title="@day.Day.ToString("dd/MM/yyyy"): @day.Amount.ToString("N0")đ" aria-label="@day.Day.ToString("dd/MM/yyyy"): @day.Amount.ToString("N0") đồng"><span class="dashboard-chart__amount">@day.Amount.ToString("N0")</span><div class="dashboard-chart__track"><div class="dashboard-chart__bar" style="height:@height.ToString(System.Globalization.CultureInfo.InvariantCulture)%"></div></div><time>@day.Day.ToString("dd/MM")</time></div>
+        }
+    </div>
+</section>
+<section class="ui-panel dashboard-panel">
+    <h2>Cơ cấu đơn hàng</h2>
+    <div class="dashboard-breakdown">
+        <div class="dashboard-ring" style="--order-ring:conic-gradient(@string.Join(", ", stops))" aria-hidden="true">
+            <div><strong>@Model.TotalOrders</strong><span>đơn</span></div>
+        </div>
+        <ul class="dashboard-legend">
+            @foreach (var (status, color) in orderStates)
+            {
+                <li><span class="dashboard-legend__dot" style="--status-dot:@color"></span><span>@BookUs.Services.OrderLabels.Status(status)</span><strong>@Model.OrderCounts.GetValueOrDefault(status)</strong></li>
+            }
+        </ul>
+    </div>
+</section>
+</div>
+<div class="dashboard-bottom">
+    <section class="ui-panel dashboard-panel"><h2>Đơn gần đây</h2>
+        @if (Model.RecentOrders.Count == 0) { <p class="ui-muted">Chưa có đơn trong kỳ.</p> }
+        @foreach (var order in Model.RecentOrders)
+        {
+            <div class="dashboard-row"><div><a asp-page="/Admin/Orders/Index" asp-route-q="@order.Code"><strong>@order.Code</strong></a><small>@order.CreatedAt.AddHours(7).ToString("dd/MM HH:mm") · @BookUs.Services.OrderLabels.Status(order.OrderStatus) @if (order.PaymentMethod == "VNPAYDEMO") { <span>· Mô phỏng</span> }</small></div><strong>@order.TotalAmount.ToString("N0")đ</strong></div>
+        }
+    </section>
+    <section class="ui-panel dashboard-panel"><h2>Sách bán chạy</h2><p class="ui-hint">Số lượng trong đơn hoàn tất đã thanh toán, không gồm giao dịch mô phỏng.</p>
+        @if (Model.BestSellers.Count == 0) { <p class="ui-muted">Chưa có sách bán trong kỳ.</p> }
+        @foreach (var book in Model.BestSellers) { <div class="dashboard-row"><strong>@book.Title</strong><span>@book.Quantity cuốn</span></div> }
+    </section>
+</div>

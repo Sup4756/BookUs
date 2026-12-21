@@ -1,0 +1,21 @@
+<details class="nav-menu">
+    <summary><partial name="_UiIcon" model=' "user" ' /> <span>Tài khoản</span></summary>
+    <div class="nav-menu__items">
+        @if (User.Identity?.IsAuthenticated == true)
+        {
+            <a asp-page="/Account/Profile">Hồ sơ của tôi</a>
+            <a asp-page="/Account/Profile" asp-fragment="addresses">Địa chỉ giao hàng</a>
+            <a asp-page="/Orders/Index">Đơn hàng của tôi</a>
+            <a asp-page="/Orders/Index" asp-fragment="points">Điểm thưởng</a>
+            <a asp-page="/ReadingLists/Index">Tủ sách của tôi</a>
+            <a asp-page="/ReadingLists/Following">Đang theo dõi</a>
+            <a asp-page="/Reports/Index">Báo cáo của tôi</a>
+            <form method="post" asp-page="/Account/Logout"><button type="submit">Đăng xuất</button></form>
+        }
+        else
+        {
+            <a asp-page="/Account/Login">Đăng nhập</a>
+            <a asp-page="/Account/Register">Đăng ký</a>
+        }
+    </div>
+</details>

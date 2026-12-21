@@ -6,7 +6,7 @@
     var maxPoints = Math.Min(Model.Points, (long)decimal.Floor(subtotal / 200m));
 }
 <nav class="breadcrumb" aria-label="Đường dẫn"><a asp-page="/Cart">Giỏ hàng</a><span>/</span><span>Xác nhận đặt hàng</span></nav>
-<div class="ui-page-head"><div><h1>Xác nhận đặt hàng</h1><p>Kiểm tra thông tin giao nhận và tổng tiền trước khi xác nhận.</p></div></div>
+<div class="ui-page-head checkout-heading"><div><h1>Xác nhận đặt hàng</h1><p>Kiểm tra thông tin giao nhận và tổng tiền trước khi xác nhận.</p></div><partial name="_CheckoutSteps" model="2" /></div>
 <form method="post" id="checkout-form" class="ui-split" data-subtotal="@subtotal.ToString(System.Globalization.CultureInfo.InvariantCulture)" data-ship="@Model.Shipping.ToString(System.Globalization.CultureInfo.InvariantCulture)" data-ui-submit>
     <section class="ui-panel">
         <div asp-validation-summary="All" role="alert"></div>
@@ -22,7 +22,7 @@
         <input type="hidden" asp-for="Input.Ticket" />
         <div class="ui-fields">
             <div class="ui-field"><label asp-for="Input.ReceiverName">Họ tên người nhận</label><input asp-for="Input.ReceiverName" autocomplete="shipping name" required maxlength="100" /><span asp-validation-for="Input.ReceiverName"></span></div>
-            <div class="ui-field"><label asp-for="Input.ReceiverPhone">Số điện thoại</label><input asp-for="Input.ReceiverPhone" type="tel" autocomplete="shipping tel" required maxlength="30" /><span asp-validation-for="Input.ReceiverPhone"></span></div>
+            <div class="ui-field"><label asp-for="Input.ReceiverPhone">Số điện thoại</label><input asp-for="Input.ReceiverPhone" type="tel" inputmode="numeric" pattern="[0-9]{9,11}" autocomplete="shipping tel" required maxlength="11" /><span asp-validation-for="Input.ReceiverPhone"></span></div>
             <div class="ui-field ui-field-wide"><label asp-for="Input.ReceiverEmail">Email nhận thông tin</label><input asp-for="Input.ReceiverEmail" type="email" autocomplete="shipping email" /><span asp-validation-for="Input.ReceiverEmail"></span></div>
             <div class="ui-field ui-field-wide"><label asp-for="Input.Address">Địa chỉ giao hàng</label><textarea asp-for="Input.Address" autocomplete="shipping street-address" required maxlength="1000" placeholder="Số nhà, tên đường, phường/xã, tỉnh/thành phố"></textarea><span asp-validation-for="Input.Address"></span></div>
             <div class="ui-field ui-field-wide"><label asp-for="Input.Note">Ghi chú cho đơn hàng <span class="ui-muted">(không bắt buộc)</span></label><textarea asp-for="Input.Note" maxlength="500"></textarea><span asp-validation-for="Input.Note"></span></div>

@@ -38,17 +38,13 @@
 }
 
 <!-- ===== MAIN DETAIL ===== -->
-<section class="card" style="padding:1.5rem;margin-bottom:1.5rem">
+<section class="detail-product">
     <div class="book-detail">
         <!-- Cột trái: Ảnh bìa -->
         <div>
             <div class="book-detail__cover-main">
                 <partial name="_BookCover" model="new BookUs.Models.BookCoverViewModel(book.CoverImageUrl, book.Title)" />
             </div>
-            @if (User.Identity?.IsAuthenticated == true)
-            {
-                <p><a asp-page="/ReadingLists/Index" asp-route-bookId="@book.Id">Thêm vào tủ sách của tôi →</a></p>
-            }
         </div>
 
         <!-- Cột phải: Thông tin -->
@@ -65,25 +61,31 @@
 
             <h1 class="book-detail__title">@book.Title</h1>
 
-            <p class="book-detail__meta">
-                Tác giả:
-                @foreach (var (a, i) in authors.Select((a, i) => (a, i)))
+            <dl class="book-detail__meta">
+                @if (authors.Count > 0)
                 {
-                    if (i > 0) { <span> · </span> }
-                    <a asp-page="/Books/Index" asp-route-authorId="@a!.Id">@a!.FullName</a>
+                    <dt>Tác giả</dt>
+                    <dd>
+                        <ul class="book-detail__authors">
+                            @foreach (var author in authors)
+                            {
+                                <li><a asp-page="/Books/Index" asp-route-authorId="@author!.Id">@author.FullName</a></li>
+                            }
+                        </ul>
+                    </dd>
                 }
                 @if (book.Publisher != null)
                 {
-                    <span style="margin:0 .5rem;color:#ddd">|</span>
-                    <span>NXB: <a asp-page="/Books/Index" asp-route-publisherId="@book.Publisher.Id">@book.Publisher.Name</a></span>
+                    <dt>NXB</dt>
+                    <dd><a asp-page="/Books/Index" asp-route-publisherId="@book.Publisher.Id">@book.Publisher.Name</a></dd>
                 }
-            </p>
+            </dl>
 
             <!-- Rating -->
             <div class="book-detail__rating">
                 <span class="book-detail__stars">@Html.Raw(starsHtml)</span>
                 <span class="book-detail__rating-val">@book.AverageRating.ToString("F1")</span>
-                <span class="book-detail__rating-count">(@book.ReviewCount đánh giá)</span>
+                <a href="#tab-reviews" class="book-detail__rating-count">(@book.ReviewCount đánh giá)</a>
             </div>
 
             <!-- Giá -->
@@ -112,18 +114,21 @@
             <div class="book-detail__actions">
                 <form method="post" asp-page-handler="AddToCart" asp-route-id="@book.Id">
                     <input type="hidden" name="qty" value="1" />
-                    <button type="submit" class="btn btn-secondary btn-lg"
+                    <button type="submit" class="btn btn-primary btn-lg"
                             @(book.IsOutOfStock ? "disabled" : "")>
-                        Thêm vào giỏ hàng
+                        <partial name="_UiIcon" model=' "cart" ' /> Thêm vào giỏ
                     </button>
                 </form>
                 <form method="post" asp-page-handler="BuyNow" asp-route-id="@book.Id">
                     <input type="hidden" name="qty" value="1" />
-                    <button type="submit" class="btn btn-primary btn-lg"
+                    <button type="submit" class="btn btn-secondary btn-lg"
                             @(book.IsOutOfStock ? "disabled" : "")>
                         Mua ngay
                     </button>
                 </form>
+                <a class="btn btn-secondary btn-lg" asp-page="/ReadingLists/Index" asp-route-bookId="@book.Id">
+                    <partial name="_UiIcon" model=' "heart" ' /> Lưu vào tủ sách
+                </a>
             </div>
 
         </div>
@@ -131,7 +136,7 @@
 </section>
 
 <!-- ===== TABS: Mô tả / Thông tin / Đánh giá ===== -->
-<section class="card" style="padding:1.5rem;margin-bottom:1.5rem" aria-label="Chi tiết sách">
+<section class="detail-information" aria-label="Chi tiết sách">
     <div class="tabs">
         <div class="tabs__nav" role="tablist" aria-label="Thông tin về sách">
             <button class="tabs__btn" id="tab-button-desc" aria-controls="tab-desc" data-tab="tab-desc"    role="tab">Mô tả</button>
@@ -177,14 +182,8 @@
                     <p class="empty-state__desc">Bạn có thể đánh giá sau khi hoàn tất đơn hàng chứa sách này.</p>
                 </div>
             }
-            <p><a href="#reader-reviews">Xem đánh giá và trao đổi của độc giả ↓</a></p>
-        </div>
-    </div>
-</section>
-
-<section id="reader-reviews" class="ui-panel ui-community">
+<section id="reader-reviews" class="ui-community">
 <h2>Đánh giá và trao đổi</h2>
-@if (Model.Reviews.Count == 0) { <p class="ui-hint">Chưa có đánh giá công khai cho cuốn sách này.</p> }
 <p>@Model.BookLikeCount lượt thích sách</p>
 @if (Model.ViewerId is not null)
 {
@@ -209,11 +208,6 @@
                 <input type="hidden" name="liked" value="@(Model.LikedReviews.Contains(review.Id) ? "false" : "true")" />
                 <button type="submit">@(Model.LikedReviews.Contains(review.Id) ? "Bỏ thích" : "Thích") đánh giá</button>
             </form>
-            <form method="post" asp-page-handler="Comment" asp-route-id="@book.Id">
-                <input type="hidden" name="reviewId" value="@review.Id" />
-                <label>Bình luận <textarea rows="3" name="content" maxlength="2000" required></textarea></label>
-                <button type="submit">Gửi bình luận</button>
-            </form>
             <details><summary>Báo cáo đánh giá</summary>
                 <form method="post" asp-page-handler="Report" asp-route-id="@book.Id">
                     <input type="hidden" name="kind" value="review" />
@@ -223,6 +217,15 @@
                     <button type="submit">Gửi báo cáo</button>
                 </form>
             </details>
+        }
+        <h3>Bình luận (@Model.Comments.Count(x => x.ReviewId == review.Id))</h3>
+        @if (Model.ViewerId is not null)
+        {
+            <form method="post" asp-page-handler="Comment" asp-route-id="@book.Id" class="comment-compose" data-ui-submit>
+                <input type="hidden" name="reviewId" value="@review.Id" />
+                <textarea rows="2" name="content" aria-label="Bình luận về đánh giá" placeholder="Viết bình luận của bạn…" maxlength="2000" required></textarea>
+                <button type="submit">Gửi bình luận</button>
+            </form>
         }
         @foreach (var root in Model.Comments.Where(x => x.ReviewId == review.Id && x.ParentCommentId == null))
         {
@@ -249,7 +252,10 @@
     { <form method="post" asp-page-handler="DeleteReview" asp-route-id="@book.Id" onsubmit="return confirm('Xóa đánh giá của bạn?')"><button type="submit">Xóa đánh giá của tôi</button></form> }
 }
 else if (Model.ViewerId is not null) { <p class="ui-notice">Bạn cần có đơn Hoàn tất chứa sách này để viết đánh giá.</p> }
-else { <p class="ui-notice"><a asp-page="/Account/Login" asp-route-returnUrl="@($"/Books/Details/{book.Id}")">Đăng nhập</a> để thích, bình luận và lưu sách vào tủ sách của bạn.</p> }
+else { <p class="ui-notice"><a asp-page="/Account/Login" asp-route-returnUrl="@($"/Books/Details/{book.Id}#tab-reviews")">Đăng nhập</a> để thích, bình luận và lưu sách vào tủ sách của bạn.</p> }
+</section>
+        </div>
+    </div>
 </section>
 <!-- ===== RELATED BOOKS ===== -->
 @if (Model.RelatedBooks.Any())
@@ -269,4 +275,19 @@ else { <p class="ui-notice"><a asp-page="/Account/Login" asp-route-returnUrl="@(
             }
         </div>
     </section>
+}
+@section Scripts {
+    <script>
+        function openReviews() {
+            if (location.hash !== '#tab-reviews' && location.hash !== '#reader-reviews') return;
+            const button = document.getElementById('tab-button-reviews');
+            button.click();
+            button.scrollIntoView({block: 'start'});
+        }
+        document.addEventListener('DOMContentLoaded', openReviews);
+        window.addEventListener('hashchange', openReviews);
+        document.querySelector('.book-detail__rating-count').addEventListener('click', () => {
+            if (location.hash === '#tab-reviews') openReviews();
+        });
+    </script>
 }

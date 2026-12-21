@@ -17,6 +17,8 @@ builder.Services.AddRazorPages(options =>
     options.Conventions.AuthorizeFolder("/Admin/Categories", AppPolicies.Catalog);
     options.Conventions.AuthorizeFolder("/Admin/Partners", AppPolicies.Catalog);
     options.Conventions.AuthorizeFolder("/Admin/DiscountCodes", AppPolicies.Catalog);
+    options.Conventions.AuthorizeFolder("/Admin/Dashboard", AppPolicies.Catalog);
+    options.Conventions.AuthorizePage("/Admin/Index", AppPolicies.Catalog);
     options.Conventions.AuthorizeFolder("/Admin/Accounts", AppPolicies.Accounts);
     options.Conventions.AuthorizeFolder("/Admin/Orders", AppPolicies.Orders);
     options.Conventions.AuthorizeFolder("/Orders");
@@ -92,7 +94,6 @@ builder.Services.AddScoped<ModerationService>();
 builder.Services.AddScoped<ReadingService>();
 builder.Services.AddScoped<InventoryService>();
 builder.Services.AddScoped<BookCoverUpload>();
-
 var app = builder.Build();
 // Database changes are explicit. Normal startup never migrates, resets or reseeds a user's database.
 if (builder.Configuration.GetValue<bool>("Database:Initialize"))

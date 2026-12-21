@@ -1,10 +1,11 @@
 @page
 @model BookUs.Pages.Admin.Orders.IndexModel
 @{
-    ViewData["Title"] = "Xử lý đơn hàng";
+    ViewData["Title"] = "Quản lý đơn hàng";
     string Code(long id) => Model.OrderCodes.GetValueOrDefault(id, "#" + id);
 }
-<div class="ui-page-head"><div><h1>Xử lý đơn hàng</h1><p>Chuẩn bị, giao hàng và xác nhận thu COD. Giao hàng trong bản demo được mô phỏng.</p></div></div>
+<nav class="breadcrumb" aria-label="Đường dẫn"><a asp-page="/Index">Trang chủ</a><span>/</span><span>Quản trị</span><span>/</span><span data-admin-section>@ViewData["Title"]</span></nav>
+<div class="ui-page-head"><div><h1><partial name="_UiIcon" model=' "cart" ' /> <span data-admin-section>@ViewData["Title"]</span></h1><p>Chuẩn bị, giao hàng và xác nhận thu COD. Giao hàng trong bản demo được mô phỏng.</p></div></div>
 <form method="get" class="ui-filter">
     <div class="ui-field"><label asp-for="Q">Mã đơn</label><input asp-for="Q" type="search" /></div>
     <div class="ui-field"><label asp-for="Status">Trạng thái đơn</label><select asp-for="Status"><option value="">Tất cả</option><option value="Pending">Chờ xác nhận</option><option value="Preparing">Đang chuẩn bị</option><option value="Shipping">Đang giao hàng</option><option value="Completed">Hoàn tất</option><option value="Cancelled">Đã hủy</option></select></div>
@@ -14,18 +15,30 @@
     <div class="ui-field"><label asp-for="PaymentStatus">Trạng thái giao dịch</label><select asp-for="PaymentStatus"><option value="">Tất cả</option><option value="Pending">Đang chờ</option><option value="Succeeded">Đã thanh toán</option><option value="Failed">Thất bại</option><option value="Cancelled">Đã hủy</option></select></div>
     <button type="submit">Áp dụng bộ lọc</button><a asp-page="/Admin/Orders/Index">Xóa lọc</a>
 </form>
-<section class="ui-panel"><h2>Đơn hàng</h2>
+<section class="ui-panel admin-orders-list" aria-label="Đơn hàng"><h2>Đơn hàng</h2>
 @if (Model.Orders.Count == 0) { <div class="ui-empty"><h3>Không có đơn phù hợp</h3><p>Thử đổi mã đơn, ngày đặt hoặc trạng thái.</p></div> }
+else
+{
+    <div class="admin-order-grid admin-order-grid--head" aria-hidden="true"><span>Mã đơn</span><span>Người nhận</span><span>Ngày đặt</span><span>Tổng tiền</span><span>Thanh toán</span><span>Trạng thái</span><span></span></div>
+}
 @foreach (var order in Model.Orders)
 {
-    <article class="ui-record">
-        <div class="ui-record-head"><div><h3 class="ui-code">@order.Code</h3><p class="ui-hint">@order.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm") · @order.PaymentMethod</p></div><div class="ui-inline"><span class="ui-status" data-state="@order.OrderStatus">@BookUs.Services.OrderLabels.Status(order.OrderStatus)</span><span class="ui-status" data-state="@order.PaymentStatus">@BookUs.Services.OrderLabels.Payment(order.PaymentStatus)</span></div></div>
-        <p><strong class="ui-money">Tổng tiền: @order.TotalAmount.ToString("N0")đ</strong></p>
-        <details class="ui-disclosure"><summary>Người nhận và @order.Items.Count mặt hàng</summary><div>
+    <details class="admin-order">
+        <summary class="admin-order-grid">
+            <strong><span class="sr-only">Mã đơn </span>@order.Code</strong>
+            <span><span class="sr-only">Người nhận </span>@order.ReceiverName</span>
+            <time datetime="@order.CreatedAt.ToString("O")">@order.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</time>
+            <strong class="ui-money"><span class="sr-only">Tổng tiền </span>@order.TotalAmount.ToString("N0")đ</strong>
+            <span class="ui-status" data-state="@order.PaymentStatus"><span class="sr-only">Thanh toán </span>@BookUs.Services.OrderLabels.Payment(order.PaymentStatus)</span>
+            <span class="ui-status" data-state="@order.OrderStatus"><span class="sr-only">Trạng thái </span>@BookUs.Services.OrderLabels.Status(order.OrderStatus)</span>
+            <partial name="_UiIcon" model=' "chevron" ' />
+        </summary>
+        <div class="admin-order__detail">
+            <h3>Người nhận và @order.Items.Count mặt hàng</h3>
             <p><strong>@order.ReceiverName</strong> · @order.ReceiverPhone<br />@order.AddressSnapshot</p>
+            <p class="ui-hint">Phương thức thanh toán · @order.PaymentMethod</p>
             @foreach (var item in order.Items) { <p class="ui-small">@item.TitleSnapshot × @item.Quantity · @item.UnitPriceSnapshot.ToString("N0")đ / cuốn</p> }
             @if (!string.IsNullOrWhiteSpace(order.Note)) { <p class="ui-hint">Ghi chú: @order.Note</p> }
-        </div></details>
         <div class="ui-actions">
         @if (order.OrderStatus is "Pending" or "Preparing" or "Shipping")
         {
@@ -46,7 +59,8 @@
             }
         }
         </div>
-    </article>
+        </div>
+    </details>
 }
 </section>
 <nav class="admin-pagination" aria-label="Trang đơn hàng">
@@ -69,7 +83,7 @@
 </section>
 <section id="payments" class="ui-panel" style="margin-top:28px"><h2>Giao dịch thanh toán</h2>
 @if (Model.Payments.Count == 0) { <p class="ui-muted">Không có giao dịch phù hợp với bộ lọc.</p> }
-else { <div class="ui-table-wrap"><table class="ui-table"><thead><tr><th scope="col">Đơn / giao dịch</th><th scope="col">Phương thức</th><th scope="col">Trạng thái</th><th scope="col" class="ui-money">Số tiền</th><th scope="col">Thời gian</th></tr></thead><tbody>
+else { <div class="ui-table-wrap" tabindex="0" role="region" aria-label="Bảng giao dịch thanh toán"><table class="ui-table"><thead><tr><th scope="col">Đơn / giao dịch</th><th scope="col">Phương thức</th><th scope="col">Trạng thái</th><th scope="col" class="ui-money">Số tiền</th><th scope="col">Thời gian</th></tr></thead><tbody>
 @foreach (var payment in Model.Payments) { <tr><td><span class="ui-code">@Code(payment.OrderId)</span><br /><span class="ui-code">@payment.MerchantReference</span>@if (payment.ProviderTransactionNo is not null) { <br /><span class="ui-small">@payment.ProviderTransactionNo</span> }</td><td>@payment.Method</td><td><span class="ui-status" data-state="@payment.Status">@BookUs.Services.OrderLabels.Text(payment.Status)</span></td><td class="ui-money">@payment.Amount.ToString("N0")đ</td><td>@payment.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td></tr> }
 </tbody></table></div> }
 <nav class="admin-pagination" aria-label="Trang giao dịch">

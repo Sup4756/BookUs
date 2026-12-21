@@ -27,7 +27,7 @@
         }
 
         <div style="display:grid;grid-template-columns:1fr;gap:1.5rem" class="admin-form-layout">
-            <div class="admin-form-columns" style="display:grid;grid-template-columns:1fr 300px;gap:1.5rem">
+            <div class="admin-form-columns">
                 <!-- Cột chính -->
                 <div style="display:flex;flex-direction:column;gap:1.5rem">
                     <!-- 1. Thông tin cơ bản -->
@@ -42,7 +42,7 @@
                             <span asp-validation-for="Input.Title" class="admin-form-feedback"></span>
                         </div>
 
-                        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+                        <div class="admin-form-fields">
                             <div class="admin-form-group">
                                 <label asp-for="Input.ISBN">Mã ISBN (tùy chọn)</label>
                                 <input asp-for="Input.ISBN" class="admin-form-control text-mono" placeholder="9786041234561" maxlength="17" />
@@ -111,7 +111,7 @@
                             Giá bán và tồn kho
                         </h2>
 
-                        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:1rem">
+                        <div class="admin-form-fields">
                             <div class="admin-form-group">
                                 <label asp-for="Input.OriginalPrice">Giá bìa (đ) <span style="color:#dc2626">*</span></label>
                                 <input asp-for="Input.OriginalPrice" type="number" min="0" step="1000" class="admin-form-control text-mono" placeholder="100000" />
@@ -133,7 +133,7 @@
                             </div>
                         </div>
 
-                        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-top:.5rem">
+                        <div class="admin-form-fields" style="margin-top:.5rem">
                             <div class="admin-form-group" style="margin-bottom:0">
                                 <label asp-for="Input.Pages">Số trang</label>
                                 <input asp-for="Input.Pages" type="number" min="1" class="admin-form-control text-mono" placeholder="250" />

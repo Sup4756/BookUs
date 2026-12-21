@@ -82,3 +82,7 @@ Giao diện đã được hoàn thiện theo [UI_REVIEW.md](docs/UI_REVIEW.md), 
 - Bìa từ commit team đã có; đối chiếu nguồn và đúng ấn bản theo `BOOK_COVER_MAPPING.csv` và `BOOK_COVERS.md`. CSV phục vụ đối chiếu, không được ứng dụng tự import.
 - Tự hết hạn đơn nằm ngoài scope.
 - Kiểm thử tự động hoãn theo yêu cầu. Các thao tác nhanh trên trình duyệt và dữ liệu demo không thay thế kiểm thử đầy đủ hoặc kiểm tra đồng thời.
+
+## Học cùng AI
+
+Xem [hướng dẫn chạy BookUs với NodeTrail](docs/NODETRAIL.md).

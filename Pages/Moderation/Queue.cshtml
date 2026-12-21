@@ -1,7 +1,7 @@
 @page
 @model BookUs.Pages.Moderation.QueueModel
 @{ ViewData["Title"] = "Hàng đợi kiểm duyệt"; }
-<div class="ui-page-head"><div><h1>Hàng đợi kiểm duyệt</h1><p>Xem nội dung và căn cứ trước khi kết luận. Báo cáo không đồng nghĩa với vi phạm.</p></div></div>
+<div class="ui-page-head"><div><h1><partial name="_UiIcon" model=' "book" ' /> Kiểm duyệt nội dung</h1><p>Xem nội dung và căn cứ trước khi kết luận. Báo cáo không đồng nghĩa với vi phạm.</p></div></div>
 <form method="get" class="ui-filter">
     <div class="ui-field"><label asp-for="Status">Trạng thái</label><select asp-for="Status"><option value="">Tất cả</option><option value="Pending">Chờ xử lý</option><option value="Escalated">Đã chuyển Admin</option><option value="ClosedNoViolation">Không vi phạm</option><option value="Resolved">Đã xử lý</option></select></div>
     <div class="ui-field"><label asp-for="Kind">Loại nội dung</label><select asp-for="Kind"><option value="">Tất cả</option><option value="review">Đánh giá</option><option value="comment">Bình luận</option></select></div>
@@ -10,13 +10,21 @@
 @if (Model.Reports.Count == 0) { <div class="ui-empty"><h2>Không có báo cáo phù hợp</h2><p>Thử thay đổi bộ lọc hoặc quay lại khi có báo cáo mới.</p></div> }
 else
 {
-<section class="ui-panel">
+<section class="ui-panel moderation-list">
+<h2>Báo cáo vi phạm</h2>
+<div class="moderation-row admin-order-grid--head" aria-hidden="true"><span>Báo cáo</span><span>Lý do</span><span>Ngày gửi</span><span>Trạng thái</span><span></span></div>
 @foreach (var report in Model.Reports)
 {
     var canDecide = (report.Status == "Pending" && User.IsInRole("Moderator")) || (report.Status == "Escalated" && User.IsInRole("Admin"));
-    <article class="ui-record">
-        <div class="ui-record-head"><div><h2>Báo cáo #@report.Id</h2><p class="ui-hint">@(report.ReviewId is null ? "Bình luận" : "Đánh giá") · @report.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</p></div><span class="ui-status" data-state="@report.Status">@BookUs.Services.OrderLabels.Text(report.Status)</span></div>
-        <p><strong>Lý do:</strong> @BookUs.Services.OrderLabels.Text(report.ReasonCode)</p>
+    <details class="admin-order">
+        <summary class="moderation-row">
+            <strong>@(report.ReviewId is null ? "Bình luận" : "Đánh giá") #@report.Id</strong>
+            <span><span class="sr-only">Lý do </span>@BookUs.Services.OrderLabels.Text(report.ReasonCode)</span>
+            <time datetime="@report.CreatedAt.ToString("O")">@report.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</time>
+            <span class="ui-status" data-state="@report.Status">@BookUs.Services.OrderLabels.Text(report.Status)</span>
+            <partial name="_UiIcon" model=' "chevron" ' />
+        </summary>
+        <div class="admin-order__detail">
         @if (!string.IsNullOrWhiteSpace(report.Description)) { <p>@report.Description</p> }
         <div class="ui-notice"><strong>Nội dung được báo cáo</strong><p style="white-space:pre-wrap">@(report.ReviewId is long reviewId ? Model.ReviewContents.GetValueOrDefault(reviewId, "Nội dung không còn khả dụng.") : Model.CommentContents.GetValueOrDefault(report.CommentId!.Value, "Nội dung không còn khả dụng."))</p></div>
         @if (Model.LastReasons.TryGetValue(report.Id, out var reason)) { <p class="ui-hint"><strong>Kết quả gần nhất:</strong> @reason</p> }
@@ -31,7 +39,8 @@ else
         }
         else if (report.Status == "Pending") { <p class="ui-hint">Báo cáo thông thường do tài khoản có vai trò Kiểm duyệt viên xử lý.</p> }
         else if (report.Status == "Escalated") { <p class="ui-hint">Báo cáo đã chuyển cho Admin xem xét.</p> }
-    </article>
+        </div>
+    </details>
 }
 </section>
 }

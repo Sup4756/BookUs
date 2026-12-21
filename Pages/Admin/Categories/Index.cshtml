@@ -6,7 +6,7 @@
 
 <div class="site-container">
     <!-- Header & Breadcrumb -->
-    <div style="display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:1rem;margin-top:1rem;">
+    <div style="display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:1rem;">
         <div>
             <div class="breadcrumb" style="margin-bottom:.25rem">
                 <a asp-page="/Index">Trang chủ</a>
@@ -15,7 +15,7 @@
                 <span>›</span>
                 <span>Quản lý danh mục</span>
             </div>
-            <h1 style="font-size:1.75rem;font-weight:800;margin:0">Quản lý danh mục sách</h1>
+            <h1 style="font-size:1.75rem;font-weight:800;margin:0">@ViewData["Title"]</h1>
         </div>
         <div style="display:flex;gap:.5rem">
             <a asp-page="/Admin/Books/Index" class="btn btn-secondary btn-sm">
@@ -42,7 +42,7 @@
     }
 
     <!-- 2 Cột: Bảng cây danh mục (Trái) & Form Thêm/Sửa (Phải) -->
-    <div style="display:grid;grid-template-columns:1fr;gap:1.5rem;margin-top:1.25rem" class="admin-category-layout">
+    <div style="margin-top:1.25rem" class="admin-category-layout">
         <div>
             <!-- Cột trái: Bảng Cây danh mục -->
             <div class="admin-card" style="margin:0">
@@ -55,7 +55,7 @@
                     </div>
                 </div>
 
-                <div style="overflow-x:auto">
+                <div class="ui-table-wrap" tabindex="0" role="region" aria-label="Bảng danh mục sách">
                     <table class="admin-table admin-categories-table">
                         <thead>
                             <tr>

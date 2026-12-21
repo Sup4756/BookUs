@@ -1,7 +1,8 @@
 @page
 @model BookUs.Pages.Admin.Accounts.IndexModel
-@{ ViewData["Title"] = "Tài khoản và vai trò"; }
-<div class="ui-page-head"><div><h1>Tài khoản và vai trò</h1><p>Quản lý quyền và trạng thái tài khoản. Mỗi thay đổi cần có lý do và được lưu vào lịch sử.</p></div></div>
+@{ ViewData["Title"] = "Quản lý tài khoản và vai trò"; }
+<nav class="breadcrumb" aria-label="Đường dẫn"><a asp-page="/Index">Trang chủ</a><span>/</span><span>Quản trị</span><span>/</span><span>@ViewData["Title"]</span></nav>
+<div class="ui-page-head"><div><h1>@ViewData["Title"]</h1><p>Quản lý quyền và trạng thái tài khoản. Mỗi thay đổi cần có lý do và được lưu vào lịch sử.</p></div></div>
 <form method="get" class="ui-filter">
     <div class="ui-field"><label asp-for="Q">Email</label><input asp-for="Q" type="search" placeholder="Tìm tài khoản" /></div>
     <div class="ui-field"><label asp-for="Role">Vai trò</label><select asp-for="Role"><option value="">Tất cả</option>@foreach (var role in BookUs.Security.AppRoles.All) { <option value="@role">@BookUs.Services.OrderLabels.Role(role)</option> }</select></div>
@@ -29,7 +30,7 @@
 </nav>
 <section class="ui-panel" style="margin-top:28px"><h2>Lịch sử quản trị tài khoản</h2>
 @if (Model.Audit.Count == 0) { <p class="ui-muted">Chưa có thay đổi vai trò hoặc khóa tài khoản.</p> }
-else { <div class="ui-table-wrap"><table class="ui-table"><thead><tr><th scope="col">Thời gian</th><th scope="col">Người thực hiện</th><th scope="col">Tài khoản cập nhật</th><th scope="col">Lý do</th></tr></thead><tbody>
+else { <div class="ui-table-wrap" tabindex="0" role="region" aria-label="Nhật ký thay đổi vai trò"><table class="ui-table"><thead><tr><th scope="col">Thời gian</th><th scope="col">Người thực hiện</th><th scope="col">Tài khoản cập nhật</th><th scope="col">Lý do</th></tr></thead><tbody>
 @foreach (var entry in Model.Audit) { <tr><td>@entry.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td><td>@Model.AccountNames.GetValueOrDefault(entry.ActorUserId, "Quản trị viên")</td><td>@Model.AccountNames.GetValueOrDefault(entry.TargetUserId, "Tài khoản")</td><td>@entry.Reason</td></tr> }
 </tbody></table></div> }
 </section>

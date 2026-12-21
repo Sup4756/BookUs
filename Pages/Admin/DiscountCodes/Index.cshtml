@@ -2,7 +2,7 @@
 @model BookUs.Pages.Admin.DiscountCodes.IndexModel
 @{ ViewData["Title"] = "Mã giảm giá"; }
 <nav class="breadcrumb" aria-label="Đường dẫn"><a asp-page="/Index">Trang chủ</a><span>/</span><span>Quản trị</span><span>/</span><span>Mã giảm giá</span></nav>
-<div class="ui-page-head"><h1>Quản lý mã giảm giá</h1></div>
+<div class="ui-page-head"><h1>@ViewData["Title"]</h1></div>
 @if (Model.Notice is not null) { <p class="ui-notice" role="status">@Model.Notice</p> }
 <section class="ui-panel">
     <h2>@(Model.Input.Id.HasValue ? "Sửa mã giảm giá" : "Thêm mã giảm giá")</h2>
@@ -18,7 +18,7 @@
 </section>
 <section class="ui-panel">
     <h2>Danh sách mã</h2>
-    <div class="table-scroll"><table class="admin-table"><thead><tr><th>Mã</th><th>Mức giảm</th><th>Đơn tối thiểu</th><th>Giảm tối đa</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>
-    @foreach (var code in Model.Codes) { <tr><td><strong>@code.Code</strong></td><td>@code.Percent%</td><td>@code.MinimumSubtotal.ToString("N0")đ</td><td>@code.MaximumDiscount.ToString("N0")đ</td><td>@(code.IsActive ? "Đang áp dụng" : "Đã tắt")</td><td><a asp-page="./Index" asp-route-editId="@code.Id" class="btn btn-secondary btn-sm">Sửa</a></td></tr> }
+    <div class="ui-table-wrap" tabindex="0" role="region" aria-label="Bảng mã giảm giá"><table class="admin-table"><thead><tr><th>Mã</th><th>Mức giảm</th><th>Đơn tối thiểu</th><th>Giảm tối đa</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>
+    @foreach (var code in Model.Codes) { <tr><td><strong>@code.Code</strong></td><td>@code.Percent%</td><td>@code.MinimumSubtotal.ToString("N0")đ</td><td>@code.MaximumDiscount.ToString("N0")đ</td><td>@(code.IsActive ? "Đang áp dụng" : "Đã ẩn")</td><td><div class="discount-admin-actions"><a asp-page="./Index" asp-route-editId="@code.Id" class="btn btn-secondary btn-sm">Sửa</a><form method="post" asp-page-handler="Toggle" asp-route-id="@code.Id"><button type="submit" class="btn btn-secondary btn-sm">@(code.IsActive ? "Ẩn" : "Hiện")</button></form><form method="post" asp-page-handler="Delete" asp-route-id="@code.Id" onsubmit="return confirm('Xóa mã @code.Code?')"><button type="submit" class="btn btn-danger btn-sm">Xóa</button></form></div></td></tr> }
     </tbody></table></div>
 </section>

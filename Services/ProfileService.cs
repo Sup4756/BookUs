@@ -13,13 +13,13 @@ public sealed class ProfileService(ApplicationDbContext db, CurrentActor actor, 
     {
         [Required(ErrorMessage = "Nhập tên hiển thị."), MaxLength(100)] public string DisplayName { get; set; } = "";
         [Required(ErrorMessage = "Nhập email."), EmailAddress(ErrorMessage = "Email chưa đúng định dạng."), MaxLength(256)] public string Email { get; set; } = "";
-        [Phone(ErrorMessage = "Số điện thoại chưa đúng định dạng."), MaxLength(30)] public string? Phone { get; set; }
+        [RegularExpression(@"^[0-9]{9,11}$", ErrorMessage = "Số điện thoại phải gồm 9–11 chữ số.")] public string? Phone { get; set; }
     }
 
     public sealed class AddressInput
     {
         [Required(ErrorMessage = "Nhập tên người nhận."), MaxLength(100)] public string ReceiverName { get; set; } = "";
-        [Required(ErrorMessage = "Nhập số điện thoại người nhận."), MaxLength(30)] public string ReceiverPhone { get; set; } = "";
+        [Required(ErrorMessage = "Nhập số điện thoại người nhận."), RegularExpression(@"^[0-9]{9,11}$", ErrorMessage = "Số điện thoại phải gồm 9–11 chữ số.")] public string ReceiverPhone { get; set; } = "";
         [Required(ErrorMessage = "Nhập địa chỉ giao hàng."), MaxLength(1000)] public string Address { get; set; } = "";
         public bool IsDefault { get; set; }
     }

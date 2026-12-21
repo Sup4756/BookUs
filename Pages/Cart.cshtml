@@ -5,7 +5,7 @@
     var subtotal = Model.Cart.Items.Sum(x => x.Book.SalePrice * x.Quantity);
     var needsReview = Model.Cart.Items.Any(x => x.Book.IsDeleted || !x.Book.IsForSale || x.Quantity > x.Book.StockQuantity);
 }
-<div class="ui-page-head"><div><h1>Giỏ hàng của bạn</h1><p>Kiểm tra sách và số lượng trước khi đặt hàng. Giỏ được giữ lại khi bạn đăng nhập.</p></div><a class="btn btn-secondary" asp-page="/Books/Index">Tiếp tục chọn sách</a></div>
+<div class="ui-page-head checkout-heading"><div><h1>Giỏ hàng &amp; Thanh toán</h1><p>Kiểm tra sách và số lượng trước khi đặt hàng.</p></div><partial name="_CheckoutSteps" model="1" /></div>
 @if (Model.Cart.Items.Count == 0)
 {
     <div class="ui-empty"><h2>Chưa có sách trong giỏ</h2><p>Một cuốn sách hay đang chờ bạn. Khám phá danh mục và chọn cuốn đầu tiên.</p><a class="btn btn-primary" asp-page="/Books/Index">Khám phá sách</a></div>
@@ -14,7 +14,8 @@ else
 {
     @if (needsReview) { <div class="ui-notice ui-notice-error" role="alert">Một số sách đã thay đổi tình trạng bán hoặc tồn kho. Hãy cập nhật các dòng được đánh dấu trước khi đặt hàng.</div> }
     <div class="ui-split">
-        <section class="ui-panel" aria-label="Sách trong giỏ">
+        <section class="ui-panel cart-items" aria-label="Sách trong giỏ">
+            <h2>Sản phẩm (@Model.Cart.Items.Count)</h2>
             @foreach (var line in Model.Cart.Items)
             {
                 <article class="ui-cart-line">
@@ -23,7 +24,7 @@ else
                             <partial name="_BookCover" model="new BookCoverViewModel(line.Book.CoverImageUrl, line.Book.Title)" />
                             <div>
                                 <h2>@if (!line.Book.IsDeleted && line.Book.IsForSale) { <a asp-page="/Books/Details" asp-route-id="@line.BookId">@line.Book.Title</a> } else { @line.Book.Title }</h2>
-                                <p class="ui-hint">Đơn giá <span class="ui-money">@line.Book.SalePrice.ToString("N0")đ</span></p>
+                                <p class="ui-hint">Đơn giá <strong class="ui-money">@line.Book.SalePrice.ToString("N0")đ</strong></p>
                                 @if (line.Book.IsDeleted || !line.Book.IsForSale) { <p class="field-validation-error">Sách đã ngừng bán. Vui lòng bỏ khỏi giỏ.</p> }
                                 else if (line.Quantity > line.Book.StockQuantity) { <p class="field-validation-error">Hiện chỉ còn @line.Book.StockQuantity cuốn. Hãy giảm số lượng.</p> }
                                 <form method="post" class="ui-quantity" data-ui-submit>
@@ -39,9 +40,10 @@ else
                     <strong class="ui-money">@((line.Book.SalePrice * line.Quantity).ToString("N0"))đ</strong>
                 </article>
             }
+            <div class="ui-actions"><a class="btn btn-secondary" asp-page="/Books/Index">Tiếp tục chọn sách</a></div>
         </section>
         <aside class="ui-panel ui-summary">
-            <h2>Tóm tắt giỏ hàng</h2>
+            <h2>Tóm tắt đơn hàng</h2>
             <dl class="ui-definition"><div><dt>Số lượng</dt><dd>@Model.Cart.Items.Sum(x => x.Quantity) cuốn</dd></div><div class="ui-total"><dt>Tạm tính</dt><dd>@subtotal.ToString("N0")đ</dd></div></dl>
             <p class="ui-hint">Phí giao hàng và điểm sử dụng được hiển thị ở bước đặt hàng.</p>
             <div class="ui-actions">

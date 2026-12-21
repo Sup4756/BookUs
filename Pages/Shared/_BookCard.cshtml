@@ -15,14 +15,10 @@
 }
 
 <article class="book-card">
-    <a asp-page="/Books/Details" asp-route-id="@Model.Id" style="text-decoration:none;color:inherit;">
+    <a class="book-card__link" asp-page="/Books/Details" asp-route-id="@Model.Id">
         <div class="book-card__cover">
             <partial name="_BookCover" model="new BookUs.Models.BookCoverViewModel(Model.CoverImageUrl, Model.Title)" />
 
-            @if (discount > 0)
-            {
-                <span class="book-card__badge-discount">-@discount%</span>
-            }
             @if (Model.IsOutOfStock)
             {
                 <span class="book-card__badge-oos">Hết hàng</span>
@@ -30,8 +26,8 @@
         </div>
 
         <div class="book-card__body">
-            <div class="book-card__title">@Model.Title</div>
-            <div class="book-card__author">@(string.IsNullOrEmpty(authorStr) ? "—" : authorStr)</div>
+            <div class="book-card__title" title="@Model.Title">@Model.Title</div>
+            <div class="book-card__author" title="@authorStr">@(string.IsNullOrEmpty(authorStr) ? "—" : authorStr)</div>
             <div class="book-card__rating">
                 <span class="book-card__stars" role="img" aria-label="@Model.AverageRating.ToString("0.0") trên 5 sao">@Html.Raw(starsHtml)</span>
                 <span>(@Model.ReviewCount)</span>
@@ -41,9 +37,13 @@
                 @if (discount > 0)
                 {
                     <span class="book-card__price-original">@Model.OriginalPrice.ToString("N0")đ</span>
+                    <span class="book-card__badge-discount">-@discount%</span>
                 }
             </div>
         </div>
+    </a>
+    <a class="book-card__save" asp-page="/ReadingLists/Index" asp-route-bookId="@Model.Id" aria-label="Lưu @Model.Title vào tủ sách" title="Lưu vào tủ sách">
+        <partial name="_UiIcon" model=' "heart" ' />
     </a>
 
     <form method="post" asp-page="/Books/Details" asp-route-id="@Model.Id" asp-page-handler="AddToCart">

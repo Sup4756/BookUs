@@ -1,5 +1,7 @@
 using System.Net;
+using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using BookUs.Data;
 using BookUs.Models;
@@ -516,6 +518,23 @@ await As(legacyRuntimeId, async s =>
 });
 using var guestClient = Client();
 Check((await guestClient.GetAsync("/Books")).StatusCode == HttpStatusCode.OK, "HTTP guest can browse public books");
+var catalogFirst = await guestClient.GetStringAsync("/Books?sort=priceAsc&inStock=true");
+var catalogSecond = await guestClient.GetStringAsync("/Books?sort=priceAsc&inStock=true&pageIndex=2");
+string[] CatalogTitles(string html) => Regex.Matches(html, "class=\"book-card__link\" href=\"([^\"]+)")
+    .Select(match => match.Groups[1].Value).ToArray();
+var firstCatalogBooks = CatalogTitles(catalogFirst);
+var secondCatalogBooks = CatalogTitles(catalogSecond);
+Check(firstCatalogBooks.Length == 4 && secondCatalogBooks.Length > 0 &&
+    !firstCatalogBooks.Intersect(secondCatalogBooks).Any() &&
+    catalogFirst.Contains("sort=priceAsc") && catalogFirst.Contains("inStock=True", StringComparison.OrdinalIgnoreCase),
+    "public catalog uses four stable results per page and keeps the current sort and stock filter");
+var firstHome = await guestClient.GetStringAsync("/");
+var secondHome = await guestClient.GetStringAsync("/?pageIndex=2");
+string[] ShelfLinks(string html) => Regex.Matches(html, "class=\"shelf-cover\" href=\"([^\"]+)")
+    .Select(match => match.Groups[1].Value).ToArray();
+Check(ShelfLinks(firstHome).Length == 6 && ShelfLinks(secondHome).Length > 0 &&
+    !ShelfLinks(firstHome).Intersect(ShelfLinks(secondHome)).Any() && firstHome.Contains("pageIndex=2#sach-moi"),
+    "home shelf paginates books and lands on the newest shelf");
 Check((await guestClient.GetAsync("/Cart")).StatusCode == HttpStatusCode.OK, "HTTP guest can manage a guest cart");
 using (var registrationClient = Client())
 {
@@ -534,6 +553,26 @@ using (var registrationClient = Client())
         var user = await users.FindByEmailAsync(email);
         return user is not null && (await users.GetRolesAsync(user)).SequenceEqual([AppRoles.Customer]);
     }), "registered account receives only the Customer role");
+    var duplicateToken = await Token(guestClient, "/Account/Register");
+    var duplicate = await guestClient.PostAsync("/Account/Register", new FormUrlEncodedContent(new Dictionary<string, string>
+    {
+        ["Input.Email"] = email, ["Input.Password"] = registrationPassword,
+        ["Input.ConfirmPassword"] = registrationPassword, ["__RequestVerificationToken"] = duplicateToken
+    }));
+    Check(duplicate.StatusCode == HttpStatusCode.OK &&
+        WebUtility.HtmlDecode(await duplicate.Content.ReadAsStringAsync()).Contains("Email này đã được sử dụng"),
+        "registration identifies duplicate email under the email field");
+    var weakToken = await Token(guestClient, "/Account/Register");
+    var weak = await guestClient.PostAsync("/Account/Register", new FormUrlEncodedContent(new Dictionary<string, string>
+    {
+        ["Input.Email"] = "weak-reader@example.test", ["Input.Password"] = "alllowercase1234",
+        ["Input.ConfirmPassword"] = "alllowercase1234", ["__RequestVerificationToken"] = weakToken
+    }));
+    var weakHtml = WebUtility.HtmlDecode(await weak.Content.ReadAsStringAsync());
+    Check(weak.StatusCode == HttpStatusCode.OK && weakHtml.Contains("Mật khẩu cần ít nhất một chữ hoa") &&
+        weakHtml.Contains("Mật khẩu cần ít nhất một ký tự đặc biệt") &&
+        !await As(null, s => s.GetRequiredService<ApplicationDbContext>().Users.AnyAsync(x => x.Email == "weak-reader@example.test")),
+        "registration shows all unmet password requirements without creating an account");
 }
 Check((await guestClient.GetAsync("/Admin/Books")).StatusCode == HttpStatusCode.Redirect, "HTTP guest blocked from Admin");
 Check((await guestClient.GetAsync("/Account/Profile")).StatusCode == HttpStatusCode.Redirect, "HTTP guest blocked from profile");
@@ -658,9 +697,76 @@ using var adminClient = Client(); await Login(adminClient, "admin@example.test")
 Check((await adminClient.GetAsync("/Admin/Books")).StatusCode == HttpStatusCode.OK, "HTTP Admin opens catalog administration");
 Check((await adminClient.GetAsync("/Admin/DiscountCodes")).StatusCode == HttpStatusCode.OK,
     "HTTP Admin opens discount administration");
+async Task PostCoupon(string handler, int? id = null, int percent = 20)
+{
+    var token = await Token(adminClient, "/Admin/DiscountCodes");
+    var response = await adminClient.PostAsync("/Admin/DiscountCodes?handler=" + handler, new FormUrlEncodedContent(new Dictionary<string, string>
+    {
+        ["__RequestVerificationToken"] = token, [handler == "Save" ? "Input.Id" : "id"] = id?.ToString() ?? "",
+        ["Input.Code"] = "READ20", ["Input.Percent"] = percent.ToString(), ["Input.MinimumSubtotal"] = "50000",
+        ["Input.MaximumDiscount"] = "20000", ["Input.IsActive"] = "true"
+    }));
+    Check(response.StatusCode == HttpStatusCode.Redirect, $"Admin coupon {handler} returns to the list");
+}
+await PostCoupon("Save");
+var couponId = await As(adminId, s => s.GetRequiredService<ApplicationDbContext>().DiscountCodes.Where(c => c.Code == "READ20").Select(c => c.Id).SingleAsync());
+await PostCoupon("Save", couponId, 15);
+Check(await As(customerId, s => s.GetRequiredService<OrderService>().QuoteDiscountAsync("READ20", 50000)) == 7500, "edited coupon applies the new rate");
+await PostCoupon("Toggle", couponId);
+await Reject(() => As(customerId, s => s.GetRequiredService<OrderService>().QuoteDiscountAsync("READ20", 50000)), "hidden coupon unavailable at checkout");
+await PostCoupon("Delete", couponId);
+Check(!await As(adminId, s => s.GetRequiredService<ApplicationDbContext>().DiscountCodes.AnyAsync(c => c.Id == couponId)), "unused coupon deleted");
+var usedCodeId = await As(adminId, s => s.GetRequiredService<ApplicationDbContext>().DiscountCodes.Where(c => c.Code == "SALE20").Select(c => c.Id).SingleAsync());
+await PostCoupon("Delete", usedCodeId);
+Check(await As(adminId, s => s.GetRequiredService<ApplicationDbContext>().DiscountCodes.AnyAsync(c => c.Id == usedCodeId)), "used coupon retained for order history");
 Check((await adminClient.GetAsync("/Admin/Accounts")).StatusCode == HttpStatusCode.OK, "HTTP Admin opens account administration");
 Check((await adminClient.GetAsync("/Admin/Orders")).StatusCode == HttpStatusCode.OK, "HTTP Admin opens order queue");
-Check((await adminClient.GetAsync("/Moderation/Queue")).StatusCode == HttpStatusCode.OK, "HTTP Admin reads moderation queue");
+Check((await customerClient.GetAsync("/Admin/Dashboard")).StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.Redirect,
+    "HTTP Customer denied dashboard");
+Check((await adminClient.GetAsync("/Admin")).Headers.Location?.ToString().Contains("Dashboard") == true,
+    "Admin root opens dashboard");
+var defaultDashboardHtml = await adminClient.GetStringAsync("/Admin/Dashboard");
+Check(!defaultDashboardHtml.Contains("input-validation-error") &&
+    Regex.Matches(defaultDashboardHtml, "class=\"dashboard-chart__day\"").Count == 7,
+    "dashboard opens with a valid seven-day default without query parameters");
+await Do(adminId, async s =>
+{
+    var db = s.GetRequiredService<ApplicationDbContext>();
+    var day = new DateTime(2020, 1, 1, 5, 0, 0, DateTimeKind.Utc);
+    var bookId = await db.Books.Where(x => x.SKU == "VH-0001").Select(x => x.Id).SingleAsync();
+    var cases = new[]
+    {
+        new Order { Code = "DASH-PENDING", UserId = customerId, ReceiverName = "Test", ReceiverPhone = "0900000000", AddressSnapshot = "Test", PaymentMethod = "COD", OrderStatus = "Pending", PaymentStatus = "Unpaid", Subtotal = 100000, TotalAmount = 100000, CreatedAt = day },
+        new Order { Code = "DASH-PAID", UserId = customerId, ReceiverName = "Test", ReceiverPhone = "0900000000", AddressSnapshot = "Test", PaymentMethod = "COD", OrderStatus = "Completed", PaymentStatus = "Paid", Subtotal = 120000, TotalAmount = 120000, CreatedAt = day },
+        new Order { Code = "DASH-CANCEL", UserId = customerId, ReceiverName = "Test", ReceiverPhone = "0900000000", AddressSnapshot = "Test", PaymentMethod = "COD", OrderStatus = "Cancelled", PaymentStatus = "Unpaid", Subtotal = 80000, TotalAmount = 80000, CreatedAt = day },
+        new Order { Code = "DASH-DEMO", UserId = customerId, ReceiverName = "Test", ReceiverPhone = "0900000000", AddressSnapshot = "Test", PaymentMethod = "VNPAYDEMO", OrderStatus = "Completed", PaymentStatus = "Paid", Subtotal = 90000, TotalAmount = 90000, CreatedAt = day },
+        new Order { Code = "DASH-REFUND", UserId = customerId, ReceiverName = "Test", ReceiverPhone = "0900000000", AddressSnapshot = "Test", PaymentMethod = "COD", OrderStatus = "Completed", PaymentStatus = "Paid", Subtotal = 110000, TotalAmount = 110000, CreatedAt = day }
+    };
+    db.Orders.AddRange(cases);
+    await db.SaveChangesAsync();
+    foreach (var order in cases.Where(x => x.OrderStatus == "Completed"))
+    {
+        db.OrderStatusHistories.Add(new OrderStatusHistory { OrderId = order.Id, ActorUserId = adminId, FromStatus = "Shipping", ToStatus = "Completed", CreatedAt = day.AddHours(1) });
+        db.OrderItems.Add(new OrderItem { OrderId = order.Id, BookId = bookId, Quantity = 2, TitleSnapshot = "Sách dashboard", SkuSnapshot = "VH-0001", UnitPriceSnapshot = 1 });
+    }
+    var receipt = new PaymentTransaction { OrderId = cases[4].Id, Method = "COD", MerchantReference = "DASH-RECEIPT", Amount = 110000, Status = "Succeeded" };
+    db.PaymentTransactions.Add(receipt);
+    await db.SaveChangesAsync();
+    db.RefundCases.Add(new RefundCase { OrderId = cases[4].Id, PaymentTransactionId = receipt.Id, Amount = 10000, Reason = "Điều chỉnh hoàn tiền", Status = "Resolved" });
+    await db.SaveChangesAsync();
+});
+var dashboardHtml = WebUtility.HtmlDecode(await adminClient.GetStringAsync("/Admin/Dashboard?period=range&from=2020-01-01&to=2020-01-01"));
+Check(dashboardHtml.Contains("Tổng số đơn</span><strong>5</strong>") && dashboardHtml.Contains("Đơn chờ xử lý</span><strong>1</strong>"),
+    "dashboard counts only orders created during selected period");
+Check(Regex.IsMatch(dashboardHtml, "220[.,]000đ") && dashboardHtml.Contains("Doanh thu đơn hoàn tất"),
+    "dashboard real completed revenue is 120k plus 110k minus 10k refund");
+Check(Regex.IsMatch(dashboardHtml, "90[.,]000đ") && dashboardHtml.Contains("Mô phỏng"),
+    "dashboard isolates 90k simulated VNPAY revenue");
+Check(dashboardHtml.Contains("DASH-PENDING") && dashboardHtml.Contains("DASH-CANCEL") && dashboardHtml.Contains("Sách dashboard"),
+    "dashboard shows recent orders and bestsellers without counting cancelled revenue");
+Check(dashboardHtml.Contains("#25573f 0.0000% 60.0000%") && dashboardHtml.Contains("#9b552e 80.0000% 100.0000%"),
+    "dashboard status chart proportions use order counts from the selected period");
+Check((await adminClient.GetAsync("/Moderation/Queue")).StatusCode == HttpStatusCode.NotFound, "hidden moderation queue returns 404 for Admin");
 var coverToken = await Token(adminClient, "/Admin/Books/Create");
 var coverBytes = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/lXcAAAAASUVORK5CYII=");
 var existingAuthor = await As(adminId, async s => await s.GetRequiredService<ApplicationDbContext>().Authors.Select(x => new { x.Id, x.FullName }).FirstAsync());
@@ -700,7 +806,7 @@ try
 finally
 {
     if (uploadedBook.CoverImageUrl is not null)
-        File.Delete(Path.Combine(Path.GetFullPath("../../../../wwwroot", AppContext.BaseDirectory), uploadedBook.CoverImageUrl.TrimStart('/').Replace('/', Path.DirectorySeparatorChar)));
+        File.Delete(Path.Combine(ChecksFactory.ContentRoot, "wwwroot", uploadedBook.CoverImageUrl.TrimStart('/').Replace('/', Path.DirectorySeparatorChar)));
 }
 coverToken = await Token(adminClient, "/Admin/Books/Create");
 var newAuthorName = "Tác Giả Mới Kiểm Tra";
@@ -765,7 +871,7 @@ await adminClient.PostAsync("/Admin/Categories?handler=Create", new FormUrlEncod
 await Do(adminId, async s => Check(!await s.GetRequiredService<ApplicationDbContext>().Categories
     .AnyAsync(x => x.Name == new string('x', 101)), "category maxlength enforced at backend"));
 var staticName = "__resource_check_" + Guid.NewGuid().ToString("N") + ".txt";
-var staticPath = Path.Combine(Path.GetFullPath("../../../../wwwroot", AppContext.BaseDirectory), staticName);
+var staticPath = Path.Combine(ChecksFactory.ContentRoot, "wwwroot", staticName);
 try
 {
     await File.WriteAllTextAsync(staticPath, "runtime-static-file-check");
@@ -779,7 +885,7 @@ Check((await staffClient.GetAsync("/Admin/Accounts")).StatusCode is HttpStatusCo
 Check((await staffClient.GetAsync("/Admin/Books")).StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.Redirect, "HTTP Staff cannot manage books");
 Check((await staffClient.GetAsync("/Admin/Categories")).StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.Redirect, "HTTP Staff cannot manage categories");
 using var moderatorClient = Client(); await Login(moderatorClient, "moderator@example.test");
-Check((await moderatorClient.GetAsync("/Moderation/Queue")).StatusCode == HttpStatusCode.OK, "HTTP Moderator reads moderation queue");
+Check((await moderatorClient.GetAsync("/Moderation/Queue")).StatusCode == HttpStatusCode.NotFound, "hidden moderation queue returns 404 for Moderator");
 Check((await moderatorClient.GetAsync("/Admin/Orders")).StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.Redirect, "HTTP Moderator cannot process orders");
 Check((await moderatorClient.GetAsync("/Admin/Accounts")).StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.Redirect, "HTTP Moderator cannot manage accounts");
 Check((await moderatorClient.GetAsync("/Admin/Books")).StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.Redirect, "HTTP Moderator cannot manage books");
@@ -868,6 +974,54 @@ await Do(adminId, async s =>
 Check((await adminClient.GetStringAsync("/Admin/Accounts?pageNumber=6")).Contains("Trang 6 /"), "accounts paginate past 100 rows");
 Check((await adminClient.GetStringAsync("/Admin/Orders?orderPage=6")).Contains("Đơn hàng: trang 6 /"), "orders paginate past 100 rows");
 Check((await adminClient.GetStringAsync("/Admin/Orders?paymentPage=6")).Contains("Giao dịch: trang 6 /"), "payments paginate past 100 rows");
+var badCheckoutPhone = new CheckoutInput { ReceiverName = "Bạn đọc", ReceiverPhone = "abc090", Address = "Địa chỉ", Ticket = "ticket" };
+var phoneErrors = new List<ValidationResult>();
+Validator.TryValidateObject(badCheckoutPhone, new ValidationContext(badCheckoutPhone), phoneErrors, true);
+Check(phoneErrors.Any(x => x.MemberNames.Contains(nameof(CheckoutInput.ReceiverPhone))), "checkout rejects letters in phone number");
+await Do(adminId, async s =>
+{
+    var db = s.GetRequiredService<ApplicationDbContext>();
+    db.Books.AddRange(Enumerable.Range(1, 16).Select(i => new Book
+    {
+        Title = $"Sách phân trang {i:00}", SKU = $"PAGE-{i:00}", OriginalPrice = 50000,
+        SalePrice = 50000, StockQuantity = 5
+    }));
+    await db.SaveChangesAsync();
+    var review = await db.BookReviews.SingleAsync(x => x.Id == communityReviewId);
+    review.IsHidden = false;
+    await db.SaveChangesAsync();
+    await s.GetRequiredService<IBookService>().RecalculateRatingAsync(communityBookId);
+});
+await Do(otherId, s => s.GetRequiredService<CommunityService>().AddCommentAsync(communityBookId, communityReviewId, null, "Bình luận hiện trong tab"));
+var reviewPage = WebUtility.HtmlDecode(await customerClient.GetStringAsync($"/Books/Details/{communityBookId}"));
+Check(Regex.IsMatch(reviewPage, "id=\"tab-reviews\"[\\s\\S]*id=\"reader-reviews\"[\\s\\S]*Bình luận hiện trong tab") &&
+    reviewPage.Contains("Gửi bình luận"), "reviews tab includes comments and reply form");
+var commentToken = await Token(customerClient, $"/Books/Details/{communityBookId}");
+var commentResponse = await customerClient.PostAsync($"/Books/Details/{communityBookId}?handler=Comment", new FormUrlEncodedContent(new Dictionary<string, string>
+{
+    ["reviewId"] = communityReviewId.ToString(), ["content"] = "Bình luận qua trang sách", ["__RequestVerificationToken"] = commentToken
+}));
+Check(commentResponse.StatusCode == HttpStatusCode.Redirect && commentResponse.Headers.Location?.ToString().Contains("#tab-reviews") == true &&
+    await As(customerId, s => s.GetRequiredService<ApplicationDbContext>().Comments.AnyAsync(x => x.Content == "Bình luận qua trang sách")),
+    "user can post a comment and return to the reviews tab");
+var booksPage = await adminClient.GetStringAsync("/Admin/Books?q=ph%C3%A2n%20trang");
+var firstBookIds = Regex.Matches(booksPage, "data-book-id=\"(\\d+)\"").Select(x => int.Parse(x.Groups[1].Value)).ToArray();
+Check(firstBookIds.Length == 10 && booksPage.Contains("Đang hiển thị") && booksPage.Contains("/ 16 sách") && booksPage.Contains("Xem thêm"),
+    "book administration initially renders ten filtered results");
+var nextBookRows = await adminClient.GetStringAsync($"/Admin/Books?handler=More&q=ph%C3%A2n%20trang&beforeId={firstBookIds[^1]}");
+var nextBookIds = Regex.Matches(nextBookRows, "data-book-id=\"(\\d+)\"").Select(x => int.Parse(x.Groups[1].Value)).ToArray();
+Check(nextBookIds.Length == 6 && firstBookIds.Concat(nextBookIds).Distinct().Count() == 16 &&
+    firstBookIds[^1] > nextBookIds[0] && nextBookRows.Contains("Sửa") && nextBookRows.Contains("Tồn kho"),
+    "load more returns the next distinct books with row actions");
+var editFixture = await As(adminId, s => s.GetRequiredService<ApplicationDbContext>().Books
+    .Include(x => x.BookAuthors).ThenInclude(x => x.Author).Include(x => x.BookCategories)
+    .FirstAsync(x => x.SKU == "VH-0001"));
+var editPage = await adminClient.GetStringAsync($"/Admin/Books/Edit/{editFixture.Id}");
+var authorField = Regex.Match(editPage, "<input[^>]*id=\"Input_AuthorNames\"[^>]*>").Value;
+Check(WebUtility.HtmlDecode(authorField).Contains($"value=\"{editFixture.BookAuthors.First().Author.FullName}\"") &&
+    editPage.Contains($"src=\"{editFixture.CoverImageUrl}\"") &&
+    editFixture.BookCategories.Any(x => Regex.IsMatch(editPage, $"<input[^>]*name=\"Input.SelectedCategoryIds\"[^>]*value=\"{x.CategoryId}\"[^>]*checked")),
+    "edit form preloads author, cover and selected categories");
 await using (var sql = new ApplicationDbContext(new DbContextOptionsBuilder<ApplicationDbContext>()
     .UseSqlServer("Server=(localdb)\\MSSQLLocalDB;Database=NeverConnect;Trusted_Connection=True").Options))
 {
@@ -883,11 +1037,19 @@ Console.WriteLine("CHECKS PASSED: " + passed + ". SQLite memory and in-process H
 public sealed class ChecksFactory : WebApplicationFactory<global::Program>
 {
     public const string Secret = "Isolated-test-key-not-a-merchant-secret";
+    public static string ContentRoot
+    {
+        get
+        {
+            var directory = Directory.GetCurrentDirectory();
+            return File.Exists(Path.Combine(directory, "BookUs.csproj")) ? directory : Path.GetFullPath("..", directory);
+        }
+    }
     private readonly SqliteConnection connection = new("Data Source=:memory:");
     public ChecksFactory() { connection.Open(); }
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
-        builder.UseContentRoot(Path.GetFullPath("../../../../", AppContext.BaseDirectory));
+        builder.UseContentRoot(ContentRoot);
         builder.UseEnvironment("Development");
         builder.ConfigureAppConfiguration((context, cfg) => cfg.AddInMemoryCollection(new Dictionary<string,string?>
         {
@@ -905,4 +1067,3 @@ public sealed class ChecksFactory : WebApplicationFactory<global::Program>
     }
     protected override void Dispose(bool disposing) { base.Dispose(disposing); if (disposing) connection.Dispose(); }
 }
-

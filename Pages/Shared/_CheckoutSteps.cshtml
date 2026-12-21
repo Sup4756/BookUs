@@ -1,0 +1,12 @@
+@model int
+@{
+    string[] steps = ["Giỏ hàng", "Thông tin giao hàng", "Thanh toán", "Hoàn tất"];
+}
+<ol class="checkout-steps" aria-label="Tiến trình đặt hàng">
+    @for (var i = 0; i < steps.Length; i++)
+    {
+        <li aria-current="@(i + 1 == Model ? "step" : null)" class="@(i + 1 < Model ? "is-complete" : null)">
+            <span aria-hidden="true">@(i + 1)</span><strong>@steps[i]</strong>
+        </li>
+    }
+</ol>

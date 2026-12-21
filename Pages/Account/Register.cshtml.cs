@@ -25,7 +25,19 @@ public class RegisterModel(ApplicationDbContext db, UserManager<ApplicationUser>
         var result = await users.CreateAsync(user, Input.Password);
         if (!result.Succeeded)
         {
-            ModelState.AddModelError("", "Không tạo được tài khoản. Email phải chưa được dùng; mật khẩu cần ít nhất 12 ký tự gồm chữ hoa, thường, số và ký tự đặc biệt.");
+            var errors = result.Errors.Select(error => error.Code switch
+                {
+                    "DuplicateEmail" or "DuplicateUserName" => ("Input.Email", "Email này đã được sử dụng. Hãy đăng nhập hoặc chọn email khác."),
+                    "InvalidEmail" or "InvalidUserName" => ("Input.Email", "Email chưa đúng định dạng."),
+                    "PasswordTooShort" => ("Input.Password", "Mật khẩu cần ít nhất 12 ký tự."),
+                    "PasswordRequiresUpper" => ("Input.Password", "Mật khẩu cần ít nhất một chữ hoa."),
+                    "PasswordRequiresLower" => ("Input.Password", "Mật khẩu cần ít nhất một chữ thường."),
+                    "PasswordRequiresDigit" => ("Input.Password", "Mật khẩu cần ít nhất một chữ số."),
+                    "PasswordRequiresNonAlphanumeric" => ("Input.Password", "Mật khẩu cần ít nhất một ký tự đặc biệt."),
+                    _ => ("", "Chưa tạo được tài khoản. Vui lòng thử lại.")
+                });
+            foreach (var group in errors.Distinct().GroupBy(x => x.Item1))
+                ModelState.AddModelError(group.Key, string.Join(" ", group.Select(x => x.Item2)));
             return Page();
         }
         result = await users.AddToRoleAsync(user, AppRoles.Customer);

@@ -5,12 +5,12 @@
     var kind = publisher ? "nhà xuất bản" : "tác giả";
     ViewData["Title"] = publisher ? "Quản lý nhà xuất bản" : "Quản lý tác giả";
 }
-<nav class="breadcrumb"><a asp-page="/Admin/Books/Index">Quản lý sách</a> / @ViewData["Title"]</nav>
+<nav class="breadcrumb" aria-label="Đường dẫn"><a asp-page="/Index">Trang chủ</a><span>/</span><span>Quản trị</span><span>/</span><span>@ViewData["Title"]</span></nav>
 <div class="admin-partners__heading">
     <h1>@ViewData["Title"]</h1>
     <button type="button" class="btn btn-primary" data-edit-@(publisher ? "publisher" : "author")>+ Thêm @kind</button>
 </div>
-<section class="card admin-partners__list" aria-label="Danh sách @kind">
+<section class="card admin-partners__list ui-table-wrap" tabindex="0" aria-label="Danh sách @kind">
     <table class="admin-partners__table">
         <thead><tr><th scope="col">Tên</th><th scope="col">Thao tác</th></tr></thead>
         <tbody>

@@ -9,7 +9,7 @@ namespace BookUs.Pages.Books;
 public class IndexModel : PageModel
 {
     private readonly ApplicationDbContext _db;
-    private const int PageSize = 12;
+    private const int PageSize = 4;
 
     public IndexModel(ApplicationDbContext db) => _db = db;
 
@@ -29,6 +29,8 @@ public class IndexModel : PageModel
     public List<Book> Books           { get; set; } = new();
     public int TotalCount             { get; set; }
     public int TotalPages             { get; set; }
+    public int FirstResult            => TotalCount == 0 ? 0 : (PageIndex - 1) * PageSize + 1;
+    public int LastResult             => (PageIndex - 1) * PageSize + Books.Count;
     public List<Category> RootCategories { get; set; } = new();
     public List<Author>   Authors     { get; set; } = new();
     public List<Publisher> Publishers { get; set; } = new();
@@ -36,7 +38,7 @@ public class IndexModel : PageModel
 
     public async Task OnGetAsync()
     {
-        // Dữ liệu cho filter sidebar
+        // Dữ liệu cho bộ lọc
         RootCategories = await _db.Categories
             .Include(c => c.Children)
             .Where(c => c.ParentCategoryId == null)
@@ -99,7 +101,7 @@ public class IndexModel : PageModel
         if (InStock) query = query.Where(b => b.StockQuantity > 0);
 
         // Sắp xếp
-        query = Sort switch
+        var sorted = Sort switch
         {
             "newest"    => query.OrderByDescending(b => b.CreatedAt),
             "priceAsc"  => query.OrderBy(b => (double)b.SalePrice),
@@ -112,7 +114,7 @@ public class IndexModel : PageModel
         TotalPages  = (int)Math.Ceiling((double)TotalCount / PageSize);
         PageIndex   = Math.Clamp(PageIndex, 1, Math.Max(1, TotalPages));
 
-        Books = await query
+        Books = await sorted.ThenBy(b => b.Id)
             .Skip((PageIndex - 1) * PageSize)
             .Take(PageSize)
             .ToListAsync();

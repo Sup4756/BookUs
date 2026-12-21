@@ -11,7 +11,7 @@
                 <div class="ui-stack">
                     <div class="ui-field"><label asp-for="Profile.DisplayName">Tên hiển thị</label><input asp-for="Profile.DisplayName" autocomplete="nickname" required maxlength="100" /><span asp-validation-for="Profile.DisplayName"></span><p class="ui-hint">Tên này xuất hiện trên đánh giá và trang độc giả công khai.</p></div>
                     <div class="ui-field"><label asp-for="Profile.Email">Email đăng nhập</label><input asp-for="Profile.Email" type="email" autocomplete="email" required maxlength="256" /><span asp-validation-for="Profile.Email"></span></div>
-                    <div class="ui-field"><label asp-for="Profile.Phone">Số điện thoại</label><input asp-for="Profile.Phone" type="tel" autocomplete="tel" maxlength="30" /><span asp-validation-for="Profile.Phone"></span></div>
+                    <div class="ui-field"><label asp-for="Profile.Phone">Số điện thoại</label><input asp-for="Profile.Phone" type="tel" inputmode="numeric" pattern="[0-9]{9,11}" autocomplete="tel" maxlength="11" /><span asp-validation-for="Profile.Phone"></span></div>
                 </div>
                 <div class="ui-actions"><button type="submit">Lưu hồ sơ</button></div>
             </form>
@@ -28,7 +28,7 @@
                         <form method="post" asp-page-handler="Address" asp-route-id="@item.Id" data-ui-submit>
                             <div class="ui-stack">
                                 <div class="ui-field"><label for="address-name-@item.Id">Người nhận</label><input id="address-name-@item.Id" name="Address.ReceiverName" value="@item.ReceiverName" required maxlength="100" /></div>
-                                <div class="ui-field"><label for="address-phone-@item.Id">Số điện thoại</label><input id="address-phone-@item.Id" name="Address.ReceiverPhone" value="@item.ReceiverPhone" type="tel" required maxlength="30" /></div>
+                                <div class="ui-field"><label for="address-phone-@item.Id">Số điện thoại</label><input id="address-phone-@item.Id" name="Address.ReceiverPhone" value="@item.ReceiverPhone" type="tel" inputmode="numeric" pattern="[0-9]{9,11}" required maxlength="11" /></div>
                                 <div class="ui-field"><label for="address-line-@item.Id">Địa chỉ</label><textarea id="address-line-@item.Id" name="Address.Address" required maxlength="1000">@item.Address</textarea></div>
                                 <label class="ui-check"><input name="Address.IsDefault" type="checkbox" value="true" checked="@item.IsDefault" />Dùng làm địa chỉ mặc định</label>
                             </div>
@@ -45,7 +45,7 @@
         <form method="post" asp-page-handler="Address" asp-route-id="@Model.EditingAddressId" data-ui-submit>
             <div class="ui-stack">
                 <div class="ui-field"><label asp-for="Address.ReceiverName">Tên người nhận</label><input asp-for="Address.ReceiverName" autocomplete="shipping name" required maxlength="100" /><span asp-validation-for="Address.ReceiverName"></span></div>
-                <div class="ui-field"><label asp-for="Address.ReceiverPhone">Số điện thoại</label><input asp-for="Address.ReceiverPhone" type="tel" autocomplete="shipping tel" required maxlength="30" /><span asp-validation-for="Address.ReceiverPhone"></span></div>
+                <div class="ui-field"><label asp-for="Address.ReceiverPhone">Số điện thoại</label><input asp-for="Address.ReceiverPhone" type="tel" inputmode="numeric" pattern="[0-9]{9,11}" autocomplete="shipping tel" required maxlength="11" /><span asp-validation-for="Address.ReceiverPhone"></span></div>
                 <div class="ui-field"><label asp-for="Address.Address">Địa chỉ</label><textarea asp-for="Address.Address" autocomplete="shipping street-address" required maxlength="1000"></textarea><span asp-validation-for="Address.Address"></span></div>
                 <label class="ui-check"><input asp-for="Address.IsDefault" />Đặt làm mặc định</label>
             </div>

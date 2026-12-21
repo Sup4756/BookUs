@@ -87,7 +87,7 @@ public class EditModel : UiPage
     {
         var book = await _db.Books
             .IgnoreQueryFilters()
-            .Include(b => b.BookAuthors)
+            .Include(b => b.BookAuthors).ThenInclude(ba => ba.Author)
             .Include(b => b.BookCategories)
             .FirstOrDefaultAsync(b => b.Id == id);
 
@@ -116,7 +116,7 @@ public class EditModel : UiPage
             IsDeleted           = book.IsDeleted,
             IsForSale           = book.IsForSale,
             SelectedAuthorIds   = book.BookAuthors.Select(ba => ba.AuthorId).ToList(),
-            AuthorNames         = string.Join(", ", await _db.Authors.Where(a => book.BookAuthors.Select(ba => ba.AuthorId).Contains(a.Id)).Select(a => a.FullName).ToListAsync()),
+            AuthorNames         = string.Join(", ", book.BookAuthors.Select(ba => ba.Author.FullName)),
             SelectedCategoryIds = book.BookCategories.Select(bc => bc.CategoryId).ToList()
         };
 

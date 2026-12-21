@@ -4,7 +4,7 @@ namespace BookUs.Services;
 public sealed class CheckoutInput
 {
     [Required(ErrorMessage = "Vui lòng nhập tên người nhận."), MaxLength(100)] public string ReceiverName { get; set; } = "";
-    [Required(ErrorMessage = "Vui lòng nhập số điện thoại."), MaxLength(30)] public string ReceiverPhone { get; set; } = "";
+    [Required(ErrorMessage = "Vui lòng nhập số điện thoại."), RegularExpression(@"^[0-9]{9,11}$", ErrorMessage = "Số điện thoại phải gồm 9–11 chữ số.")] public string ReceiverPhone { get; set; } = "";
     [EmailAddress(ErrorMessage = "Email nhận thông tin chưa đúng định dạng."), MaxLength(256)] public string? ReceiverEmail { get; set; }
     [Required(ErrorMessage = "Vui lòng nhập địa chỉ giao hàng."), MaxLength(1000)] public string Address { get; set; } = "";
     [MaxLength(500)] public string? Note { get; set; }

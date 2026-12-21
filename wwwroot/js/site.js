@@ -3,11 +3,79 @@
 
 (() => {
     document.documentElement.classList.add('has-ui-js');
-    const filters = document.querySelector('.catalog-filter-disclosure');
-    if (filters) {
-        const compact = window.matchMedia('(max-width: 899px)');
-        filters.open = !compact.matches;
-        compact.addEventListener('change', event => filters.open = !event.matches);
+    document.querySelectorAll('input[type="tel"][inputmode="numeric"]').forEach(phone => {
+        phone.addEventListener('input', () => {
+            if (/\D/.test(phone.value)) {
+                const caret = phone.value.slice(0, phone.selectionStart).replace(/\D/g, '').length;
+                phone.value = phone.value.replace(/\D/g, '');
+                phone.setSelectionRange(caret, caret);
+            }
+        });
+    });
+    document.querySelectorAll('[data-catalog-submit]').forEach(control => {
+        control.addEventListener('change', () => control.form.requestSubmit());
+    });
+    const carousel = document.querySelector('[data-carousel]');
+    if (carousel) {
+        const slides = [...carousel.querySelectorAll('[data-carousel-slide]')];
+        const pages = [...carousel.querySelectorAll('[data-carousel-page]')];
+        const controls = carousel.querySelector('[data-carousel-controls]');
+        const toggle = carousel.querySelector('[data-carousel-toggle]');
+        const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+        let playing = !reducedMotion.matches;
+        let hovering = false;
+        let current = 0;
+        let timer;
+
+        function showSlide(index) {
+            current = index;
+            slides.forEach((slide, i) => slide.classList.toggle('is-active', i === current));
+            pages.forEach((button, i) => button.setAttribute('aria-pressed', String(i === current)));
+        }
+
+        function schedule() {
+            window.clearTimeout(timer);
+            toggle.textContent = playing ? 'Tạm dừng' : 'Tự chuyển ảnh';
+            if (playing && !hovering && !document.hidden) {
+                timer = window.setTimeout(() => {
+                    showSlide((current + 1) % slides.length);
+                    schedule();
+                }, 5000);
+            }
+        }
+
+        pages.forEach((button, i) => button.addEventListener('click', () => {
+            showSlide(i);
+            playing = false;
+            schedule();
+        }));
+        toggle.addEventListener('click', () => {
+            playing = !playing;
+            schedule();
+        });
+        carousel.addEventListener('focusin', event => {
+            if (!carousel.contains(event.relatedTarget) && (event.target !== toggle || toggle.matches(':focus-visible'))) {
+                playing = false;
+                schedule();
+            }
+        });
+        carousel.addEventListener('pointerenter', event => {
+            if (event.pointerType === 'mouse') {
+                hovering = true;
+                schedule();
+            }
+        });
+        carousel.addEventListener('pointerleave', () => {
+            hovering = false;
+            schedule();
+        });
+        reducedMotion.addEventListener('change', event => {
+            if (event.matches) playing = false;
+            schedule();
+        });
+        document.addEventListener('visibilitychange', schedule);
+        controls.hidden = false;
+        schedule();
     }
     document.querySelectorAll('[data-password-toggle]').forEach(button => {
         button.addEventListener('click', () => {

@@ -108,39 +108,42 @@ public class DetailsModel : UiPage
         await _carts.SetAsync(id, Qty, true);
         return RedirectToPage("/Cart");
     });
+    private IActionResult BackToReviews(int id) =>
+        RedirectToPage(pageName: null, pageHandler: null, routeValues: new { id }, fragment: "tab-reviews");
+
     public Task<IActionResult> OnPostReviewAsync(int id, int rating, string content) => RunAsync(async () =>
     {
         if (User.Identity?.IsAuthenticated != true) return Challenge();
-        await _reviews.SaveAsync(id, rating, content); return RedirectToPage(new { id });
+        await _reviews.SaveAsync(id, rating, content); return BackToReviews(id);
     });
     public Task<IActionResult> OnPostDeleteReviewAsync(int id) => RunAsync(async () =>
     {
         if (User.Identity?.IsAuthenticated != true) return Challenge();
-        await _reviews.DeleteAsync(id); return RedirectToPage(new { id });
+        await _reviews.DeleteAsync(id); return BackToReviews(id);
     });
     public Task<IActionResult> OnPostLikeAsync(int id, string kind, long targetId, bool liked) => RunAsync(async () =>
     {
         if (User.Identity?.IsAuthenticated != true) return Challenge();
         await _community.SetLikeAsync(id, kind, targetId, liked);
-        return RedirectToPage(new { id });
+        return BackToReviews(id);
     });
     public Task<IActionResult> OnPostCommentAsync(int id, long reviewId, long? replyToCommentId, string content) => RunAsync(async () =>
     {
         if (User.Identity?.IsAuthenticated != true) return Challenge();
         await _community.AddCommentAsync(id, reviewId, replyToCommentId, content);
-        return RedirectToPage(new { id });
+        return BackToReviews(id);
     });
     public Task<IActionResult> OnPostEditCommentAsync(int id, long commentId, string content) => RunAsync(async () =>
     {
         if (User.Identity?.IsAuthenticated != true) return Challenge();
         await _community.EditCommentAsync(id, commentId, content);
-        return RedirectToPage(new { id });
+        return BackToReviews(id);
     });
     public Task<IActionResult> OnPostDeleteCommentAsync(int id, long commentId) => RunAsync(async () =>
     {
         if (User.Identity?.IsAuthenticated != true) return Challenge();
         await _community.DeleteCommentAsync(id, commentId);
-        return RedirectToPage(new { id });
+        return BackToReviews(id);
     });
     public Task<IActionResult> OnPostReportAsync(int id, string kind, long targetId, string reasonCode, string? description) => RunAsync(async () =>
     {
