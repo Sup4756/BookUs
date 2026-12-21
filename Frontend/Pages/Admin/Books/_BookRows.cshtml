@@ -1,0 +1,108 @@
+@model IReadOnlyList<BookUs.Frontend.Models.Book>
+@{
+    var currentQ = Context.Request.Query["Q"].ToString();
+    var currentCategoryId = Context.Request.Query["CategoryId"].ToString();
+    var currentStatus = Context.Request.Query["Status"].ToString();
+}
+                    @foreach (var book in Model)
+                    {
+                        var authors = string.Join(", ", book.BookAuthors.Select(ba => ba.Author?.FullName).Where(a => a != null));
+                        var discount = book.DiscountPercent;
+
+                        <tr data-book-id="@book.Id" class="@(book.IsDeleted ? "is-deleted" : "")">
+                            <td class="text-mono" style="color:#888;font-size:.75rem">#@book.Id</td>
+                            <td>
+                                <div style="display:flex;gap:.75rem;align-items:center">
+                                    <div style="width:40px;height:55px;flex-shrink:0;background:#f3f3f3;border-radius:4px;overflow:hidden;display:flex;align-items:center;justify-content:center;border:1px solid #e0e0e0">
+                                        <partial name="_BookCover" model="new BookUs.Frontend.Models.BookCoverViewModel(book.CoverImageUrl, book.Title)" />
+                                    </div>
+                                    <div>
+                                        <a asp-page="/Books/Details" asp-route-id="@book.Id" style="font-weight:600;color:#111;text-decoration:none" target="_blank" title="Xem trang chi tiết">
+                                            @book.Title
+                                        </a>
+                                        <div style="font-size:.75rem;color:#666">
+                                            @(string.IsNullOrEmpty(authors) ? "Chưa có tác giả" : authors)
+                                            @if (book.Publisher != null)
+                                            {
+                                                <span> · @book.Publisher.Name</span>
+                                            }
+                                        </div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="text-mono" style="font-size:.75rem">
+                                <div>@(book.ISBN ?? "—")</div>
+                                <div style="color:#888">@(book.SKU ?? "—")</div>
+                            </td>
+                            <td style="text-align:right">
+                                <div style="font-weight:700">@book.SalePrice.ToString("N0")đ</div>
+                                @if (discount > 0)
+                                {
+                                    <div class="text-mono" style="font-size:.7rem;color:#888;text-decoration:line-through">
+                                        @book.OriginalPrice.ToString("N0")đ (-@discount%)
+                                    </div>
+                                }
+                            </td>
+                            <td style="text-align:center">
+                                @if (book.StockQuantity == 0)
+                                {
+                                    <span class="badge badge-error">Hết hàng</span>
+                                }
+                                else if (book.StockQuantity <= 10)
+                                {
+                                    <span class="badge badge-warning">@book.StockQuantity (Sắp hết)</span>
+                                }
+                                else
+                                {
+                                    <span class="text-mono" style="font-weight:600">@book.StockQuantity</span>
+                                }
+                            </td>
+                            <td style="text-align:center" class="text-mono">
+                                @book.AverageRating.ToString("0.0")
+                                <div style="color:#888;font-size:.7rem">(@book.ReviewCount)</div>
+                            </td>
+                            <td style="text-align:center">
+                                @if (book.IsDeleted)
+                                {
+                                    <span class="badge badge-error">Đã ẩn</span>
+                                }
+                                else if (!book.IsForSale)
+                                {
+                                    <span class="badge badge-warning">Ngừng bán</span>
+                                }
+                                else if (book.StockQuantity == 0)
+                                {
+                                    <span class="badge badge-warning">Tạm hết</span>
+                                }
+                                else
+                                {
+                                    <span class="badge badge-success">Đang bán</span>
+                                }
+                            </td>
+                            <td style="text-align:right">
+                                <div class="admin-book-actions">
+                                    <a asp-page="/Admin/Books/Edit" asp-route-id="@book.Id" class="btn btn-secondary btn-sm" title="Chỉnh sửa" data-book-dialog>
+                                        Sửa
+                                    </a>
+                                    <a asp-page="/Admin/Books/Edit" asp-route-id="@book.Id" asp-fragment="stock-adjustment" class="btn btn-secondary btn-sm">Tồn kho</a>
+
+                                    @if (!book.IsDeleted)
+                                    {
+                                        <form method="post" asp-page-handler="SoftDelete" asp-route-id="@book.Id" asp-route-Q="@currentQ" asp-route-CategoryId="@currentCategoryId" asp-route-Status="@currentStatus" style="display:inline" onsubmit="return confirm('Bạn có chắc muốn ẩn cuốn sách này khỏi cửa hàng ?')">
+                                            <button type="submit" class="btn btn-secondary btn-sm" style="color:#dc2626" title="Ẩn khỏi cửa hàng">
+                                                Ẩn
+                                            </button>
+                                        </form>
+                                    }
+                                    else
+                                    {
+                                        <form method="post" asp-page-handler="Restore" asp-route-id="@book.Id" asp-route-Q="@currentQ" asp-route-CategoryId="@currentCategoryId" asp-route-Status="@currentStatus" style="display:inline">
+                                            <button type="submit" class="btn btn-secondary btn-sm" style="color:#16a34a" title="Khôi phục lại sách">
+                                                Hiện lại
+                                            </button>
+                                        </form>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }

@@ -1,0 +1,190 @@
+@page
+@model BookUs.Frontend.Pages.Admin.Books.IndexModel
+@{
+    ViewData["Title"] = "Quản lý sách";
+}
+
+<div class="site-container">
+    <!-- Breadcrumb & Actions -->
+    <div style="display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:1rem;">
+        <div>
+            <div class="breadcrumb" style="margin-bottom:.25rem">
+                <a asp-page="/Index">Trang chủ</a>
+                <span>›</span>
+                <span style="color:#666">Quản trị</span>
+                <span>›</span>
+                <span data-admin-section>Quản lý sách</span>
+            </div>
+            <h1 data-admin-section style="font-size:1.75rem;font-weight:800;margin:0">Quản lý sách</h1>
+        </div>
+        <div class="ui-inline">
+            <a asp-page="/Admin/Categories/Index" class="btn btn-secondary btn-sm">
+                Quản lý danh mục
+            </a>
+            <a asp-page="/Admin/Books/Create" class="btn btn-primary btn-sm" data-book-dialog>
+                + Thêm sách mới
+            </a>
+        </div>
+    </div>
+
+    <!-- Thông báo kết quả -->
+    @if (!string.IsNullOrEmpty(Model.SuccessMessage))
+    {
+        <div style="margin-top:1rem;padding:.75rem 1rem;background:#dcfce7;border:1px solid #86efac;border-radius:6px;color:#166534;font-size:.875rem">
+            @Model.SuccessMessage
+        </div>
+    }
+    @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+    {
+        <div style="margin-top:1rem;padding:.75rem 1rem;background:#fee2e2;border:1px solid #fca5a5;border-radius:6px;color:#991b1b;font-size:.875rem">
+            @Model.ErrorMessage
+        </div>
+    }
+
+    <!-- 4 Thẻ thống kê (Stats) -->
+    <div class="admin-stats-grid">
+        <div class="admin-stat-card">
+            <div class="admin-stat-card__label">Tổng đầu sách đang bán</div>
+            <div class="admin-stat-card__value">@Model.TotalBooks</div>
+        </div>
+        <div class="admin-stat-card">
+            <div class="admin-stat-card__label">Hết hàng (kho = 0)</div>
+            <div class="admin-stat-card__value" style="color:@(Model.TotalOutOfStock > 0 ? "#dc2626" : "#111")">
+                @Model.TotalOutOfStock
+            </div>
+        </div>
+        <div class="admin-stat-card">
+            <div class="admin-stat-card__label">Sắp hết (≤ 10 cuốn)</div>
+            <div class="admin-stat-card__value" style="color:@(Model.TotalLowStock > 0 ? "#d97706" : "#111")">
+                @Model.TotalLowStock
+            </div>
+        </div>
+        <div class="admin-stat-card">
+            <div class="admin-stat-card__label">Đã ẩn</div>
+            <div class="admin-stat-card__value" style="color:#6b7280">
+                @Model.TotalDeleted
+            </div>
+        </div>
+    </div>
+
+    <!-- Bảng dữ liệu sách -->
+    <div class="admin-card">
+        <!-- Bộ lọc quản trị -->
+        <form method="get" class="admin-card__header admin-book-filters">
+            <div>
+                <input type="search"
+                       name="q"
+                       value="@Model.Q"
+                       class="admin-form-control"
+                       aria-label="Tìm sách theo tên, ISBN hoặc SKU" placeholder="Tên sách, ISBN, SKU..." />
+            </div>
+            <div>
+                <select name="categoryId" aria-label="Danh mục" class="admin-form-control" onchange="this.form.submit()">
+                    <option value="">Tất cả danh mục</option>
+                    @foreach (var c in Model.Categories)
+                    {
+                        <!option value="@c.Id" @(Model.CategoryId == c.Id ? "selected" : "")>@c.Name</!option>
+                    }
+                </select>
+            </div>
+            <div>
+                <select name="status" aria-label="Trạng thái sách" class="admin-form-control" onchange="this.form.submit()">
+                    <!option value="all"     @(Model.Status == "all"     ? "selected" : "")>Tất cả trạng thái</!option>
+                    <!option value="active"  @(Model.Status == "active"  ? "selected" : "")>Đang bán</!option>
+                    <!option value="low"     @(Model.Status == "low"     ? "selected" : "")>Sắp hết hàng</!option>
+                    <!option value="out"     @(Model.Status == "out"     ? "selected" : "")>Hết hàng</!option>
+                    <!option value="paused" @(Model.Status == "paused" ? "selected" : "")>Ngừng bán</!option>
+                    <!option value="deleted" @(Model.Status == "deleted" ? "selected" : "")>Đã ẩn</!option>
+                </select>
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm">Tìm sách</button>
+            @if (!string.IsNullOrEmpty(Model.Q) || Model.CategoryId.HasValue || Model.Status != "all")
+            {
+                <a asp-page="/Admin/Books/Index" class="btn btn-secondary btn-sm">Xóa lọc</a>
+            }
+        </form>
+
+        <!-- Danh sách sách -->
+        <div class="ui-table-wrap" tabindex="0" role="region" aria-label="Bảng sách và tồn kho">
+            <table class="admin-table admin-books-table">
+                <thead>
+                    <tr>
+                        <th style="width:50px">ID</th>
+                        <th>Sách</th>
+                        <th>ISBN / SKU</th>
+                        <th style="text-align:right">Giá bán / Giá gốc</th>
+                        <th style="text-align:center">Tồn kho</th>
+                        <th style="text-align:center">Đánh giá</th>
+                        <th style="text-align:center">Trạng thái</th>
+                        <th style="text-align:right;min-width:180px">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody id="admin-book-rows">
+                    @if (!Model.Books.Any())
+                    {
+                        <tr>
+                            <td colspan="8" style="text-align:center;padding:3rem 1rem;color:#888">
+                                Không tìm thấy cuốn sách nào phù hợp với bộ lọc hiện tại.
+                            </td>
+                        </tr>
+                    }
+                    <partial name="_BookRows" model="Model.Books" />
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+<div class="admin-book-more" data-total="@Model.TotalCount">
+    <span role="status">Đang hiển thị <strong id="admin-book-visible-count">@Model.Books.Count</strong> / @Model.TotalCount sách</span>
+    @if (Model.Books.Count < Model.TotalCount) { <button type="button" id="admin-book-load-more" class="btn btn-secondary">Xem thêm</button> }
+</div>
+<dialog id="book-dialog" class="admin-dialog admin-dialog--book" aria-labelledby="book-dialog-title">
+    <div class="admin-dialog__head"><h2 id="book-dialog-title">Thông tin sách</h2><button type="button" class="admin-dialog__close" aria-label="Đóng">Đóng</button></div>
+    <iframe title="Biểu mẫu sách" loading="lazy"></iframe>
+</dialog>
+@section Scripts {
+<script>
+    const bookDialog = document.getElementById('book-dialog');
+    let bookOpener;
+    document.addEventListener('click', event => {
+        const link = event.target.closest('[data-book-dialog]');
+        if (!link) return;
+        event.preventDefault();
+        bookOpener = link;
+        document.getElementById('book-dialog-title').textContent = link.textContent.trim();
+        bookDialog.querySelector('iframe').src = link.href;
+        bookDialog.showModal();
+    });
+    const moreButton = document.getElementById('admin-book-load-more');
+    moreButton?.addEventListener('click', async () => {
+        moreButton.disabled = true;
+        moreButton.textContent = 'Đang tải...';
+        const rows = document.getElementById('admin-book-rows');
+        const last = rows.querySelector('tr[data-book-id]:last-child');
+        const url = new URL(location.href);
+        url.searchParams.set('handler', 'More');
+        url.searchParams.set('beforeId', last.dataset.bookId);
+        try {
+            const response = await fetch(url);
+            if (!response.ok || response.redirected) throw new Error('Không tải được sách. Vui lòng tải lại trang.');
+            const holder = document.createElement('tbody');
+            holder.innerHTML = await response.text();
+            const added = [...holder.querySelectorAll('tr[data-book-id]')];
+            const top = window.scrollY;
+            rows.append(...added);
+            window.scrollTo({top, behavior: 'instant'});
+            const visible = rows.querySelectorAll('tr[data-book-id]').length;
+            document.getElementById('admin-book-visible-count').textContent = visible;
+            if (added.length < 10 || visible >= Number(moreButton.parentElement.dataset.total)) moreButton.hidden = true;
+        } catch (error) { moreButton.textContent = 'Thử lại'; moreButton.title = error.message; }
+        finally { moreButton.disabled = false; if (!moreButton.hidden && moreButton.textContent !== 'Thử lại') moreButton.textContent = 'Xem thêm'; }
+    });
+    bookDialog.querySelector('.admin-dialog__close').addEventListener('click', () => bookDialog.close());
+    bookDialog.addEventListener('close', () => { bookDialog.querySelector('iframe').src = 'about:blank'; bookOpener?.focus(); });
+    bookDialog.querySelector('iframe').addEventListener('load', function () {
+        if (this.contentWindow.location.pathname.toLowerCase() === '/admin/books' || this.contentWindow.location.pathname.toLowerCase() === '/admin/books/index')
+            location.reload();
+        else this.contentDocument.body.classList.add('book-form-frame');
+    });
+</script>
+}

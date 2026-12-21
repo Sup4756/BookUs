@@ -1,0 +1,19 @@
+@page
+@model BookUs.Frontend.Pages.CartModel
+@{ViewData["Title"]="Giỏ hàng";}
+<div class="ui-page-head checkout-heading"><div><h1>Giỏ hàng &amp; Thanh toán</h1><p>Kiểm tra sách, giá và số lượng trước khi đặt hàng.</p></div><partial name="_CheckoutSteps" model="1" /></div>
+@if(Model.Cart.Items.Count==0){<div class="ui-empty"><h2>Chưa có sách trong giỏ</h2><a asp-page="/Books/Index">Khám phá sách</a></div>}
+else{
+@if(Model.Cart.NeedsAcknowledgement){<div class="ui-notice ui-notice-error" role="alert">Giá hoặc tồn kho đã thay đổi. Hãy rà soát và xác nhận thông tin hiện tại trước khi đặt hàng.</div>}
+<div class="ui-split"><section class="ui-panel cart-items"><h2>Sản phẩm (@Model.Cart.Items.Count)</h2>
+@foreach(var line in Model.Cart.Items){<article class="ui-cart-line" data-book-id="@line.BookId"><div><h2>@line.Title</h2><p>Đơn giá hiện tại: <strong>@line.UnitPrice.ToString("N0")đ</strong> · Còn @line.Stock cuốn</p>
+@if(line.PriceChanged){<p class="field-validation-error">Giá đã đổi từ @line.LastSeenUnitPrice?.ToString("N0")đ.</p>}
+@if(line.StockChanged){<p class="field-validation-error">Tồn kho đã đổi từ @line.LastSeenStockQuantity cuốn.</p>}
+@if(line.ObservationMissing){<p class="field-validation-error">Cần xác nhận giá và tồn hiện tại của mặt hàng này.</p>}
+@if(!line.Available){<p class="field-validation-error">Mặt hàng chưa khả dụng với số lượng đã chọn. Hãy giảm số lượng hoặc bỏ khỏi giỏ.</p>}
+<form method="post" class="ui-quantity"><input name="bookId" type="hidden" value="@line.BookId" /><label for="qty-@line.BookId">Số lượng</label><input id="qty-@line.BookId" name="quantity" type="number" min="1" step="1" value="@line.Quantity" required /><button type="submit">Cập nhật</button></form>
+<form method="post"><input type="hidden" name="bookId" value="@line.BookId" /><input type="hidden" name="quantity" value="0" /><button type="submit" class="ui-link-button">Bỏ khỏi giỏ</button></form></div><strong>@((line.UnitPrice*line.Quantity).ToString("N0"))đ</strong></article>}
+</section><aside class="ui-panel ui-summary"><h2>Tóm tắt giỏ hàng</h2><dl class="ui-definition"><dt>Tạm tính</dt><dd>@Model.Cart.Subtotal.ToString("N0")đ</dd></dl>
+@if(Model.Cart.NeedsAcknowledgement){@if(Model.Cart.Items.All(x=>x.Available)){<form method="post" asp-page-handler="Acknowledge"><input type="hidden" name="reviewToken" value="@Model.Cart.ReviewToken" /><p>Tôi đã rà soát giá và tồn kho đang hiển thị.</p><button type="submit">Xác nhận giá và tồn hiện tại</button></form>}}
+else{<a class="btn btn-primary" asp-page="/Checkout">Tiếp tục đặt hàng</a>}
+<a asp-page="/Books/Index">Tiếp tục chọn sách</a></aside></div>}

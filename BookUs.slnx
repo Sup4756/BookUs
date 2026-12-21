@@ -2,4 +2,5 @@
   <Project Path="BookUs.csproj" />
   <Project Path="Core/BookUs.Core.csproj" />
   <Project Path="Backend/BookUs.Api.csproj" />
+  <Project Path="Frontend/BookUs.Frontend.csproj" />
 </Solution>

@@ -1,0 +1,20 @@
+@page
+@model BookUs.Frontend.Pages.Orders.IndexModel
+@{ ViewData["Title"] = "Đơn hàng của tôi"; }
+<div class="ui-page-head"><div><h1>Đơn hàng của tôi</h1><p>Theo dõi các đơn đã đặt và lịch sử điểm của bạn.</p></div><a class="btn btn-secondary" asp-page="/Books/Index">Chọn thêm sách</a></div>
+@if (Model.Orders.Count == 0)
+{
+    <div class="ui-empty"><h2>Bạn chưa có đơn hàng</h2><p>Khám phá sách, thêm vào giỏ và đặt đơn đầu tiên của bạn.</p><a class="btn btn-primary" asp-page="/Books/Index">Khám phá sách</a></div>
+}
+else
+{
+    <section class="ui-panel ui-table-wrap" tabindex="0" aria-label="Danh sách đơn hàng">
+        <table class="ui-table"><thead><tr><th scope="col">Đơn hàng</th><th scope="col">Trạng thái</th><th scope="col">Thanh toán</th><th scope="col" class="ui-money">Tổng tiền</th><th scope="col">Chi tiết</th></tr></thead><tbody>
+        @foreach (var order in Model.Orders)
+        {
+            <tr><td><span class="ui-code">@order.Code</span><br /><time class="ui-small ui-muted">@order.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</time></td><td><span class="ui-status" data-state="@order.OrderStatus">@BookUs.Frontend.Presentation.OrderLabels.Status(order.OrderStatus)</span></td><td>@order.PaymentMethod<br /><span class="ui-small ui-muted">@BookUs.Frontend.Presentation.OrderLabels.Payment(order.PaymentStatus)</span></td><td class="ui-money"><strong>@order.TotalAmount.ToString("N0")đ</strong></td><td><a asp-page="Details" asp-route-id="@order.Id" aria-label="Xem đơn @order.Code">Xem đơn</a></td></tr>
+        }
+        </tbody></table>
+    </section>
+}
+<nav class="pagination">@if(Model.PageNumber>1){<a asp-route-pageNumber="@(Model.PageNumber-1)">Trang trước</a>}<span>@Model.PageNumber / @Model.TotalPages</span>@if(Model.PageNumber<Model.TotalPages){<a asp-route-pageNumber="@(Model.PageNumber+1)">Trang sau</a>}</nav>

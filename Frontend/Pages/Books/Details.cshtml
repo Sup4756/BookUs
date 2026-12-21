@@ -1,0 +1,294 @@
+@page "{id:int}"
+@model BookUs.Frontend.Pages.Books.DetailsModel
+@{
+    var book     = Model.Book;
+    var authors  = book.BookAuthors.Select(ba => ba.Author).Where(a => a != null).ToList();
+    var cats     = book.BookCategories.Select(bc => bc.Category).Where(c => c != null).ToList();
+    var discount = book.DiscountPercent;
+    var starsHtml= "";
+    for (int i = 1; i <= 5; i++)
+        starsHtml += i <= Math.Round((double)book.AverageRating) ? "★" : "☆";
+    string stockClass = book.StockQuantity == 0 ? "book-detail__stock--oos"
+                      : book.StockQuantity <= 5 ? "book-detail__stock--low"
+                      : "book-detail__stock--ok";
+    string stockLabel = book.StockQuantity == 0 ? "Hết hàng"
+                      : book.StockQuantity <= 5 ? $"Chỉ còn {book.StockQuantity} cuốn"
+                      : $"Còn {book.StockQuantity} cuốn";
+}
+
+<!-- Breadcrumb -->
+<nav class="breadcrumb" aria-label="Đường dẫn">
+    <a asp-page="/Index">Trang chủ</a>
+    <span class="breadcrumb__sep">/</span>
+    <a asp-page="/Books/Index">Sách</a>
+    @if (cats.Any())
+    {
+        <span class="breadcrumb__sep">/</span>
+        <a asp-page="/Books/Index" asp-route-categoryId="@cats[0]!.Id">@cats[0]!.Name</a>
+    }
+    <span class="breadcrumb__sep">/</span>
+    <span class="breadcrumb__current">@book.Title</span>
+</nav>
+
+@if (TempData["CartMsg"] is string msg)
+{
+    <div class="badge badge-success" style="margin-bottom:1rem;font-size:.875rem;padding:.5rem 1rem">
+        @msg
+    </div>
+}
+
+<!-- ===== MAIN DETAIL ===== -->
+<section class="detail-product">
+    <div class="book-detail">
+        <!-- Cột trái: Ảnh bìa -->
+        <div>
+            <div class="book-detail__cover-main">
+                <partial name="_BookCover" model="new BookUs.Frontend.Models.BookCoverViewModel(book.CoverImageUrl, book.Title)" />
+            </div>
+        </div>
+
+        <!-- Cột phải: Thông tin -->
+        <div>
+            <!-- Danh mục tags -->
+            <div class="book-detail__cats">
+                @foreach (var cat in cats)
+                {
+                    <a asp-page="/Books/Index" asp-route-categoryId="@cat!.Id" class="book-detail__cat-tag">
+                        @cat!.Name
+                    </a>
+                }
+            </div>
+
+            <h1 class="book-detail__title">@book.Title</h1>
+
+            <dl class="book-detail__meta">
+                @if (authors.Count > 0)
+                {
+                    <dt>Tác giả</dt>
+                    <dd>
+                        <ul class="book-detail__authors">
+                            @foreach (var author in authors)
+                            {
+                                <li><a asp-page="/Books/Index" asp-route-authorId="@author!.Id">@author.FullName</a></li>
+                            }
+                        </ul>
+                    </dd>
+                }
+                @if (book.Publisher != null)
+                {
+                    <dt>NXB</dt>
+                    <dd><a asp-page="/Books/Index" asp-route-publisherId="@book.Publisher.Id">@book.Publisher.Name</a></dd>
+                }
+            </dl>
+
+            <!-- Rating -->
+            <div class="book-detail__rating">
+                <span class="book-detail__stars">@Html.Raw(starsHtml)</span>
+                <span class="book-detail__rating-val">@book.AverageRating.ToString("F1")</span>
+                <a href="#tab-reviews" class="book-detail__rating-count">(@book.ReviewCount đánh giá)</a>
+            </div>
+
+            <!-- Giá -->
+            <div class="book-detail__price-box">
+                <span class="book-detail__price-sale">@book.SalePrice.ToString("N0")đ</span>
+                @if (discount > 0)
+                {
+                    <span class="book-detail__price-orig">@book.OriginalPrice.ToString("N0")đ</span>
+                    <span class="book-detail__price-badge">-@discount%</span>
+                }
+            </div>
+
+            <!-- Số lượng + stock -->
+            @if (!book.IsOutOfStock) {
+            <div class="book-detail__qty">
+                <span class="book-detail__qty-label">Số lượng</span>
+                <div class="book-detail__qty-ctrl" data-max="@book.StockQuantity">
+                    <button type="button" aria-label="Giảm số lượng" data-qty="minus" @(book.IsOutOfStock ? "disabled" : "")>−</button>
+                    <span data-qty="display">1</span>
+                    <button type="button" aria-label="Tăng số lượng" data-qty="plus" @(book.IsOutOfStock ? "disabled" : "")>+</button>
+                </div>
+                <span class="book-detail__stock @stockClass">@stockLabel</span>
+            </div>
+
+            <!-- Action buttons -->
+            <noscript><p class="ui-hint">Bạn có thể đổi số lượng trong giỏ hàng.</p></noscript>
+            <div class="book-detail__actions">
+                <form method="post" asp-page-handler="AddToCart" asp-route-id="@book.Id">
+                    <input type="hidden" name="qty" value="1" />
+                    <button type="submit" class="btn btn-primary btn-lg"
+                            @(book.IsOutOfStock ? "disabled" : "")>
+                        <partial name="_UiIcon" model=' "cart" ' /> Thêm vào giỏ
+                    </button>
+                </form>
+                <form method="post" asp-page-handler="BuyNow" asp-route-id="@book.Id">
+                    <input type="hidden" name="qty" value="1" />
+                    <button type="submit" class="btn btn-secondary btn-lg"
+                            @(book.IsOutOfStock ? "disabled" : "")>
+                        Mua ngay
+                    </button>
+                </form>
+                
+            </div>
+
+            }
+        </div>
+    </div>
+</section>
+
+<!-- ===== TABS: Mô tả / Thông tin / Đánh giá ===== -->
+<section class="detail-information" aria-label="Chi tiết sách">
+    <div class="tabs">
+        <div class="tabs__nav" role="tablist" aria-label="Thông tin về sách">
+            <button class="tabs__btn" id="tab-button-desc" aria-controls="tab-desc" data-tab="tab-desc"    role="tab">Mô tả</button>
+            <button class="tabs__btn active" id="tab-button-specs" aria-controls="tab-specs" data-tab="tab-specs" role="tab">Thông tin chi tiết</button>
+            <button class="tabs__btn" id="tab-button-reviews" aria-controls="tab-reviews" data-tab="tab-reviews" role="tab">Đánh giá (@book.ReviewCount)</button>
+        </div>
+
+        <div id="tab-desc" role="tabpanel" aria-labelledby="tab-button-desc" tabindex="0" class="tabs__panel">
+            <p style="max-width:800px;font-size:.9rem;line-height:1.7;color:#444">
+                @(book.Description ?? "Chưa có mô tả cho cuốn sách này.")
+            </p>
+        </div>
+
+        <div id="tab-specs" role="tabpanel" aria-labelledby="tab-button-specs" tabindex="0" class="tabs__panel active">
+            <dl class="specs">
+                <dt>ISBN</dt>      <dd>@(book.ISBN ?? "—")</dd>
+                <dt>SKU</dt>       <dd>@(book.SKU  ?? "—")</dd>
+                <dt>Tác giả</dt>   <dd>@string.Join(", ", authors.Select(a => a?.FullName))</dd>
+                <dt>Nhà xuất bản</dt><dd>@(book.Publisher?.Name ?? "—")</dd>
+                <dt>Năm xuất bản</dt><dd>@(book.PublishYear?.ToString() ?? "—")</dd>
+                <dt>Số trang</dt>  <dd>@(book.Pages?.ToString() ?? "—")</dd>
+                <dt>Danh mục</dt>  <dd>@string.Join(" › ", cats.Select(c => c?.Name))</dd>
+                <dt>Tồn kho</dt>   <dd class="@stockClass">@stockLabel</dd>
+            </dl>
+        </div>
+
+        <div id="tab-reviews" role="tabpanel" aria-labelledby="tab-button-reviews" tabindex="0" class="tabs__panel">
+            <!-- Tóm tắt điểm -->
+            <div style="display:flex;align-items:center;gap:1.5rem;margin-bottom:1.5rem">
+                <div style="text-align:center">
+                    <div style="font-size:3rem;font-weight:800;line-height:1">@book.AverageRating.ToString("F1")</div>
+                    <div style="color:#f59e0b;font-size:1.25rem">@Html.Raw(starsHtml)</div>
+                    <div class="text-mono" style="font-size:.7rem;color:#888">@book.ReviewCount đánh giá</div>
+                </div>
+                <div style="font-size:.8rem;color:#888;font-style:italic">
+                    Chỉ tài khoản có đơn Hoàn tất chứa sách này mới được viết đánh giá.
+                </div>
+            </div>
+            @if (book.ReviewCount == 0)
+            {
+                <div class="empty-state">
+                    <p class="empty-state__title">Chưa có đánh giá nào</p>
+                    <p class="empty-state__desc">Bạn có thể đánh giá sau khi hoàn tất đơn hàng chứa sách này.</p>
+                </div>
+            }
+<nav class="pagination" aria-label="Trang đánh giá">@if(Model.ReviewPage>1){<a asp-route-id="@book.Id" asp-route-reviewPage="@(Model.ReviewPage-1)" asp-fragment="tab-reviews">Đánh giá trước</a>}@if(Model.ReviewPage<Model.ReviewPages){<a asp-route-id="@book.Id" asp-route-reviewPage="@(Model.ReviewPage+1)" asp-fragment="tab-reviews">Đánh giá sau</a>}</nav>
+<section id="reader-reviews" class="ui-community">
+<h2>Đánh giá và trao đổi</h2>
+
+@if (Model.ViewerId is not null)
+{
+    <form method="post" asp-page-handler="Like" asp-route-id="@book.Id">
+        <input type="hidden" name="kind" value="book" />
+        <input type="hidden" name="targetId" value="@book.Id" />
+        
+        <button name="liked" value="true">Thích sách</button><button name="liked" value="false">Bỏ thích sách</button>
+    </form>
+}
+@foreach (var review in Model.Reviews)
+{
+    <article>
+        <p><strong><span>@Model.Names.GetValueOrDefault(review.UserId, "Độc giả")</span></strong> — @review.Rating/5 — Đã mua sách này</p>
+        <p style="white-space:pre-wrap">@review.Content</p>
+        <p>@Model.ReviewLikeCounts.GetValueOrDefault(review.Id) lượt thích</p>
+        @if (Model.ViewerId is not null)
+        {
+            <form method="post" asp-page-handler="Like" asp-route-id="@book.Id">
+                <input type="hidden" name="kind" value="review" />
+                <input type="hidden" name="targetId" value="@review.Id" />
+                
+                <button name="liked" value="true">Thích đánh giá</button><button name="liked" value="false">Bỏ thích đánh giá</button>
+            </form>
+            <details><summary>Báo cáo đánh giá</summary>
+                <form method="post" asp-page-handler="Report" asp-route-id="@book.Id">
+                    <input type="hidden" name="kind" value="review" />
+                    <input type="hidden" name="targetId" value="@review.Id" />
+                    <label>Lý do <select name="reasonCode" required><option value="">Chọn lý do</option><option value="Spam">Spam</option><option value="Abuse">Quấy rối</option><option value="Hate">Thù ghét</option><option value="Spoiler">Tiết lộ tình tiết quan trọng (spoiler)</option><option value="Other">Khác</option></select></label>
+                    <label>Mô tả thêm <textarea name="description" maxlength="1000"></textarea></label>
+                    <button type="submit">Gửi báo cáo</button>
+                </form>
+            </details>
+        }
+        <h3>Bình luận (@Model.Comments.Count(x => x.ReviewId == review.Id))</h3>
+        @if (Model.ViewerId is not null)
+        {
+            <form method="post" asp-page-handler="Comment" asp-route-id="@book.Id" class="comment-compose" data-ui-submit>
+                <input type="hidden" name="reviewId" value="@review.Id" />
+                <textarea rows="2" name="content" aria-label="Bình luận về đánh giá" placeholder="Viết bình luận của bạn…" maxlength="2000" required></textarea>
+                <button type="submit">Gửi bình luận</button>
+            </form>
+        }
+        @foreach (var root in Model.Comments.Where(x => x.ReviewId == review.Id && x.ParentCommentId == null))
+        {
+            var rootView = new BookUs.Frontend.Models.CommentViewModel(root, book.Id, Model.CommentLikeCounts.GetValueOrDefault(root.Id), Model.LikedComments.Contains(root.Id), Model.ViewerId, Model.Names.GetValueOrDefault(root.UserId, "Độc giả"), null);
+            <partial name="_Comment" model="rootView" />
+            @foreach (var reply in Model.Comments.Where(x => x.ParentCommentId == root.Id))
+            {
+                var replyView = new BookUs.Frontend.Models.CommentViewModel(reply, book.Id, Model.CommentLikeCounts.GetValueOrDefault(reply.Id), Model.LikedComments.Contains(reply.Id), Model.ViewerId, Model.Names.GetValueOrDefault(reply.UserId, "Độc giả"), Model.Names.GetValueOrDefault(reply.ReplyToUserId ?? "", "Độc giả"));
+                <partial name="_Comment" model="replyView" />
+            }
+        }
+    </article>
+}
+@if (Model.CanReview)
+{
+    @if (Model.OwnReview?.IsHidden == true) { <p class="ui-notice">Đánh giá của bạn đang bị ẩn. Việc chỉnh sửa không tự khôi phục hiển thị công khai.</p> }
+    <hr class="ui-divider" /><h3>@(Model.OwnReview is null ? "Đánh giá của bạn" : "Chỉnh sửa đánh giá của bạn")</h3>
+    <form method="post" asp-page-handler="Review" asp-route-id="@book.Id">
+        <label>Số sao <input type="number" name="rating" min="1" max="5" value="@(Model.OwnReview?.Rating ?? 5)" required /></label>
+        <label>Nội dung <textarea name="content" maxlength="5000" required>@Model.OwnReview?.Content</textarea></label>
+        <button type="submit">@(Model.OwnReview is null ? "Viết đánh giá" : "Lưu đánh giá của tôi")</button>
+    </form>
+    @if (Model.OwnReview is not null)
+    { <form method="post" asp-page-handler="DeleteReview" asp-route-id="@book.Id" onsubmit="return confirm('Xóa đánh giá của bạn?')"><button type="submit">Xóa đánh giá của tôi</button></form> }
+}
+else if (Model.ViewerId is not null) { <p class="ui-notice">Bạn cần có đơn Hoàn tất chứa sách này để viết đánh giá.</p> }
+else { <p class="ui-notice"><a asp-page="/Account/Login" asp-route-returnUrl="@($"/Books/Details/{book.Id}#tab-reviews")">Đăng nhập</a> để thích, bình luận và lưu sách vào tủ sách của bạn.</p> }
+</section>
+        </div>
+    </div>
+</section>
+<!-- ===== RELATED BOOKS ===== -->
+@if (Model.RelatedBooks.Any())
+{
+    <section aria-label="Sách cùng danh mục">
+        <div class="shelf__header">
+            <h2 class="shelf__title">Sách cùng danh mục</h2>
+            @if (cats.Any())
+            {
+                <a asp-page="/Books/Index" asp-route-categoryId="@cats[0]!.Id" class="shelf__link">Xem thêm →</a>
+            }
+        </div>
+        <div class="books-grid">
+            @foreach (var rel in Model.RelatedBooks)
+            {
+                <partial name="_BookCard" model="rel" />
+            }
+        </div>
+    </section>
+}
+@section Scripts {
+    <script>
+        function openReviews() {
+            if (location.hash !== '#tab-reviews' && location.hash !== '#reader-reviews') return;
+            const button = document.getElementById('tab-button-reviews');
+            button.click();
+            button.scrollIntoView({block: 'start'});
+        }
+        document.addEventListener('DOMContentLoaded', openReviews);
+        window.addEventListener('hashchange', openReviews);
+        document.querySelector('.book-detail__rating-count').addEventListener('click', () => {
+            if (location.hash === '#tab-reviews') openReviews();
+        });
+    </script>
+}

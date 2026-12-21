@@ -1,0 +1,249 @@
+@page "{id:int}"
+@model BookUs.Frontend.Pages.Admin.Books.EditModel
+@{
+    ViewData["Title"] = $"Sửa sách: {Model.CurrentTitle}";
+}
+
+<div class="site-container" style="max-width:960px">
+    <div style="margin-top:1rem">
+        <a asp-page="./Index" class="text-mono" style="font-size:.75rem;color:#666;text-decoration:none">
+            ← Quay lại danh sách sách
+        </a>
+    </div>
+
+    <form method="post" enctype="multipart/form-data" id="book-edit-form" data-submit-once>
+        <input type="hidden" asp-for="Input.Id" />
+
+        <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:.5rem;margin-bottom:1.5rem">
+            <div>
+                <h1 style="font-size:1.75rem;font-weight:800;margin:.25rem 0 0">Sửa sách: @Model.CurrentTitle</h1>
+            </div>
+        </div>
+
+        @if (!ModelState.IsValid)
+        {
+            <div style="padding:1rem;background:#fee2e2;border:1px solid #fca5a5;border-radius:6px;margin-bottom:1.5rem">
+                <div style="font-weight:700;color:#991b1b;margin-bottom:.5rem">Vui lòng kiểm tra lại các thông tin sau:</div>
+                <div asp-validation-summary="All" style="color:#b91c1c;font-size:.85rem;margin:0"></div>
+            </div>
+        }
+
+        <div class="admin-form-columns">
+            <!-- Cột chính -->
+            <div style="display:flex;flex-direction:column;gap:1.5rem">
+                <!-- 1. Thông tin cơ bản -->
+                <div class="admin-card" style="margin:0;padding:1.25rem">
+                    <h2 style="font-size:.8rem;font-family:inherit;text-transform:uppercase;color:#888;margin:0 0 1rem">
+                        Thông tin cơ bản
+                    </h2>
+
+                    <div class="admin-form-group">
+                        <label asp-for="Input.Title">Tên sách <span style="color:#dc2626">*</span></label>
+                        <input asp-for="Input.Title" class="admin-form-control" />
+                        <span asp-validation-for="Input.Title" class="admin-form-feedback"></span>
+                    </div>
+
+                    <div class="admin-form-fields">
+                        <div class="admin-form-group">
+                            <label asp-for="Input.ISBN">Mã ISBN (tùy chọn)</label>
+                            <input asp-for="Input.ISBN" class="admin-form-control text-mono" maxlength="17" />
+                            <div class="admin-form-hint">ISBN-13 đúng checksum; để trống nếu chưa xác minh.</div>
+                            <span asp-validation-for="Input.ISBN" class="admin-form-feedback"></span>
+                        </div>
+
+                        <div class="admin-form-group">
+                            <label asp-for="Input.SKU">Mã SKU kho</label>
+                            <input asp-for="Input.SKU" class="admin-form-control text-mono" readonly placeholder="Hệ thống tự sinh khi tạo sách" />
+                            <div class="admin-form-hint">Mã định danh kho nội bộ</div>
+                            <span asp-validation-for="Input.SKU" class="admin-form-feedback"></span>
+                        </div>
+                    </div>
+
+                    <div class="admin-form-group" style="margin-bottom:0">
+                        <label asp-for="Input.Description">Tóm tắt / Mô tả nội dung</label>
+                        <textarea asp-for="Input.Description" rows="4" class="admin-form-control"></textarea>
+                        <span asp-validation-for="Input.Description" class="admin-form-feedback"></span>
+                    </div>
+                </div>
+
+                <!-- 2. Phân loại Nhiều - Nhiều -->
+                <div class="admin-card" style="margin:0;padding:1.25rem">
+                    <h2 style="font-size:.8rem;font-family:inherit;text-transform:uppercase;color:#888;margin:0 0 1rem">
+                        Tác giả và danh mục
+                    </h2>
+
+                    <div class="admin-form-group">
+                        <label asp-for="Input.AuthorNames">Tác giả</label>
+                        <input asp-for="Input.AuthorNames" class="admin-form-control" list="author-suggestions" autocomplete="off" placeholder="Nhập tên tác giả" />
+                        <datalist id="author-suggestions">@foreach (var author in Model.Authors) { <option value="@author.FullName"></option> }</datalist>
+                        <button type="button" class="author-add-option" hidden></button>
+                        <span asp-validation-for="Input.AuthorNames" class="admin-form-feedback"></span>
+                    </div>
+
+                    <div class="admin-form-group">
+                        <label>Danh mục (Có thể chọn nhiều)</label>
+                        <div class="checkbox-list">
+                            @foreach (var cat in Model.CategoryOptions)
+                            {
+                                <label class="checkbox-item">
+                                    <input type="checkbox" name="Input.SelectedCategoryIds" value="@cat.Id"
+                                           @(Model.Input.SelectedCategoryIds.Contains(cat.Id) ? "checked" : "") />
+                                    <span>@cat.DisplayName</span>
+                                </label>
+                            }
+                        </div>
+                    </div>
+
+                    <div class="admin-form-group" style="margin-bottom:0">
+                        <label asp-for="Input.PublisherId">Nhà xuất bản</label>
+                        <select asp-for="Input.PublisherId" class="admin-form-control">
+                            <option value="">-- Chưa chọn nhà xuất bản --</option>
+                            @foreach (var pub in Model.Publishers)
+                            {
+                                <option value="@pub.Id">@pub.Name</option>
+                            }
+                        </select>
+                    </div>
+                </div>
+
+                <!-- 3. Giá bán & Tồn kho -->
+                <div class="admin-card" style="margin:0;padding:1.25rem">
+                    <h2 style="font-size:.8rem;font-family:inherit;text-transform:uppercase;color:#888;margin:0 0 1rem">
+                        Giá bán và tồn kho
+                    </h2>
+
+                    <div class="admin-form-fields">
+                        <div class="admin-form-group">
+                            <label asp-for="Input.OriginalPrice">Giá bìa (đ) <span style="color:#dc2626">*</span></label>
+                            <input asp-for="Input.OriginalPrice" type="number" min="0" step="1000" class="admin-form-control text-mono" />
+                            <span asp-validation-for="Input.OriginalPrice" class="admin-form-feedback"></span>
+                        </div>
+
+                        <div class="admin-form-group">
+                            <label asp-for="Input.SalePrice">Giá bán (đ) <span style="color:#dc2626">*</span></label>
+                            <input asp-for="Input.SalePrice" type="number" min="0" step="1000" class="admin-form-control text-mono" />
+                            <div class="admin-form-hint">≤ Giá bìa</div>
+                            <span asp-validation-for="Input.SalePrice" class="admin-form-feedback"></span>
+                        </div>
+
+                        <div class="admin-form-group">
+                            <span>Số lượng tồn kho: <strong>@Model.CurrentStock</strong></span>
+                            <div class="admin-form-hint">Điều chỉnh tồn bằng biểu mẫu riêng bên dưới để không ghi đè đơn hàng mới.</div>
+                        </div>
+                    </div>
+
+                    <div class="admin-form-fields" style="margin-top:.5rem">
+                        <div class="admin-form-group" style="margin-bottom:0">
+                            <label asp-for="Input.Pages">Số trang</label>
+                            <input asp-for="Input.Pages" type="number" min="1" class="admin-form-control text-mono" />
+                        </div>
+
+                        <div class="admin-form-group" style="margin-bottom:0">
+                            <label asp-for="Input.PublishYear">Năm xuất bản</label>
+                            <input asp-for="Input.PublishYear" type="number" class="admin-form-control text-mono" />
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Cột phụ -->
+            <div style="display:flex;flex-direction:column;gap:1.5rem">
+                <!-- Ảnh bìa -->
+                <div class="admin-card" style="margin:0;padding:1.25rem">
+                    <h2 style="font-size:.8rem;font-family:inherit;text-transform:uppercase;color:#888;margin:0 0 1rem">
+                        Ảnh bìa sách
+                    </h2>
+
+                    <div class="admin-form-group">
+                        <p><label><input asp-for="Input.IsForSale" /> Cho phép bán</label></p>
+                        <label asp-for="Input.CoverImageUrl">URL Ảnh bìa</label>
+                        <input asp-for="Input.CoverImageUrl" id="cover-url-input" class="admin-form-control"
+                               oninput="updateImagePreview(this.value)" />
+                        <label asp-for="CoverFile">Chọn ảnh từ máy</label>
+                        <input asp-for="CoverFile" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" class="admin-form-control" />
+                        <div class="admin-form-hint">JPG, PNG hoặc WebP, tối đa 5 MB. Nếu lưu lỗi, cần chọn lại ảnh.</div>
+                        <button type="button" class="btn btn-secondary btn-sm" data-clear-cover>Bỏ ảnh vừa chọn</button>
+                        <span asp-validation-for="CoverFile" class="admin-form-feedback"></span>
+                    </div>
+
+                    <div style="aspect-ratio:3/4;background:#f3f3f3;border:1px dashed #ccc;border-radius:6px;display:flex;align-items:center;justify-content:center;overflow:hidden;margin-top:.75rem">
+                        <img id="cover-preview" src="@Api.Image(Model.Input.CoverImageUrl)" alt="Xem trước"
+                             style="width:100%;height:100%;object-fit:cover;display:@(!string.IsNullOrEmpty(Model.Input.CoverImageUrl) ? "block" : "none")"
+                             onerror="this.style.display='none';document.getElementById('cover-fallback').style.display='block'" />
+                        <div id="cover-fallback" style="text-align:center;color:#888;font-size:.8rem;display:@(string.IsNullOrEmpty(Model.Input.CoverImageUrl) ? "block" : "none")">
+                            <span>Khung xem trước ảnh</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Trạng thái sách -->
+                <div class="admin-card" style="margin:0;padding:1.25rem">
+                    <h2 style="font-size:.8rem;font-family:inherit;text-transform:uppercase;color:#888;margin:0 0 1rem">
+                        Trạng thái hiển thị
+                    </h2>
+                    <label style="display:flex;align-items:center;gap:.5rem;cursor:pointer;font-size:.875rem">
+                        <input type="checkbox" asp-for="Input.IsDeleted" />
+                        <span style="color:#b91c1c;font-weight:600">Ẩn khỏi cửa hàng</span>
+                    </label>
+                    <div class="admin-form-hint" style="margin-top:.5rem">
+                        Nếu tích chọn, sách sẽ không xuất hiện với khách hàng nhưng vẫn lưu giữ trong dữ liệu đơn hàng.
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="admin-form-actions"><button type="submit" class="btn btn-primary" disabled="@(!Model.CanManageCatalog)">Lưu thay đổi</button><a asp-page="./Index" class="btn btn-secondary" data-book-cancel>Hủy</a></div>
+    </form>
+</div>
+
+@if(Model.CanAdjustInventory){
+<section id="stock-adjustment" class="admin-card" style="padding:1.25rem">
+    <h2>Điều chỉnh tồn kho</h2>
+    <p>Tồn hiện tại: <strong>@Model.CurrentStock</strong>. Nhập số dương để nhập thêm, số âm để giảm.</p>
+    <form method="post" asp-page-handler="Adjust" asp-route-id="@Model.BookId" data-confirm-form data-confirm-title="Điều chỉnh tồn kho: @Model.CurrentTitle">
+        <label>Số điều chỉnh <input type="number" name="delta" required step="1" /></label>
+        <label>Lý do <input name="reason" maxlength="500" required /></label>
+        <button type="submit">Lưu điều chỉnh</button>
+    </form>
+    <h3>Lịch sử gần đây</h3>
+    @if (Model.StockHistory.Count == 0) { <p>Chưa có điều chỉnh thủ công.</p> }
+    @foreach (var entry in Model.StockHistory)
+    {
+        <p>@entry.CreatedAt.ToString("dd/MM/yyyy HH:mm") UTC — @entry.BeforeQuantity → @entry.AfterQuantity (@entry.Delta) — @Model.StockActors.GetValueOrDefault(entry.ActorUserId, entry.ActorUserId) — @entry.Reason</p>
+    }
+</section>
+}
+
+@section Scripts {
+    <script>
+        const authorInput = document.getElementById('Input_AuthorNames');
+        const authorOption = document.querySelector('.author-add-option');
+        const knownAuthors = [...document.querySelectorAll('#author-suggestions option')].map(x => x.value);
+        authorInput?.addEventListener('input', () => {
+            const name = authorInput.value.trim().replace(/\s+/g, ' ');
+            authorOption.hidden = !name || knownAuthors.some(x => x.trim().replace(/\s+/g, ' ').toLocaleLowerCase() === name.toLocaleLowerCase());
+            authorOption.textContent = `Thêm tác giả: ${name}`;
+        });
+        authorOption?.addEventListener('click', () => { authorInput.value = authorInput.value.trim().replace(/\s+/g, ' '); authorOption.hidden = true; authorInput.focus(); });
+        document.querySelector('[data-book-cancel]')?.addEventListener('click', event => { if (window.parent !== window && window.parent.document.getElementById('book-dialog')) { event.preventDefault(); window.parent.document.getElementById('book-dialog').close(); } });
+        function updateImagePreview(url) {
+            const preview = document.getElementById('cover-preview');
+            const fallback = document.getElementById('cover-fallback');
+            if (url && url.trim().length > 0) {
+                preview.src = url.trim();
+                preview.style.display = 'block';
+                fallback.style.display = 'none';
+            } else {
+                preview.style.display = 'none';
+                fallback.style.display = 'block';
+            }
+        }
+        document.querySelector('[name="CoverFile"]')?.addEventListener('change', function () {
+            const file = this.files?.[0];
+            if (file) updateImagePreview(URL.createObjectURL(file));
+        });
+        document.querySelector('[data-clear-cover]')?.addEventListener('click', function () {
+            document.querySelector('[name="CoverFile"]').value = '';
+            updateImagePreview(document.getElementById('cover-url-input').value);
+        });
+    </script>
+}

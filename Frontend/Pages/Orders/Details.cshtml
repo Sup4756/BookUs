@@ -1,0 +1,63 @@
+@page "{id:long}"
+@model BookUs.Frontend.Pages.Orders.DetailsModel
+@{ ViewData["Title"] = "Chi tiết đơn hàng"; }
+<nav class="breadcrumb" aria-label="Đường dẫn"><a asp-page="/Orders/Index">Đơn hàng của tôi</a><span>/</span><span>Chi tiết đơn</span></nav>
+<div class="ui-page-head"><div><h1>Chi tiết đơn hàng</h1><p class="ui-code">@Model.Order.Code</p><p>Đặt lúc @Model.Order.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</p></div><span class="ui-status" data-state="@Model.Order.OrderStatus">@BookUs.Frontend.Presentation.OrderLabels.Status(Model.Order.OrderStatus)</span></div>
+<div class="ui-split">
+    <div class="ui-stack">
+        <section class="ui-panel">
+            <h2>Sách trong đơn</h2>
+            @foreach (var item in Model.Order.Items)
+            {
+                <div class="ui-record"><div class="ui-record-head"><div><h3>@item.TitleSnapshot</h3><p class="ui-hint">@item.SkuSnapshot · @item.Quantity × @item.UnitPriceSnapshot.ToString("N0")đ</p></div><strong class="ui-money">@((item.UnitPriceSnapshot * item.Quantity).ToString("N0"))đ</strong></div></div>
+            }
+        </section>
+        <section class="ui-panel"><h2>Thông tin giao nhận</h2><strong>@Model.Order.ReceiverName</strong><p>@Model.Order.ReceiverPhone<br />@Model.Order.AddressSnapshot</p>@if (!string.IsNullOrWhiteSpace(Model.Order.Note)) { <p class="ui-hint">Ghi chú: @Model.Order.Note</p> }</section>
+        <section class="ui-panel">
+            <h2>Lịch sử xử lý</h2>
+            @if (Model.History.Count == 0) { <p class="ui-muted">Chưa có cập nhật xử lý.</p> }
+            else
+            {
+                <ol class="ui-timeline">@foreach (var entry in Model.History) { <li><strong>@BookUs.Frontend.Presentation.OrderLabels.Status(entry.ToStatus)</strong><time>@entry.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</time>@if (!string.IsNullOrWhiteSpace(entry.Reason)) { <p class="ui-hint">@entry.Reason</p> }</li> }</ol>
+            }
+        </section>
+        <section class="ui-panel">
+            <h2>Yêu cầu hủy đơn</h2>
+            @if (Model.Order.OrderStatus == "Pending" && !Model.Requests.Any(x => x.Status == "Pending"))
+            {
+                <p class="ui-hint">Bạn có thể gửi yêu cầu khi đơn còn chờ xác nhận. Nhân viên sẽ xem xét trước khi giao hàng.</p>
+                <form method="post" asp-page-handler="Cancel" class="ui-stack" style="margin-top:16px" data-ui-submit><div class="ui-field"><label for="cancel-reason">Lý do yêu cầu hủy</label><textarea id="cancel-reason" name="reason" maxlength="500" required></textarea></div><div><button type="submit" class="btn btn-secondary">Gửi yêu cầu hủy</button></div></form>
+            }
+            else if (Model.Requests.Any(x => x.Status == "Pending")) { <div class="ui-notice">Yêu cầu hủy đang chờ nhân viên xử lý. Đơn chưa được hủy ở bước này.</div> }
+            else if (Model.Requests.Count == 0) { <p class="ui-muted">Đơn không còn ở trạng thái cho phép khách gửi yêu cầu hủy.</p> }
+            @foreach (var line in Model.Requests) { <div class="ui-record"><span class="ui-status" data-state="@line.Status">@BookUs.Frontend.Presentation.OrderLabels.Text(line.Status)</span><p>@line.RequestReason</p>@if (!string.IsNullOrWhiteSpace(line.HandlingReason)) { <p class="ui-hint">Kết quả: @line.HandlingReason</p> }</div> }
+        </section>
+    </div>
+    <aside class="ui-stack">
+        <section class="ui-panel">
+            <h2>Thanh toán</h2><p><span class="ui-status" data-state="@Model.Order.PaymentStatus">@BookUs.Frontend.Presentation.OrderLabels.Payment(Model.Order.PaymentStatus)</span> · @Model.Order.PaymentMethod</p>
+            <dl class="ui-definition"><div><dt>Tiền sách</dt><dd>@Model.Order.Subtotal.ToString("N0")đ</dd></div><div><dt>Phí giao hàng</dt><dd>@Model.Order.ShippingFee.ToString("N0")đ</dd></div><div><dt>Giảm từ điểm</dt><dd>−@Model.Order.PointDiscountAmount.ToString("N0")đ</dd></div>@if (Model.Order.DiscountCode is not null) { <div><dt>Mã @Model.Order.DiscountCode</dt><dd>−@Model.Order.CouponDiscountAmount.ToString("N0")đ</dd></div> }<div class="ui-total"><dt>Tổng tiền</dt><dd>@Model.Order.TotalAmount.ToString("N0")đ</dd></div></dl>
+            @if (Model.Order.OrderStatus == "Pending" && Model.Order.PaymentMethod == "VNPAY" && Model.Order.PaymentStatus is "Unpaid" or "Pending")
+            {
+                @if (Model.VnpayAttemptActive) { <p class="ui-notice">Giao dịch VNPAY đang chờ xác nhận. Vui lòng tải lại trang sau ít phút; có thể thử lại khi yêu cầu thanh toán hết hạn sau 15 phút.</p> }
+                else { <form method="post" asp-page-handler="Pay" class="ui-actions" data-ui-submit><button type="submit">@((Model.Payments.Count == 0) ? "Thanh toán VNPAY" : "Thử lại thanh toán VNPAY")</button></form> }
+            }
+            @if (Model.Order.OrderStatus == "Pending" && Model.Order.PaymentMethod == "VNPAYDEMO" && Model.Order.PaymentStatus != "Paid")
+            {
+                
+            }
+            @if (Model.Order.PaymentMethod == "COD") { <p class="ui-hint">Thanh toán khi nhận hàng. Bản demo mô phỏng việc giao và thu tiền qua tài khoản nghiệp vụ.</p> }
+            else if (Model.Order.PaymentMethod == "VNPAYDEMO") { <p class="ui-hint">Thanh toán Demo chỉ mô phỏng để thử quy trình mua hàng; không có tiền thật được chuyển.</p> }
+            else { <p class="ui-hint">VNPAY Sandbox là môi trường thử nghiệm. Trạng thái chỉ cập nhật sau khi BookUs nhận xác nhận giao dịch hợp lệ.</p> }
+        </section>
+        @if (Model.Payments.Count > 0 || Model.Refunds.Count > 0)
+        {
+            <section class="ui-panel"><h2>Giao dịch và hoàn tiền</h2>
+                @foreach (var line in Model.Payments) { <div class="ui-record"><strong>@line.Amount.ToString("N0")đ · @line.Method</strong><p class="ui-hint">@BookUs.Frontend.Presentation.OrderLabels.Text(line.Status)</p><time class="ui-hint">@line.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</time></div> }
+                @foreach (var line in Model.Refunds) { <div class="ui-record"><strong>Hoàn @line.Amount.ToString("N0")đ</strong><p>@BookUs.Frontend.Presentation.OrderLabels.Text(line.Status)</p><p class="ui-hint">@line.Reason</p></div> }
+            </section>
+        }
+    </aside>
+</div>
+
+<section class="ui-panel"><h2>Thời gian giao hàng ước tính</h2>@if(Model.Order.EstimatedDeliveryFromUtc is not null){<p>@Model.Order.EstimatedDeliveryFromUtc.Value.ToString("dd/MM/yyyy") – @Model.Order.EstimatedDeliveryToUtc?.ToString("dd/MM/yyyy") (UTC)</p>}else{<p>Đơn cũ chưa có thời gian giao hàng ước tính.</p>}</section>

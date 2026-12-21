@@ -1,0 +1,4664 @@
+{
+  "Database": "BookUs_Demo",
+  "Tables": [
+    {
+      "Name": "AdminAuditLogs",
+      "Schema": "dbo",
+      "Columns": [
+        {
+          "Name": "Id",
+          "Type": "bigint",
+          "MaxLength": 8,
+          "Precision": 19,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": true,
+          "DefaultValue": null,
+          "IsPrimaryKey": true
+        },
+        {
+          "Name": "ActorUserId",
+          "Type": "nvarchar",
+          "MaxLength": 900,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "TargetUserId",
+          "Type": "nvarchar",
+          "MaxLength": 900,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "Action",
+          "Type": "nvarchar",
+          "MaxLength": 80,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "OldValueJson",
+          "Type": "nvarchar",
+          "MaxLength": 4000,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": true,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "NewValueJson",
+          "Type": "nvarchar",
+          "MaxLength": 4000,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": true,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "Reason",
+          "Type": "nvarchar",
+          "MaxLength": 1000,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "CreatedAt",
+          "Type": "datetime2",
+          "MaxLength": 8,
+          "Precision": 27,
+          "Scale": 7,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        }
+      ],
+      "ForeignKeys": [
+        {
+          "Name": "FK_AdminAuditLogs_AspNetUsers_ActorUserId",
+          "ColumnName": "ActorUserId",
+          "TargetTable": "AspNetUsers",
+          "TargetColumn": "Id",
+          "DeleteAction": "NO_ACTION"
+        },
+        {
+          "Name": "FK_AdminAuditLogs_AspNetUsers_TargetUserId",
+          "ColumnName": "TargetUserId",
+          "TargetTable": "AspNetUsers",
+          "TargetColumn": "Id",
+          "DeleteAction": "NO_ACTION"
+        }
+      ],
+      "Indexes": [
+        {
+          "Name": "IX_AdminAuditLogs_ActorUserId",
+          "IsUnique": false,
+          "ColumnName": "ActorUserId",
+          "KeyOrdinal": 1,
+          "FilterDefinition": null
+        },
+        {
+          "Name": "IX_AdminAuditLogs_TargetUserId",
+          "IsUnique": false,
+          "ColumnName": "TargetUserId",
+          "KeyOrdinal": 1,
+          "FilterDefinition": null
+        },
+        {
+          "Name": "PK_AdminAuditLogs",
+          "IsUnique": true,
+          "ColumnName": "Id",
+          "KeyOrdinal": 1,
+          "FilterDefinition": null
+        }
+      ],
+      "Checks": [],
+      "Rows": 0
+    },
+    {
+      "Name": "AspNetRoleClaims",
+      "Schema": "dbo",
+      "Columns": [
+        {
+          "Name": "Id",
+          "Type": "int",
+          "MaxLength": 4,
+          "Precision": 10,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": true,
+          "DefaultValue": null,
+          "IsPrimaryKey": true
+        },
+        {
+          "Name": "RoleId",
+          "Type": "nvarchar",
+          "MaxLength": 900,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "ClaimType",
+          "Type": "nvarchar",
+          "MaxLength": -1,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": true,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "ClaimValue",
+          "Type": "nvarchar",
+          "MaxLength": -1,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": true,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        }
+      ],
+      "ForeignKeys": [
+        {
+          "Name": "FK_AspNetRoleClaims_AspNetRoles_RoleId",
+          "ColumnName": "RoleId",
+          "TargetTable": "AspNetRoles",
+          "TargetColumn": "Id",
+          "DeleteAction": "NO_ACTION"
+        }
+      ],
+      "Indexes": [
+        {
+          "Name": "IX_AspNetRoleClaims_RoleId",
+          "IsUnique": false,
+          "ColumnName": "RoleId",
+          "KeyOrdinal": 1,
+          "FilterDefinition": null
+        },
+        {
+          "Name": "PK_AspNetRoleClaims",
+          "IsUnique": true,
+          "ColumnName": "Id",
+          "KeyOrdinal": 1,
+          "FilterDefinition": null
+        }
+      ],
+      "Checks": [],
+      "Rows": 0
+    },
+    {
+      "Name": "AspNetRoles",
+      "Schema": "dbo",
+      "Columns": [
+        {
+          "Name": "Id",
+          "Type": "nvarchar",
+          "MaxLength": 900,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": true
+        },
+        {
+          "Name": "Name",
+          "Type": "nvarchar",
+          "MaxLength": 512,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": true,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "NormalizedName",
+          "Type": "nvarchar",
+          "MaxLength": 512,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": true,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "ConcurrencyStamp",
+          "Type": "nvarchar",
+          "MaxLength": -1,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": true,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        }
+      ],
+      "ForeignKeys": [],
+      "Indexes": [
+        {
+          "Name": "PK_AspNetRoles",
+          "IsUnique": true,
+          "ColumnName": "Id",
+          "KeyOrdinal": 1,
+          "FilterDefinition": null
+        },
+        {
+          "Name": "RoleNameIndex",
+          "IsUnique": true,
+          "ColumnName": "NormalizedName",
+          "KeyOrdinal": 1,
+          "FilterDefinition": "([NormalizedName] IS NOT NULL)"
+        }
+      ],
+      "Checks": [],
+      "Rows": 4
+    },
+    {
+      "Name": "AspNetUserClaims",
+      "Schema": "dbo",
+      "Columns": [
+        {
+          "Name": "Id",
+          "Type": "int",
+          "MaxLength": 4,
+          "Precision": 10,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": true,
+          "DefaultValue": null,
+          "IsPrimaryKey": true
+        },
+        {
+          "Name": "UserId",
+          "Type": "nvarchar",
+          "MaxLength": 900,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "ClaimType",
+          "Type": "nvarchar",
+          "MaxLength": -1,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": true,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "ClaimValue",
+          "Type": "nvarchar",
+          "MaxLength": -1,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": true,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        }
+      ],
+      "ForeignKeys": [
+        {
+          "Name": "FK_AspNetUserClaims_AspNetUsers_UserId",
+          "ColumnName": "UserId",
+          "TargetTable": "AspNetUsers",
+          "TargetColumn": "Id",
+          "DeleteAction": "NO_ACTION"
+        }
+      ],
+      "Indexes": [
+        {
+          "Name": "IX_AspNetUserClaims_UserId",
+          "IsUnique": false,
+          "ColumnName": "UserId",
+          "KeyOrdinal": 1,
+          "FilterDefinition": null
+        },
+        {
+          "Name": "PK_AspNetUserClaims",
+          "IsUnique": true,
+          "ColumnName": "Id",
+          "KeyOrdinal": 1,
+          "FilterDefinition": null
+        }
+      ],
+      "Checks": [],
+      "Rows": 0
+    },
+    {
+      "Name": "AspNetUserLogins",
+      "Schema": "dbo",
+      "Columns": [
+        {
+          "Name": "LoginProvider",
+          "Type": "nvarchar",
+          "MaxLength": 900,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": true
+        },
+        {
+          "Name": "ProviderKey",
+          "Type": "nvarchar",
+          "MaxLength": 900,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": true
+        },
+        {
+          "Name": "ProviderDisplayName",
+          "Type": "nvarchar",
+          "MaxLength": -1,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": true,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "UserId",
+          "Type": "nvarchar",
+          "MaxLength": 900,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        }
+      ],
+      "ForeignKeys": [
+        {
+          "Name": "FK_AspNetUserLogins_AspNetUsers_UserId",
+          "ColumnName": "UserId",
+          "TargetTable": "AspNetUsers",
+          "TargetColumn": "Id",
+          "DeleteAction": "NO_ACTION"
+        }
+      ],
+      "Indexes": [
+        {
+          "Name": "IX_AspNetUserLogins_UserId",
+          "IsUnique": false,
+          "ColumnName": "UserId",
+          "KeyOrdinal": 1,
+          "FilterDefinition": null
+        },
+        {
+          "Name": "PK_AspNetUserLogins",
+          "IsUnique": true,
+          "ColumnName": "LoginProvider",
+          "KeyOrdinal": 1,
+          "FilterDefinition": null
+        },
+        {
+          "Name": "PK_AspNetUserLogins",
+          "IsUnique": true,
+          "ColumnName": "ProviderKey",
+          "KeyOrdinal": 2,
+          "FilterDefinition": null
+        }
+      ],
+      "Checks": [],
+      "Rows": 0
+    },
+    {
+      "Name": "AspNetUserRoles",
+      "Schema": "dbo",
+      "Columns": [
+        {
+          "Name": "UserId",
+          "Type": "nvarchar",
+          "MaxLength": 900,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": true
+        },
+        {
+          "Name": "RoleId",
+          "Type": "nvarchar",
+          "MaxLength": 900,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": true
+        }
+      ],
+      "ForeignKeys": [
+        {
+          "Name": "FK_AspNetUserRoles_AspNetRoles_RoleId",
+          "ColumnName": "RoleId",
+          "TargetTable": "AspNetRoles",
+          "TargetColumn": "Id",
+          "DeleteAction": "NO_ACTION"
+        },
+        {
+          "Name": "FK_AspNetUserRoles_AspNetUsers_UserId",
+          "ColumnName": "UserId",
+          "TargetTable": "AspNetUsers",
+          "TargetColumn": "Id",
+          "DeleteAction": "NO_ACTION"
+        }
+      ],
+      "Indexes": [
+        {
+          "Name": "IX_AspNetUserRoles_RoleId",
+          "IsUnique": false,
+          "ColumnName": "RoleId",
+          "KeyOrdinal": 1,
+          "FilterDefinition": null
+        },
+        {
+          "Name": "PK_AspNetUserRoles",
+          "IsUnique": true,
+          "ColumnName": "UserId",
+          "KeyOrdinal": 1,
+          "FilterDefinition": null
+        },
+        {
+          "Name": "PK_AspNetUserRoles",
+          "IsUnique": true,
+          "ColumnName": "RoleId",
+          "KeyOrdinal": 2,
+          "FilterDefinition": null
+        }
+      ],
+      "Checks": [],
+      "Rows": 16
+    },
+    {
+      "Name": "AspNetUsers",
+      "Schema": "dbo",
+      "Columns": [
+        {
+          "Name": "Id",
+          "Type": "nvarchar",
+          "MaxLength": 900,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": true
+        },
+        {
+          "Name": "IsLocked",
+          "Type": "bit",
+          "MaxLength": 1,
+          "Precision": 1,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "CreatedAt",
+          "Type": "datetime2",
+          "MaxLength": 8,
+          "Precision": 27,
+          "Scale": 7,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "UserName",
+          "Type": "nvarchar",
+          "MaxLength": 512,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": true,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "NormalizedUserName",
+          "Type": "nvarchar",
+          "MaxLength": 512,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": true,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "Email",
+          "Type": "nvarchar",
+          "MaxLength": 512,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": true,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "NormalizedEmail",
+          "Type": "nvarchar",
+          "MaxLength": 512,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": true,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "EmailConfirmed",
+          "Type": "bit",
+          "MaxLength": 1,
+          "Precision": 1,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "PasswordHash",
+          "Type": "nvarchar",
+          "MaxLength": -1,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": true,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "SecurityStamp",
+          "Type": "nvarchar",
+          "MaxLength": -1,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": true,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "ConcurrencyStamp",
+          "Type": "nvarchar",
+          "MaxLength": -1,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": true,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "PhoneNumber",
+          "Type": "nvarchar",
+          "MaxLength": -1,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": true,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "PhoneNumberConfirmed",
+          "Type": "bit",
+          "MaxLength": 1,
+          "Precision": 1,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "TwoFactorEnabled",
+          "Type": "bit",
+          "MaxLength": 1,
+          "Precision": 1,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "LockoutEnd",
+          "Type": "datetimeoffset",
+          "MaxLength": 10,
+          "Precision": 34,
+          "Scale": 7,
+          "Nullable": true,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "LockoutEnabled",
+          "Type": "bit",
+          "MaxLength": 1,
+          "Precision": 1,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "AccessFailedCount",
+          "Type": "int",
+          "MaxLength": 4,
+          "Precision": 10,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        }
+      ],
+      "ForeignKeys": [],
+      "Indexes": [
+        {
+          "Name": "EmailIndex",
+          "IsUnique": true,
+          "ColumnName": "NormalizedEmail",
+          "KeyOrdinal": 1,
+          "FilterDefinition": "([NormalizedEmail] IS NOT NULL)"
+        },
+        {
+          "Name": "PK_AspNetUsers",
+          "IsUnique": true,
+          "ColumnName": "Id",
+          "KeyOrdinal": 1,
+          "FilterDefinition": null
+        },
+        {
+          "Name": "UserNameIndex",
+          "IsUnique": true,
+          "ColumnName": "NormalizedUserName",
+          "KeyOrdinal": 1,
+          "FilterDefinition": "([NormalizedUserName] IS NOT NULL)"
+        }
+      ],
+      "Checks": [],
+      "Rows": 16
+    },
+    {
+      "Name": "AspNetUserTokens",
+      "Schema": "dbo",
+      "Columns": [
+        {
+          "Name": "UserId",
+          "Type": "nvarchar",
+          "MaxLength": 900,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": true
+        },
+        {
+          "Name": "LoginProvider",
+          "Type": "nvarchar",
+          "MaxLength": 900,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": true
+        },
+        {
+          "Name": "Name",
+          "Type": "nvarchar",
+          "MaxLength": 900,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": true
+        },
+        {
+          "Name": "Value",
+          "Type": "nvarchar",
+          "MaxLength": -1,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": true,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        }
+      ],
+      "ForeignKeys": [
+        {
+          "Name": "FK_AspNetUserTokens_AspNetUsers_UserId",
+          "ColumnName": "UserId",
+          "TargetTable": "AspNetUsers",
+          "TargetColumn": "Id",
+          "DeleteAction": "NO_ACTION"
+        }
+      ],
+      "Indexes": [
+        {
+          "Name": "PK_AspNetUserTokens",
+          "IsUnique": true,
+          "ColumnName": "UserId",
+          "KeyOrdinal": 1,
+          "FilterDefinition": null
+        },
+        {
+          "Name": "PK_AspNetUserTokens",
+          "IsUnique": true,
+          "ColumnName": "LoginProvider",
+          "KeyOrdinal": 2,
+          "FilterDefinition": null
+        },
+        {
+          "Name": "PK_AspNetUserTokens",
+          "IsUnique": true,
+          "ColumnName": "Name",
+          "KeyOrdinal": 3,
+          "FilterDefinition": null
+        }
+      ],
+      "Checks": [],
+      "Rows": 0
+    },
+    {
+      "Name": "Authors",
+      "Schema": "dbo",
+      "Columns": [
+        {
+          "Name": "Id",
+          "Type": "int",
+          "MaxLength": 4,
+          "Precision": 10,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": true,
+          "DefaultValue": null,
+          "IsPrimaryKey": true
+        },
+        {
+          "Name": "FullName",
+          "Type": "nvarchar",
+          "MaxLength": 400,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "Bio",
+          "Type": "nvarchar",
+          "MaxLength": 4000,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": true,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        }
+      ],
+      "ForeignKeys": [],
+      "Indexes": [
+        {
+          "Name": "PK_Authors",
+          "IsUnique": true,
+          "ColumnName": "Id",
+          "KeyOrdinal": 1,
+          "FilterDefinition": null
+        }
+      ],
+      "Checks": [],
+      "Rows": 19
+    },
+    {
+      "Name": "BookAuthors",
+      "Schema": "dbo",
+      "Columns": [
+        {
+          "Name": "BookId",
+          "Type": "int",
+          "MaxLength": 4,
+          "Precision": 10,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": true
+        },
+        {
+          "Name": "AuthorId",
+          "Type": "int",
+          "MaxLength": 4,
+          "Precision": 10,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": true
+        }
+      ],
+      "ForeignKeys": [
+        {
+          "Name": "FK_BookAuthors_Authors_AuthorId",
+          "ColumnName": "AuthorId",
+          "TargetTable": "Authors",
+          "TargetColumn": "Id",
+          "DeleteAction": "NO_ACTION"
+        },
+        {
+          "Name": "FK_BookAuthors_Books_BookId",
+          "ColumnName": "BookId",
+          "TargetTable": "Books",
+          "TargetColumn": "Id",
+          "DeleteAction": "NO_ACTION"
+        }
+      ],
+      "Indexes": [
+        {
+          "Name": "IX_BookAuthors_AuthorId",
+          "IsUnique": false,
+          "ColumnName": "AuthorId",
+          "KeyOrdinal": 1,
+          "FilterDefinition": null
+        },
+        {
+          "Name": "PK_BookAuthors",
+          "IsUnique": true,
+          "ColumnName": "BookId",
+          "KeyOrdinal": 1,
+          "FilterDefinition": null
+        },
+        {
+          "Name": "PK_BookAuthors",
+          "IsUnique": true,
+          "ColumnName": "AuthorId",
+          "KeyOrdinal": 2,
+          "FilterDefinition": null
+        }
+      ],
+      "Checks": [],
+      "Rows": 57
+    },
+    {
+      "Name": "BookCategories",
+      "Schema": "dbo",
+      "Columns": [
+        {
+          "Name": "BookId",
+          "Type": "int",
+          "MaxLength": 4,
+          "Precision": 10,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": true
+        },
+        {
+          "Name": "CategoryId",
+          "Type": "int",
+          "MaxLength": 4,
+          "Precision": 10,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": true
+        }
+      ],
+      "ForeignKeys": [
+        {
+          "Name": "FK_BookCategories_Books_BookId",
+          "ColumnName": "BookId",
+          "TargetTable": "Books",
+          "TargetColumn": "Id",
+          "DeleteAction": "NO_ACTION"
+        },
+        {
+          "Name": "FK_BookCategories_Categories_CategoryId",
+          "ColumnName": "CategoryId",
+          "TargetTable": "Categories",
+          "TargetColumn": "Id",
+          "DeleteAction": "NO_ACTION"
+        }
+      ],
+      "Indexes": [
+        {
+          "Name": "IX_BookCategories_CategoryId",
+          "IsUnique": false,
+          "ColumnName": "CategoryId",
+          "KeyOrdinal": 1,
+          "FilterDefinition": null
+        },
+        {
+          "Name": "PK_BookCategories",
+          "IsUnique": true,
+          "ColumnName": "BookId",
+          "KeyOrdinal": 1,
+          "FilterDefinition": null
+        },
+        {
+          "Name": "PK_BookCategories",
+          "IsUnique": true,
+          "ColumnName": "CategoryId",
+          "KeyOrdinal": 2,
+          "FilterDefinition": null
+        }
+      ],
+      "Checks": [],
+      "Rows": 63
+    },
+    {
+      "Name": "BookLikes",
+      "Schema": "dbo",
+      "Columns": [
+        {
+          "Name": "UserId",
+          "Type": "nvarchar",
+          "MaxLength": 900,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": true
+        },
+        {
+          "Name": "BookId",
+          "Type": "int",
+          "MaxLength": 4,
+          "Precision": 10,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": true
+        },
+        {
+          "Name": "CreatedAt",
+          "Type": "datetime2",
+          "MaxLength": 8,
+          "Precision": 27,
+          "Scale": 7,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        }
+      ],
+      "ForeignKeys": [
+        {
+          "Name": "FK_BookLikes_AspNetUsers_UserId",
+          "ColumnName": "UserId",
+          "TargetTable": "AspNetUsers",
+          "TargetColumn": "Id",
+          "DeleteAction": "NO_ACTION"
+        },
+        {
+          "Name": "FK_BookLikes_Books_BookId",
+          "ColumnName": "BookId",
+          "TargetTable": "Books",
+          "TargetColumn": "Id",
+          "DeleteAction": "NO_ACTION"
+        }
+      ],
+      "Indexes": [
+        {
+          "Name": "IX_BookLikes_BookId",
+          "IsUnique": false,
+          "ColumnName": "BookId",
+          "KeyOrdinal": 1,
+          "FilterDefinition": null
+        },
+        {
+          "Name": "PK_BookLikes",
+          "IsUnique": true,
+          "ColumnName": "UserId",
+          "KeyOrdinal": 1,
+          "FilterDefinition": null
+        },
+        {
+          "Name": "PK_BookLikes",
+          "IsUnique": true,
+          "ColumnName": "BookId",
+          "KeyOrdinal": 2,
+          "FilterDefinition": null
+        }
+      ],
+      "Checks": [],
+      "Rows": 0
+    },
+    {
+      "Name": "BookReviews",
+      "Schema": "dbo",
+      "Columns": [
+        {
+          "Name": "Id",
+          "Type": "bigint",
+          "MaxLength": 8,
+          "Precision": 19,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": true,
+          "DefaultValue": null,
+          "IsPrimaryKey": true
+        },
+        {
+          "Name": "UserId",
+          "Type": "nvarchar",
+          "MaxLength": 900,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "BookId",
+          "Type": "int",
+          "MaxLength": 4,
+          "Precision": 10,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "VerifiedOrderItemId",
+          "Type": "bigint",
+          "MaxLength": 8,
+          "Precision": 19,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "Rating",
+          "Type": "int",
+          "MaxLength": 4,
+          "Precision": 10,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "Content",
+          "Type": "nvarchar",
+          "MaxLength": -1,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "IsHidden",
+          "Type": "bit",
+          "MaxLength": 1,
+          "Precision": 1,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "IsDeleted",
+          "Type": "bit",
+          "MaxLength": 1,
+          "Precision": 1,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "DeletedByUserId",
+          "Type": "nvarchar",
+          "MaxLength": 900,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": true,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "DeletedAt",
+          "Type": "datetime2",
+          "MaxLength": 8,
+          "Precision": 27,
+          "Scale": 7,
+          "Nullable": true,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "CreatedAt",
+          "Type": "datetime2",
+          "MaxLength": 8,
+          "Precision": 27,
+          "Scale": 7,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "UpdatedAt",
+          "Type": "datetime2",
+          "MaxLength": 8,
+          "Precision": 27,
+          "Scale": 7,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        }
+      ],
+      "ForeignKeys": [
+        {
+          "Name": "FK_BookReviews_AspNetUsers_DeletedByUserId",
+          "ColumnName": "DeletedByUserId",
+          "TargetTable": "AspNetUsers",
+          "TargetColumn": "Id",
+          "DeleteAction": "NO_ACTION"
+        },
+        {
+          "Name": "FK_BookReviews_AspNetUsers_UserId",
+          "ColumnName": "UserId",
+          "TargetTable": "AspNetUsers",
+          "TargetColumn": "Id",
+          "DeleteAction": "NO_ACTION"
+        },
+        {
+          "Name": "FK_BookReviews_Books_BookId",
+          "ColumnName": "BookId",
+          "TargetTable": "Books",
+          "TargetColumn": "Id",
+          "DeleteAction": "NO_ACTION"
+        },
+        {
+          "Name": "FK_BookReviews_OrderItems_VerifiedOrderItemId",
+          "ColumnName": "VerifiedOrderItemId",
+          "TargetTable": "OrderItems",
+          "TargetColumn": "Id",
+          "DeleteAction": "NO_ACTION"
+        }
+      ],
+      "Indexes": [
+        {
+          "Name": "IX_BookReviews_BookId",
+          "IsUnique": false,
+          "ColumnName": "BookId",
+          "KeyOrdinal": 1,
+          "FilterDefinition": null
+        },
+        {
+          "Name": "IX_BookReviews_DeletedByUserId",
+          "IsUnique": false,
+          "ColumnName": "DeletedByUserId",
+          "KeyOrdinal": 1,
+          "FilterDefinition": null
+        },
+        {
+          "Name": "IX_BookReviews_UserId_BookId",
+          "IsUnique": true,
+          "ColumnName": "UserId",
+          "KeyOrdinal": 1,
+          "FilterDefinition": null
+        },
+        {
+          "Name": "IX_BookReviews_UserId_BookId",
+          "IsUnique": true,
+          "ColumnName": "BookId",
+          "KeyOrdinal": 2,
+          "FilterDefinition": null
+        },
+        {
+          "Name": "IX_BookReviews_VerifiedOrderItemId",
+          "IsUnique": false,
+          "ColumnName": "VerifiedOrderItemId",
+          "KeyOrdinal": 1,
+          "FilterDefinition": null
+        },
+        {
+          "Name": "PK_BookReviews",
+          "IsUnique": true,
+          "ColumnName": "Id",
+          "KeyOrdinal": 1,
+          "FilterDefinition": null
+        }
+      ],
+      "Checks": [
+        {
+          "Name": "CK_BookReviews_Rating",
+          "Definition": "([Rating]>=(1) AND [Rating]<=(5))"
+        }
+      ],
+      "Rows": 7
+    },
+    {
+      "Name": "Books",
+      "Schema": "dbo",
+      "Columns": [
+        {
+          "Name": "Id",
+          "Type": "int",
+          "MaxLength": 4,
+          "Precision": 10,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": true,
+          "DefaultValue": null,
+          "IsPrimaryKey": true
+        },
+        {
+          "Name": "Title",
+          "Type": "nvarchar",
+          "MaxLength": 1000,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "ISBN",
+          "Type": "nvarchar",
+          "MaxLength": 26,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": true,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "SKU",
+          "Type": "nvarchar",
+          "MaxLength": 100,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "IsForSale",
+          "Type": "bit",
+          "MaxLength": 1,
+          "Precision": 1,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "Description",
+          "Type": "nvarchar",
+          "MaxLength": -1,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": true,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "CoverImageUrl",
+          "Type": "nvarchar",
+          "MaxLength": 1000,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": true,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "OriginalPrice",
+          "Type": "decimal",
+          "MaxLength": 9,
+          "Precision": 18,
+          "Scale": 2,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "SalePrice",
+          "Type": "decimal",
+          "MaxLength": 9,
+          "Precision": 18,
+          "Scale": 2,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "StockQuantity",
+          "Type": "int",
+          "MaxLength": 4,
+          "Precision": 10,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "Pages",
+          "Type": "int",
+          "MaxLength": 4,
+          "Precision": 10,
+          "Scale": 0,
+          "Nullable": true,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "PublishYear",
+          "Type": "int",
+          "MaxLength": 4,
+          "Precision": 10,
+          "Scale": 0,
+          "Nullable": true,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "AverageRating",
+          "Type": "decimal",
+          "MaxLength": 5,
+          "Precision": 3,
+          "Scale": 2,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "ReviewCount",
+          "Type": "int",
+          "MaxLength": 4,
+          "Precision": 10,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "IsDeleted",
+          "Type": "bit",
+          "MaxLength": 1,
+          "Precision": 1,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "CreatedAt",
+          "Type": "datetime2",
+          "MaxLength": 8,
+          "Precision": 27,
+          "Scale": 7,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "PublisherId",
+          "Type": "int",
+          "MaxLength": 4,
+          "Precision": 10,
+          "Scale": 0,
+          "Nullable": true,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        }
+      ],
+      "ForeignKeys": [
+        {
+          "Name": "FK_Books_Publishers_PublisherId",
+          "ColumnName": "PublisherId",
+          "TargetTable": "Publishers",
+          "TargetColumn": "Id",
+          "DeleteAction": "NO_ACTION"
+        }
+      ],
+      "Indexes": [
+        {
+          "Name": "IX_Books_ISBN",
+          "IsUnique": true,
+          "ColumnName": "ISBN",
+          "KeyOrdinal": 1,
+          "FilterDefinition": "([ISBN] IS NOT NULL)"
+        },
+        {
+          "Name": "IX_Books_PublisherId",
+          "IsUnique": false,
+          "ColumnName": "PublisherId",
+          "KeyOrdinal": 1,
+          "FilterDefinition": null
+        },
+        {
+          "Name": "IX_Books_SKU",
+          "IsUnique": true,
+          "ColumnName": "SKU",
+          "KeyOrdinal": 1,
+          "FilterDefinition": "([SKU] IS NOT NULL)"
+        },
+        {
+          "Name": "PK_Books",
+          "IsUnique": true,
+          "ColumnName": "Id",
+          "KeyOrdinal": 1,
+          "FilterDefinition": null
+        }
+      ],
+      "Checks": [
+        {
+          "Name": "CK_Books_Amounts",
+          "Definition": "([StockQuantity]>=(0) AND [SalePrice]>=(0) AND [OriginalPrice]>=[SalePrice])"
+        }
+      ],
+      "Rows": 57
+    },
+    {
+      "Name": "CancellationRequests",
+      "Schema": "dbo",
+      "Columns": [
+        {
+          "Name": "Id",
+          "Type": "bigint",
+          "MaxLength": 8,
+          "Precision": 19,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": true,
+          "DefaultValue": null,
+          "IsPrimaryKey": true
+        },
+        {
+          "Name": "OrderId",
+          "Type": "bigint",
+          "MaxLength": 8,
+          "Precision": 19,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "RequestedByUserId",
+          "Type": "nvarchar",
+          "MaxLength": 900,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "RequestReason",
+          "Type": "nvarchar",
+          "MaxLength": 1000,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "Status",
+          "Type": "nvarchar",
+          "MaxLength": 32,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "RequestedAt",
+          "Type": "datetime2",
+          "MaxLength": 8,
+          "Precision": 27,
+          "Scale": 7,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "HandledByUserId",
+          "Type": "nvarchar",
+          "MaxLength": 900,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": true,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "HandledAt",
+          "Type": "datetime2",
+          "MaxLength": 8,
+          "Precision": 27,
+          "Scale": 7,
+          "Nullable": true,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "HandlingReason",
+          "Type": "nvarchar",
+          "MaxLength": 1000,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": true,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "Version",
+          "Type": "int",
+          "MaxLength": 4,
+          "Precision": 10,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        }
+      ],
+      "ForeignKeys": [
+        {
+          "Name": "FK_CancellationRequests_AspNetUsers_HandledByUserId",
+          "ColumnName": "HandledByUserId",
+          "TargetTable": "AspNetUsers",
+          "TargetColumn": "Id",
+          "DeleteAction": "NO_ACTION"
+        },
+        {
+          "Name": "FK_CancellationRequests_AspNetUsers_RequestedByUserId",
+          "ColumnName": "RequestedByUserId",
+          "TargetTable": "AspNetUsers",
+          "TargetColumn": "Id",
+          "DeleteAction": "NO_ACTION"
+        },
+        {
+          "Name": "FK_CancellationRequests_Orders_OrderId",
+          "ColumnName": "OrderId",
+          "TargetTable": "Orders",
+          "TargetColumn": "Id",
+          "DeleteAction": "NO_ACTION"
+        }
+      ],
+      "Indexes": [
+        {
+          "Name": "IX_CancellationRequests_HandledByUserId",
+          "IsUnique": false,
+          "ColumnName": "HandledByUserId",
+          "KeyOrdinal": 1,
+          "FilterDefinition": null
+        },
+        {
+          "Name": "IX_CancellationRequests_OrderId",
+          "IsUnique": true,
+          "ColumnName": "OrderId",
+          "KeyOrdinal": 1,
+          "FilterDefinition": "([Status]='Pending')"
+        },
+        {
+          "Name": "IX_CancellationRequests_RequestedByUserId",
+          "IsUnique": false,
+          "ColumnName": "RequestedByUserId",
+          "KeyOrdinal": 1,
+          "FilterDefinition": null
+        },
+        {
+          "Name": "PK_CancellationRequests",
+          "IsUnique": true,
+          "ColumnName": "Id",
+          "KeyOrdinal": 1,
+          "FilterDefinition": null
+        }
+      ],
+      "Checks": [],
+      "Rows": 2
+    },
+    {
+      "Name": "CartItems",
+      "Schema": "dbo",
+      "Columns": [
+        {
+          "Name": "Id",
+          "Type": "bigint",
+          "MaxLength": 8,
+          "Precision": 19,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": true,
+          "DefaultValue": null,
+          "IsPrimaryKey": true
+        },
+        {
+          "Name": "CartId",
+          "Type": "bigint",
+          "MaxLength": 8,
+          "Precision": 19,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "BookId",
+          "Type": "int",
+          "MaxLength": 4,
+          "Precision": 10,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "Quantity",
+          "Type": "int",
+          "MaxLength": 4,
+          "Precision": 10,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "UpdatedAt",
+          "Type": "datetime2",
+          "MaxLength": 8,
+          "Precision": 27,
+          "Scale": 7,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        }
+      ],
+      "ForeignKeys": [
+        {
+          "Name": "FK_CartItems_Books_BookId",
+          "ColumnName": "BookId",
+          "TargetTable": "Books",
+          "TargetColumn": "Id",
+          "DeleteAction": "NO_ACTION"
+        },
+        {
+          "Name": "FK_CartItems_Carts_CartId",
+          "ColumnName": "CartId",
+          "TargetTable": "Carts",
+          "TargetColumn": "Id",
+          "DeleteAction": "NO_ACTION"
+        }
+      ],
+      "Indexes": [
+        {
+          "Name": "IX_CartItems_BookId",
+          "IsUnique": false,
+          "ColumnName": "BookId",
+          "KeyOrdinal": 1,
+          "FilterDefinition": null
+        },
+        {
+          "Name": "IX_CartItems_CartId_BookId",
+          "IsUnique": true,
+          "ColumnName": "CartId",
+          "KeyOrdinal": 1,
+          "FilterDefinition": null
+        },
+        {
+          "Name": "IX_CartItems_CartId_BookId",
+          "IsUnique": true,
+          "ColumnName": "BookId",
+          "KeyOrdinal": 2,
+          "FilterDefinition": null
+        },
+        {
+          "Name": "PK_CartItems",
+          "IsUnique": true,
+          "ColumnName": "Id",
+          "KeyOrdinal": 1,
+          "FilterDefinition": null
+        }
+      ],
+      "Checks": [
+        {
+          "Name": "CK_CartItems_Quantity",
+          "Definition": "([Quantity]>(0))"
+        }
+      ],
+      "Rows": 2
+    },
+    {
+      "Name": "Carts",
+      "Schema": "dbo",
+      "Columns": [
+        {
+          "Name": "Id",
+          "Type": "bigint",
+          "MaxLength": 8,
+          "Precision": 19,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": true,
+          "DefaultValue": null,
+          "IsPrimaryKey": true
+        },
+        {
+          "Name": "UserId",
+          "Type": "nvarchar",
+          "MaxLength": 900,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": true,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "GuestTokenHash",
+          "Type": "nvarchar",
+          "MaxLength": 128,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": true,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "State",
+          "Type": "nvarchar",
+          "MaxLength": 32,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "CreatedAt",
+          "Type": "datetime2",
+          "MaxLength": 8,
+          "Precision": 27,
+          "Scale": 7,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "UpdatedAt",
+          "Type": "datetime2",
+          "MaxLength": 8,
+          "Precision": 27,
+          "Scale": 7,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        }
+      ],
+      "ForeignKeys": [
+        {
+          "Name": "FK_Carts_AspNetUsers_UserId",
+          "ColumnName": "UserId",
+          "TargetTable": "AspNetUsers",
+          "TargetColumn": "Id",
+          "DeleteAction": "NO_ACTION"
+        }
+      ],
+      "Indexes": [
+        {
+          "Name": "IX_Carts_GuestTokenHash",
+          "IsUnique": true,
+          "ColumnName": "GuestTokenHash",
+          "KeyOrdinal": 1,
+          "FilterDefinition": "([GuestTokenHash] IS NOT NULL AND [State]='Active')"
+        },
+        {
+          "Name": "IX_Carts_UserId",
+          "IsUnique": true,
+          "ColumnName": "UserId",
+          "KeyOrdinal": 1,
+          "FilterDefinition": "([UserId] IS NOT NULL AND [State]='Active')"
+        },
+        {
+          "Name": "PK_Carts",
+          "IsUnique": true,
+          "ColumnName": "Id",
+          "KeyOrdinal": 1,
+          "FilterDefinition": null
+        }
+      ],
+      "Checks": [
+        {
+          "Name": "CK_Carts_Owner",
+          "Definition": "([UserId] IS NULL AND [GuestTokenHash] IS NOT NULL OR [UserId] IS NOT NULL AND [GuestTokenHash] IS NULL)"
+        }
+      ],
+      "Rows": 12
+    },
+    {
+      "Name": "Categories",
+      "Schema": "dbo",
+      "Columns": [
+        {
+          "Name": "Id",
+          "Type": "int",
+          "MaxLength": 4,
+          "Precision": 10,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": true,
+          "DefaultValue": null,
+          "IsPrimaryKey": true
+        },
+        {
+          "Name": "Name",
+          "Type": "nvarchar",
+          "MaxLength": 200,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "ParentCategoryId",
+          "Type": "int",
+          "MaxLength": 4,
+          "Precision": 10,
+          "Scale": 0,
+          "Nullable": true,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        }
+      ],
+      "ForeignKeys": [
+        {
+          "Name": "FK_Categories_Categories_ParentCategoryId",
+          "ColumnName": "ParentCategoryId",
+          "TargetTable": "Categories",
+          "TargetColumn": "Id",
+          "DeleteAction": "NO_ACTION"
+        }
+      ],
+      "Indexes": [
+        {
+          "Name": "IX_Categories_ParentCategoryId",
+          "IsUnique": false,
+          "ColumnName": "ParentCategoryId",
+          "KeyOrdinal": 1,
+          "FilterDefinition": null
+        },
+        {
+          "Name": "PK_Categories",
+          "IsUnique": true,
+          "ColumnName": "Id",
+          "KeyOrdinal": 1,
+          "FilterDefinition": null
+        }
+      ],
+      "Checks": [],
+      "Rows": 12
+    },
+    {
+      "Name": "CommentLikes",
+      "Schema": "dbo",
+      "Columns": [
+        {
+          "Name": "UserId",
+          "Type": "nvarchar",
+          "MaxLength": 900,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": true
+        },
+        {
+          "Name": "CommentId",
+          "Type": "bigint",
+          "MaxLength": 8,
+          "Precision": 19,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": true
+        },
+        {
+          "Name": "CreatedAt",
+          "Type": "datetime2",
+          "MaxLength": 8,
+          "Precision": 27,
+          "Scale": 7,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        }
+      ],
+      "ForeignKeys": [
+        {
+          "Name": "FK_CommentLikes_AspNetUsers_UserId",
+          "ColumnName": "UserId",
+          "TargetTable": "AspNetUsers",
+          "TargetColumn": "Id",
+          "DeleteAction": "NO_ACTION"
+        },
+        {
+          "Name": "FK_CommentLikes_Comments_CommentId",
+          "ColumnName": "CommentId",
+          "TargetTable": "Comments",
+          "TargetColumn": "Id",
+          "DeleteAction": "NO_ACTION"
+        }
+      ],
+      "Indexes": [
+        {
+          "Name": "IX_CommentLikes_CommentId",
+          "IsUnique": false,
+          "ColumnName": "CommentId",
+          "KeyOrdinal": 1,
+          "FilterDefinition": null
+        },
+        {
+          "Name": "PK_CommentLikes",
+          "IsUnique": true,
+          "ColumnName": "UserId",
+          "KeyOrdinal": 1,
+          "FilterDefinition": null
+        },
+        {
+          "Name": "PK_CommentLikes",
+          "IsUnique": true,
+          "ColumnName": "CommentId",
+          "KeyOrdinal": 2,
+          "FilterDefinition": null
+        }
+      ],
+      "Checks": [],
+      "Rows": 1
+    },
+    {
+      "Name": "Comments",
+      "Schema": "dbo",
+      "Columns": [
+        {
+          "Name": "Id",
+          "Type": "bigint",
+          "MaxLength": 8,
+          "Precision": 19,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": true,
+          "DefaultValue": null,
+          "IsPrimaryKey": true
+        },
+        {
+          "Name": "UserId",
+          "Type": "nvarchar",
+          "MaxLength": 900,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "ReviewId",
+          "Type": "bigint",
+          "MaxLength": 8,
+          "Precision": 19,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "ParentCommentId",
+          "Type": "bigint",
+          "MaxLength": 8,
+          "Precision": 19,
+          "Scale": 0,
+          "Nullable": true,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "ReplyToUserId",
+          "Type": "nvarchar",
+          "MaxLength": 900,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": true,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "Content",
+          "Type": "nvarchar",
+          "MaxLength": 4000,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "IsHidden",
+          "Type": "bit",
+          "MaxLength": 1,
+          "Precision": 1,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "IsDeleted",
+          "Type": "bit",
+          "MaxLength": 1,
+          "Precision": 1,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "DeletedByUserId",
+          "Type": "nvarchar",
+          "MaxLength": 900,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": true,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "DeletedAt",
+          "Type": "datetime2",
+          "MaxLength": 8,
+          "Precision": 27,
+          "Scale": 7,
+          "Nullable": true,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "CreatedAt",
+          "Type": "datetime2",
+          "MaxLength": 8,
+          "Precision": 27,
+          "Scale": 7,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "UpdatedAt",
+          "Type": "datetime2",
+          "MaxLength": 8,
+          "Precision": 27,
+          "Scale": 7,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        }
+      ],
+      "ForeignKeys": [
+        {
+          "Name": "FK_Comments_AspNetUsers_DeletedByUserId",
+          "ColumnName": "DeletedByUserId",
+          "TargetTable": "AspNetUsers",
+          "TargetColumn": "Id",
+          "DeleteAction": "NO_ACTION"
+        },
+        {
+          "Name": "FK_Comments_AspNetUsers_ReplyToUserId",
+          "ColumnName": "ReplyToUserId",
+          "TargetTable": "AspNetUsers",
+          "TargetColumn": "Id",
+          "DeleteAction": "NO_ACTION"
+        },
+        {
+          "Name": "FK_Comments_AspNetUsers_UserId",
+          "ColumnName": "UserId",
+          "TargetTable": "AspNetUsers",
+          "TargetColumn": "Id",
+          "DeleteAction": "NO_ACTION"
+        },
+        {
+          "Name": "FK_Comments_BookReviews_ReviewId",
+          "ColumnName": "ReviewId",
+          "TargetTable": "BookReviews",
+          "TargetColumn": "Id",
+          "DeleteAction": "NO_ACTION"
+        },
+        {
+          "Name": "FK_Comments_Comments_ParentCommentId",
+          "ColumnName": "ParentCommentId",
+          "TargetTable": "Comments",
+          "TargetColumn": "Id",
+          "DeleteAction": "NO_ACTION"
+        }
+      ],
+      "Indexes": [
+        {
+          "Name": "IX_Comments_DeletedByUserId",
+          "IsUnique": false,
+          "ColumnName": "DeletedByUserId",
+          "KeyOrdinal": 1,
+          "FilterDefinition": null
+        },
+        {
+          "Name": "IX_Comments_ParentCommentId",
+          "IsUnique": false,
+          "ColumnName": "ParentCommentId",
+          "KeyOrdinal": 1,
+          "FilterDefinition": null
+        },
+        {
+          "Name": "IX_Comments_ReplyToUserId",
+          "IsUnique": false,
+          "ColumnName": "ReplyToUserId",
+          "KeyOrdinal": 1,
+          "FilterDefinition": null
+        },
+        {
+          "Name": "IX_Comments_ReviewId_Id",
+          "IsUnique": false,
+          "ColumnName": "ReviewId",
+          "KeyOrdinal": 1,
+          "FilterDefinition": null
+        },
+        {
+          "Name": "IX_Comments_ReviewId_Id",
+          "IsUnique": false,
+          "ColumnName": "Id",
+          "KeyOrdinal": 2,
+          "FilterDefinition": null
+        },
+        {
+          "Name": "IX_Comments_UserId",
+          "IsUnique": false,
+          "ColumnName": "UserId",
+          "KeyOrdinal": 1,
+          "FilterDefinition": null
+        },
+        {
+          "Name": "PK_Comments",
+          "IsUnique": true,
+          "ColumnName": "Id",
+          "KeyOrdinal": 1,
+          "FilterDefinition": null
+        }
+      ],
+      "Checks": [],
+      "Rows": 2
+    },
+    {
+      "Name": "DiscountCodes",
+      "Schema": "dbo",
+      "Columns": [
+        {
+          "Name": "Id",
+          "Type": "int",
+          "MaxLength": 4,
+          "Precision": 10,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": true,
+          "DefaultValue": null,
+          "IsPrimaryKey": true
+        },
+        {
+          "Name": "Code",
+          "Type": "nvarchar",
+          "MaxLength": 64,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "Percent",
+          "Type": "int",
+          "MaxLength": 4,
+          "Precision": 10,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "MinimumSubtotal",
+          "Type": "decimal",
+          "MaxLength": 9,
+          "Precision": 18,
+          "Scale": 2,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "MaximumDiscount",
+          "Type": "decimal",
+          "MaxLength": 9,
+          "Precision": 18,
+          "Scale": 2,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "IsActive",
+          "Type": "bit",
+          "MaxLength": 1,
+          "Precision": 1,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        }
+      ],
+      "ForeignKeys": [],
+      "Indexes": [
+        {
+          "Name": "IX_DiscountCodes_Code",
+          "IsUnique": true,
+          "ColumnName": "Code",
+          "KeyOrdinal": 1,
+          "FilterDefinition": null
+        },
+        {
+          "Name": "PK_DiscountCodes",
+          "IsUnique": true,
+          "ColumnName": "Id",
+          "KeyOrdinal": 1,
+          "FilterDefinition": null
+        }
+      ],
+      "Checks": [
+        {
+          "Name": "CK_DiscountCodes_Rules",
+          "Definition": "([Percent]>=(1) AND [Percent]<=(100) AND [MinimumSubtotal]>=(0) AND [MaximumDiscount]>(0))"
+        }
+      ],
+      "Rows": 1
+    },
+    {
+      "Name": "InventoryAdjustments",
+      "Schema": "dbo",
+      "Columns": [
+        {
+          "Name": "Id",
+          "Type": "bigint",
+          "MaxLength": 8,
+          "Precision": 19,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": true,
+          "DefaultValue": null,
+          "IsPrimaryKey": true
+        },
+        {
+          "Name": "BookId",
+          "Type": "int",
+          "MaxLength": 4,
+          "Precision": 10,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "ActorUserId",
+          "Type": "nvarchar",
+          "MaxLength": 900,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "BeforeQuantity",
+          "Type": "int",
+          "MaxLength": 4,
+          "Precision": 10,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "Delta",
+          "Type": "int",
+          "MaxLength": 4,
+          "Precision": 10,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "AfterQuantity",
+          "Type": "int",
+          "MaxLength": 4,
+          "Precision": 10,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "Reason",
+          "Type": "nvarchar",
+          "MaxLength": 1000,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "CreatedAt",
+          "Type": "datetime2",
+          "MaxLength": 8,
+          "Precision": 27,
+          "Scale": 7,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        }
+      ],
+      "ForeignKeys": [
+        {
+          "Name": "FK_InventoryAdjustments_AspNetUsers_ActorUserId",
+          "ColumnName": "ActorUserId",
+          "TargetTable": "AspNetUsers",
+          "TargetColumn": "Id",
+          "DeleteAction": "NO_ACTION"
+        },
+        {
+          "Name": "FK_InventoryAdjustments_Books_BookId",
+          "ColumnName": "BookId",
+          "TargetTable": "Books",
+          "TargetColumn": "Id",
+          "DeleteAction": "NO_ACTION"
+        }
+      ],
+      "Indexes": [
+        {
+          "Name": "IX_InventoryAdjustments_ActorUserId",
+          "IsUnique": false,
+          "ColumnName": "ActorUserId",
+          "KeyOrdinal": 1,
+          "FilterDefinition": null
+        },
+        {
+          "Name": "IX_InventoryAdjustments_BookId",
+          "IsUnique": false,
+          "ColumnName": "BookId",
+          "KeyOrdinal": 1,
+          "FilterDefinition": null
+        },
+        {
+          "Name": "PK_InventoryAdjustments",
+          "IsUnique": true,
+          "ColumnName": "Id",
+          "KeyOrdinal": 1,
+          "FilterDefinition": null
+        }
+      ],
+      "Checks": [
+        {
+          "Name": "CK_InventoryAdjustments_Amounts",
+          "Definition": "([BeforeQuantity]>=(0) AND [AfterQuantity]>=(0) AND [AfterQuantity]=([BeforeQuantity]+[Delta]))"
+        }
+      ],
+      "Rows": 0
+    },
+    {
+      "Name": "ModerationActions",
+      "Schema": "dbo",
+      "Columns": [
+        {
+          "Name": "Id",
+          "Type": "bigint",
+          "MaxLength": 8,
+          "Precision": 19,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": true,
+          "DefaultValue": null,
+          "IsPrimaryKey": true
+        },
+        {
+          "Name": "ReportId",
+          "Type": "bigint",
+          "MaxLength": 8,
+          "Precision": 19,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "ActorUserId",
+          "Type": "nvarchar",
+          "MaxLength": 900,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "Action",
+          "Type": "nvarchar",
+          "MaxLength": 60,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "FromStatus",
+          "Type": "nvarchar",
+          "MaxLength": 40,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": true,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "ToStatus",
+          "Type": "nvarchar",
+          "MaxLength": 40,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "Reason",
+          "Type": "nvarchar",
+          "MaxLength": 2000,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "CreatedAt",
+          "Type": "datetime2",
+          "MaxLength": 8,
+          "Precision": 27,
+          "Scale": 7,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        }
+      ],
+      "ForeignKeys": [
+        {
+          "Name": "FK_ModerationActions_AspNetUsers_ActorUserId",
+          "ColumnName": "ActorUserId",
+          "TargetTable": "AspNetUsers",
+          "TargetColumn": "Id",
+          "DeleteAction": "NO_ACTION"
+        },
+        {
+          "Name": "FK_ModerationActions_ModerationReports_ReportId",
+          "ColumnName": "ReportId",
+          "TargetTable": "ModerationReports",
+          "TargetColumn": "Id",
+          "DeleteAction": "NO_ACTION"
+        }
+      ],
+      "Indexes": [
+        {
+          "Name": "IX_ModerationActions_ActorUserId",
+          "IsUnique": false,
+          "ColumnName": "ActorUserId",
+          "KeyOrdinal": 1,
+          "FilterDefinition": null
+        },
+        {
+          "Name": "IX_ModerationActions_ReportId",
+          "IsUnique": false,
+          "ColumnName": "ReportId",
+          "KeyOrdinal": 1,
+          "FilterDefinition": null
+        },
+        {
+          "Name": "PK_ModerationActions",
+          "IsUnique": true,
+          "ColumnName": "Id",
+          "KeyOrdinal": 1,
+          "FilterDefinition": null
+        }
+      ],
+      "Checks": [],
+      "Rows": 3
+    },
+    {
+      "Name": "ModerationReports",
+      "Schema": "dbo",
+      "Columns": [
+        {
+          "Name": "Id",
+          "Type": "bigint",
+          "MaxLength": 8,
+          "Precision": 19,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": true,
+          "DefaultValue": null,
+          "IsPrimaryKey": true
+        },
+        {
+          "Name": "ReporterUserId",
+          "Type": "nvarchar",
+          "MaxLength": 900,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "ReviewId",
+          "Type": "bigint",
+          "MaxLength": 8,
+          "Precision": 19,
+          "Scale": 0,
+          "Nullable": true,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "CommentId",
+          "Type": "bigint",
+          "MaxLength": 8,
+          "Precision": 19,
+          "Scale": 0,
+          "Nullable": true,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "ReasonCode",
+          "Type": "nvarchar",
+          "MaxLength": 60,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "Description",
+          "Type": "nvarchar",
+          "MaxLength": 2000,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": true,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "Status",
+          "Type": "nvarchar",
+          "MaxLength": 40,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "AssignedToUserId",
+          "Type": "nvarchar",
+          "MaxLength": 900,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": true,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "CreatedAt",
+          "Type": "datetime2",
+          "MaxLength": 8,
+          "Precision": 27,
+          "Scale": 7,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "ResolvedAt",
+          "Type": "datetime2",
+          "MaxLength": 8,
+          "Precision": 27,
+          "Scale": 7,
+          "Nullable": true,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "Version",
+          "Type": "int",
+          "MaxLength": 4,
+          "Precision": 10,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        }
+      ],
+      "ForeignKeys": [
+        {
+          "Name": "FK_ModerationReports_AspNetUsers_AssignedToUserId",
+          "ColumnName": "AssignedToUserId",
+          "TargetTable": "AspNetUsers",
+          "TargetColumn": "Id",
+          "DeleteAction": "NO_ACTION"
+        },
+        {
+          "Name": "FK_ModerationReports_AspNetUsers_ReporterUserId",
+          "ColumnName": "ReporterUserId",
+          "TargetTable": "AspNetUsers",
+          "TargetColumn": "Id",
+          "DeleteAction": "NO_ACTION"
+        },
+        {
+          "Name": "FK_ModerationReports_BookReviews_ReviewId",
+          "ColumnName": "ReviewId",
+          "TargetTable": "BookReviews",
+          "TargetColumn": "Id",
+          "DeleteAction": "NO_ACTION"
+        },
+        {
+          "Name": "FK_ModerationReports_Comments_CommentId",
+          "ColumnName": "CommentId",
+          "TargetTable": "Comments",
+          "TargetColumn": "Id",
+          "DeleteAction": "NO_ACTION"
+        }
+      ],
+      "Indexes": [
+        {
+          "Name": "IX_ModerationReports_AssignedToUserId",
+          "IsUnique": false,
+          "ColumnName": "AssignedToUserId",
+          "KeyOrdinal": 1,
+          "FilterDefinition": null
+        },
+        {
+          "Name": "IX_ModerationReports_CommentId",
+          "IsUnique": false,
+          "ColumnName": "CommentId",
+          "KeyOrdinal": 1,
+          "FilterDefinition": null
+        },
+        {
+          "Name": "IX_ModerationReports_ReporterUserId",
+          "IsUnique": false,
+          "ColumnName": "ReporterUserId",
+          "KeyOrdinal": 1,
+          "FilterDefinition": null
+        },
+        {
+          "Name": "IX_ModerationReports_ReviewId",
+          "IsUnique": false,
+          "ColumnName": "ReviewId",
+          "KeyOrdinal": 1,
+          "FilterDefinition": null
+        },
+        {
+          "Name": "PK_ModerationReports",
+          "IsUnique": true,
+          "ColumnName": "Id",
+          "KeyOrdinal": 1,
+          "FilterDefinition": null
+        }
+      ],
+      "Checks": [
+        {
+          "Name": "CK_ModerationReports_OneTarget",
+          "Definition": "((case when [ReviewId] IS NULL then (0) else (1) end+case when [CommentId] IS NULL then (0) else (1) end)=(1))"
+        }
+      ],
+      "Rows": 8
+    },
+    {
+      "Name": "OrderItems",
+      "Schema": "dbo",
+      "Columns": [
+        {
+          "Name": "Id",
+          "Type": "bigint",
+          "MaxLength": 8,
+          "Precision": 19,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": true,
+          "DefaultValue": null,
+          "IsPrimaryKey": true
+        },
+        {
+          "Name": "OrderId",
+          "Type": "bigint",
+          "MaxLength": 8,
+          "Precision": 19,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "BookId",
+          "Type": "int",
+          "MaxLength": 4,
+          "Precision": 10,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "TitleSnapshot",
+          "Type": "nvarchar",
+          "MaxLength": 1000,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "SkuSnapshot",
+          "Type": "nvarchar",
+          "MaxLength": 100,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "UnitPriceSnapshot",
+          "Type": "decimal",
+          "MaxLength": 9,
+          "Precision": 18,
+          "Scale": 2,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "Quantity",
+          "Type": "int",
+          "MaxLength": 4,
+          "Precision": 10,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        }
+      ],
+      "ForeignKeys": [
+        {
+          "Name": "FK_OrderItems_Books_BookId",
+          "ColumnName": "BookId",
+          "TargetTable": "Books",
+          "TargetColumn": "Id",
+          "DeleteAction": "NO_ACTION"
+        },
+        {
+          "Name": "FK_OrderItems_Orders_OrderId",
+          "ColumnName": "OrderId",
+          "TargetTable": "Orders",
+          "TargetColumn": "Id",
+          "DeleteAction": "NO_ACTION"
+        }
+      ],
+      "Indexes": [
+        {
+          "Name": "IX_OrderItems_BookId",
+          "IsUnique": false,
+          "ColumnName": "BookId",
+          "KeyOrdinal": 1,
+          "FilterDefinition": null
+        },
+        {
+          "Name": "IX_OrderItems_OrderId_BookId",
+          "IsUnique": true,
+          "ColumnName": "OrderId",
+          "KeyOrdinal": 1,
+          "FilterDefinition": null
+        },
+        {
+          "Name": "IX_OrderItems_OrderId_BookId",
+          "IsUnique": true,
+          "ColumnName": "BookId",
+          "KeyOrdinal": 2,
+          "FilterDefinition": null
+        },
+        {
+          "Name": "PK_OrderItems",
+          "IsUnique": true,
+          "ColumnName": "Id",
+          "KeyOrdinal": 1,
+          "FilterDefinition": null
+        }
+      ],
+      "Checks": [
+        {
+          "Name": "CK_OrderItems_Quantity",
+          "Definition": "([Quantity]>(0) AND [UnitPriceSnapshot]>=(0))"
+        }
+      ],
+      "Rows": 14
+    },
+    {
+      "Name": "Orders",
+      "Schema": "dbo",
+      "Columns": [
+        {
+          "Name": "Id",
+          "Type": "bigint",
+          "MaxLength": 8,
+          "Precision": 19,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": true,
+          "DefaultValue": null,
+          "IsPrimaryKey": true
+        },
+        {
+          "Name": "Code",
+          "Type": "nvarchar",
+          "MaxLength": 64,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "UserId",
+          "Type": "nvarchar",
+          "MaxLength": 900,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "ReceiverName",
+          "Type": "nvarchar",
+          "MaxLength": 200,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "ReceiverPhone",
+          "Type": "nvarchar",
+          "MaxLength": 60,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "ReceiverEmail",
+          "Type": "nvarchar",
+          "MaxLength": 512,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": true,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "AddressSnapshot",
+          "Type": "nvarchar",
+          "MaxLength": 2000,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "Note",
+          "Type": "nvarchar",
+          "MaxLength": 1000,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": true,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "OrderStatus",
+          "Type": "nvarchar",
+          "MaxLength": 40,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "PaymentMethod",
+          "Type": "nvarchar",
+          "MaxLength": 20,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "PaymentStatus",
+          "Type": "nvarchar",
+          "MaxLength": 48,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "Subtotal",
+          "Type": "decimal",
+          "MaxLength": 9,
+          "Precision": 18,
+          "Scale": 2,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "ShippingFee",
+          "Type": "decimal",
+          "MaxLength": 9,
+          "Precision": 18,
+          "Scale": 2,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "UsedPoints",
+          "Type": "bigint",
+          "MaxLength": 8,
+          "Precision": 19,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "PointValueVnd",
+          "Type": "int",
+          "MaxLength": 4,
+          "Precision": 10,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "EarnVndPerPoint",
+          "Type": "int",
+          "MaxLength": 4,
+          "Precision": 10,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "MaxPointDiscountPercent",
+          "Type": "int",
+          "MaxLength": 4,
+          "Precision": 10,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "PointDiscountAmount",
+          "Type": "decimal",
+          "MaxLength": 9,
+          "Precision": 18,
+          "Scale": 2,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "TotalAmount",
+          "Type": "decimal",
+          "MaxLength": 9,
+          "Precision": 18,
+          "Scale": 2,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "Currency",
+          "Type": "nvarchar",
+          "MaxLength": 6,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "CreatedAt",
+          "Type": "datetime2",
+          "MaxLength": 8,
+          "Precision": 27,
+          "Scale": 7,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "UpdatedAt",
+          "Type": "datetime2",
+          "MaxLength": 8,
+          "Precision": 27,
+          "Scale": 7,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "Version",
+          "Type": "int",
+          "MaxLength": 4,
+          "Precision": 10,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "CouponDiscountAmount",
+          "Type": "decimal",
+          "MaxLength": 9,
+          "Precision": 18,
+          "Scale": 2,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": "((0.0))",
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "DiscountCode",
+          "Type": "nvarchar",
+          "MaxLength": 64,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": true,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        }
+      ],
+      "ForeignKeys": [
+        {
+          "Name": "FK_Orders_AspNetUsers_UserId",
+          "ColumnName": "UserId",
+          "TargetTable": "AspNetUsers",
+          "TargetColumn": "Id",
+          "DeleteAction": "NO_ACTION"
+        }
+      ],
+      "Indexes": [
+        {
+          "Name": "IX_Orders_Code",
+          "IsUnique": true,
+          "ColumnName": "Code",
+          "KeyOrdinal": 1,
+          "FilterDefinition": null
+        },
+        {
+          "Name": "IX_Orders_UserId",
+          "IsUnique": false,
+          "ColumnName": "UserId",
+          "KeyOrdinal": 1,
+          "FilterDefinition": null
+        },
+        {
+          "Name": "PK_Orders",
+          "IsUnique": true,
+          "ColumnName": "Id",
+          "KeyOrdinal": 1,
+          "FilterDefinition": null
+        }
+      ],
+      "Checks": [
+        {
+          "Name": "CK_Orders_Amounts",
+          "Definition": "([Subtotal]>=(0) AND [ShippingFee]>=(0) AND [UsedPoints]>=(0) AND [PointDiscountAmount]>=(0) AND [CouponDiscountAmount]>=(0) AND [TotalAmount]=((([Subtotal]+[ShippingFee])-[PointDiscountAmount])-[CouponDiscountAmount]))"
+        }
+      ],
+      "Rows": 13
+    },
+    {
+      "Name": "OrderStatusHistories",
+      "Schema": "dbo",
+      "Columns": [
+        {
+          "Name": "Id",
+          "Type": "bigint",
+          "MaxLength": 8,
+          "Precision": 19,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": true,
+          "DefaultValue": null,
+          "IsPrimaryKey": true
+        },
+        {
+          "Name": "OrderId",
+          "Type": "bigint",
+          "MaxLength": 8,
+          "Precision": 19,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "ActorUserId",
+          "Type": "nvarchar",
+          "MaxLength": 900,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "FromStatus",
+          "Type": "nvarchar",
+          "MaxLength": 40,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": true,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "ToStatus",
+          "Type": "nvarchar",
+          "MaxLength": 40,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "Reason",
+          "Type": "nvarchar",
+          "MaxLength": 1000,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": true,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "CreatedAt",
+          "Type": "datetime2",
+          "MaxLength": 8,
+          "Precision": 27,
+          "Scale": 7,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        }
+      ],
+      "ForeignKeys": [
+        {
+          "Name": "FK_OrderStatusHistories_AspNetUsers_ActorUserId",
+          "ColumnName": "ActorUserId",
+          "TargetTable": "AspNetUsers",
+          "TargetColumn": "Id",
+          "DeleteAction": "NO_ACTION"
+        },
+        {
+          "Name": "FK_OrderStatusHistories_Orders_OrderId",
+          "ColumnName": "OrderId",
+          "TargetTable": "Orders",
+          "TargetColumn": "Id",
+          "DeleteAction": "NO_ACTION"
+        }
+      ],
+      "Indexes": [
+        {
+          "Name": "IX_OrderStatusHistories_ActorUserId",
+          "IsUnique": false,
+          "ColumnName": "ActorUserId",
+          "KeyOrdinal": 1,
+          "FilterDefinition": null
+        },
+        {
+          "Name": "IX_OrderStatusHistories_OrderId",
+          "IsUnique": false,
+          "ColumnName": "OrderId",
+          "KeyOrdinal": 1,
+          "FilterDefinition": null
+        },
+        {
+          "Name": "PK_OrderStatusHistories",
+          "IsUnique": true,
+          "ColumnName": "Id",
+          "KeyOrdinal": 1,
+          "FilterDefinition": null
+        }
+      ],
+      "Checks": [],
+      "Rows": 38
+    },
+    {
+      "Name": "PaymentTransactions",
+      "Schema": "dbo",
+      "Columns": [
+        {
+          "Name": "Id",
+          "Type": "bigint",
+          "MaxLength": 8,
+          "Precision": 19,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": true,
+          "DefaultValue": null,
+          "IsPrimaryKey": true
+        },
+        {
+          "Name": "OrderId",
+          "Type": "bigint",
+          "MaxLength": 8,
+          "Precision": 19,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "MerchantReference",
+          "Type": "nvarchar",
+          "MaxLength": 128,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "Method",
+          "Type": "nvarchar",
+          "MaxLength": 20,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "Amount",
+          "Type": "decimal",
+          "MaxLength": 9,
+          "Precision": 18,
+          "Scale": 2,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "Currency",
+          "Type": "nvarchar",
+          "MaxLength": 6,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "Status",
+          "Type": "nvarchar",
+          "MaxLength": 32,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "ProviderTransactionNo",
+          "Type": "nvarchar",
+          "MaxLength": 200,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": true,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "ResponseCode",
+          "Type": "nvarchar",
+          "MaxLength": 20,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": true,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "CreatedAt",
+          "Type": "datetime2",
+          "MaxLength": 8,
+          "Precision": 27,
+          "Scale": 7,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "VerifiedAt",
+          "Type": "datetime2",
+          "MaxLength": 8,
+          "Precision": 27,
+          "Scale": 7,
+          "Nullable": true,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "ConfirmedByUserId",
+          "Type": "nvarchar",
+          "MaxLength": 900,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": true,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "Version",
+          "Type": "int",
+          "MaxLength": 4,
+          "Precision": 10,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        }
+      ],
+      "ForeignKeys": [
+        {
+          "Name": "FK_PaymentTransactions_AspNetUsers_ConfirmedByUserId",
+          "ColumnName": "ConfirmedByUserId",
+          "TargetTable": "AspNetUsers",
+          "TargetColumn": "Id",
+          "DeleteAction": "NO_ACTION"
+        },
+        {
+          "Name": "FK_PaymentTransactions_Orders_OrderId",
+          "ColumnName": "OrderId",
+          "TargetTable": "Orders",
+          "TargetColumn": "Id",
+          "DeleteAction": "NO_ACTION"
+        }
+      ],
+      "Indexes": [
+        {
+          "Name": "IX_PaymentTransactions_ConfirmedByUserId",
+          "IsUnique": false,
+          "ColumnName": "ConfirmedByUserId",
+          "KeyOrdinal": 1,
+          "FilterDefinition": null
+        },
+        {
+          "Name": "IX_PaymentTransactions_MerchantReference",
+          "IsUnique": true,
+          "ColumnName": "MerchantReference",
+          "KeyOrdinal": 1,
+          "FilterDefinition": null
+        },
+        {
+          "Name": "IX_PaymentTransactions_Method_ProviderTransactionNo",
+          "IsUnique": true,
+          "ColumnName": "Method",
+          "KeyOrdinal": 1,
+          "FilterDefinition": "([ProviderTransactionNo] IS NOT NULL)"
+        },
+        {
+          "Name": "IX_PaymentTransactions_Method_ProviderTransactionNo",
+          "IsUnique": true,
+          "ColumnName": "ProviderTransactionNo",
+          "KeyOrdinal": 2,
+          "FilterDefinition": "([ProviderTransactionNo] IS NOT NULL)"
+        },
+        {
+          "Name": "IX_PaymentTransactions_OrderId",
+          "IsUnique": false,
+          "ColumnName": "OrderId",
+          "KeyOrdinal": 1,
+          "FilterDefinition": null
+        },
+        {
+          "Name": "PK_PaymentTransactions",
+          "IsUnique": true,
+          "ColumnName": "Id",
+          "KeyOrdinal": 1,
+          "FilterDefinition": null
+        }
+      ],
+      "Checks": [],
+      "Rows": 8
+    },
+    {
+      "Name": "PointAccounts",
+      "Schema": "dbo",
+      "Columns": [
+        {
+          "Name": "UserId",
+          "Type": "nvarchar",
+          "MaxLength": 900,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": true
+        },
+        {
+          "Name": "Balance",
+          "Type": "bigint",
+          "MaxLength": 8,
+          "Precision": 19,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "Version",
+          "Type": "int",
+          "MaxLength": 4,
+          "Precision": 10,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "UpdatedAt",
+          "Type": "datetime2",
+          "MaxLength": 8,
+          "Precision": 27,
+          "Scale": 7,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        }
+      ],
+      "ForeignKeys": [
+        {
+          "Name": "FK_PointAccounts_AspNetUsers_UserId",
+          "ColumnName": "UserId",
+          "TargetTable": "AspNetUsers",
+          "TargetColumn": "Id",
+          "DeleteAction": "NO_ACTION"
+        }
+      ],
+      "Indexes": [
+        {
+          "Name": "PK_PointAccounts",
+          "IsUnique": true,
+          "ColumnName": "UserId",
+          "KeyOrdinal": 1,
+          "FilterDefinition": null
+        }
+      ],
+      "Checks": [
+        {
+          "Name": "CK_PointAccounts_Balance",
+          "Definition": "([Balance]>=(0))"
+        }
+      ],
+      "Rows": 16
+    },
+    {
+      "Name": "PointTransactions",
+      "Schema": "dbo",
+      "Columns": [
+        {
+          "Name": "Id",
+          "Type": "bigint",
+          "MaxLength": 8,
+          "Precision": 19,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": true,
+          "DefaultValue": null,
+          "IsPrimaryKey": true
+        },
+        {
+          "Name": "UserId",
+          "Type": "nvarchar",
+          "MaxLength": 900,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "OrderId",
+          "Type": "bigint",
+          "MaxLength": 8,
+          "Precision": 19,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "Kind",
+          "Type": "nvarchar",
+          "MaxLength": 40,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "Delta",
+          "Type": "bigint",
+          "MaxLength": 8,
+          "Precision": 19,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "BalanceAfter",
+          "Type": "bigint",
+          "MaxLength": 8,
+          "Precision": 19,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "ActorUserId",
+          "Type": "nvarchar",
+          "MaxLength": 900,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": true,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "CreatedAt",
+          "Type": "datetime2",
+          "MaxLength": 8,
+          "Precision": 27,
+          "Scale": 7,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        }
+      ],
+      "ForeignKeys": [
+        {
+          "Name": "FK_PointTransactions_AspNetUsers_ActorUserId",
+          "ColumnName": "ActorUserId",
+          "TargetTable": "AspNetUsers",
+          "TargetColumn": "Id",
+          "DeleteAction": "NO_ACTION"
+        },
+        {
+          "Name": "FK_PointTransactions_Orders_OrderId",
+          "ColumnName": "OrderId",
+          "TargetTable": "Orders",
+          "TargetColumn": "Id",
+          "DeleteAction": "NO_ACTION"
+        },
+        {
+          "Name": "FK_PointTransactions_PointAccounts_UserId",
+          "ColumnName": "UserId",
+          "TargetTable": "PointAccounts",
+          "TargetColumn": "UserId",
+          "DeleteAction": "NO_ACTION"
+        }
+      ],
+      "Indexes": [
+        {
+          "Name": "IX_PointTransactions_ActorUserId",
+          "IsUnique": false,
+          "ColumnName": "ActorUserId",
+          "KeyOrdinal": 1,
+          "FilterDefinition": null
+        },
+        {
+          "Name": "IX_PointTransactions_OrderId_Kind",
+          "IsUnique": true,
+          "ColumnName": "OrderId",
+          "KeyOrdinal": 1,
+          "FilterDefinition": null
+        },
+        {
+          "Name": "IX_PointTransactions_OrderId_Kind",
+          "IsUnique": true,
+          "ColumnName": "Kind",
+          "KeyOrdinal": 2,
+          "FilterDefinition": null
+        },
+        {
+          "Name": "IX_PointTransactions_UserId",
+          "IsUnique": false,
+          "ColumnName": "UserId",
+          "KeyOrdinal": 1,
+          "FilterDefinition": null
+        },
+        {
+          "Name": "PK_PointTransactions",
+          "IsUnique": true,
+          "ColumnName": "Id",
+          "KeyOrdinal": 1,
+          "FilterDefinition": null
+        }
+      ],
+      "Checks": [],
+      "Rows": 9
+    },
+    {
+      "Name": "Publishers",
+      "Schema": "dbo",
+      "Columns": [
+        {
+          "Name": "Id",
+          "Type": "int",
+          "MaxLength": 4,
+          "Precision": 10,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": true,
+          "DefaultValue": null,
+          "IsPrimaryKey": true
+        },
+        {
+          "Name": "Name",
+          "Type": "nvarchar",
+          "MaxLength": 400,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        }
+      ],
+      "ForeignKeys": [],
+      "Indexes": [
+        {
+          "Name": "IX_Publishers_Name",
+          "IsUnique": true,
+          "ColumnName": "Name",
+          "KeyOrdinal": 1,
+          "FilterDefinition": null
+        },
+        {
+          "Name": "PK_Publishers",
+          "IsUnique": true,
+          "ColumnName": "Id",
+          "KeyOrdinal": 1,
+          "FilterDefinition": null
+        }
+      ],
+      "Checks": [],
+      "Rows": 11
+    },
+    {
+      "Name": "ReadingListItems",
+      "Schema": "dbo",
+      "Columns": [
+        {
+          "Name": "Id",
+          "Type": "bigint",
+          "MaxLength": 8,
+          "Precision": 19,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": true,
+          "DefaultValue": null,
+          "IsPrimaryKey": true
+        },
+        {
+          "Name": "ReadingListId",
+          "Type": "bigint",
+          "MaxLength": 8,
+          "Precision": 19,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "BookId",
+          "Type": "int",
+          "MaxLength": 4,
+          "Precision": 10,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "AddedAt",
+          "Type": "datetime2",
+          "MaxLength": 8,
+          "Precision": 27,
+          "Scale": 7,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        }
+      ],
+      "ForeignKeys": [
+        {
+          "Name": "FK_ReadingListItems_Books_BookId",
+          "ColumnName": "BookId",
+          "TargetTable": "Books",
+          "TargetColumn": "Id",
+          "DeleteAction": "NO_ACTION"
+        },
+        {
+          "Name": "FK_ReadingListItems_ReadingLists_ReadingListId",
+          "ColumnName": "ReadingListId",
+          "TargetTable": "ReadingLists",
+          "TargetColumn": "Id",
+          "DeleteAction": "NO_ACTION"
+        }
+      ],
+      "Indexes": [
+        {
+          "Name": "IX_ReadingListItems_BookId",
+          "IsUnique": false,
+          "ColumnName": "BookId",
+          "KeyOrdinal": 1,
+          "FilterDefinition": null
+        },
+        {
+          "Name": "IX_ReadingListItems_ReadingListId_BookId",
+          "IsUnique": true,
+          "ColumnName": "ReadingListId",
+          "KeyOrdinal": 1,
+          "FilterDefinition": null
+        },
+        {
+          "Name": "IX_ReadingListItems_ReadingListId_BookId",
+          "IsUnique": true,
+          "ColumnName": "BookId",
+          "KeyOrdinal": 2,
+          "FilterDefinition": null
+        },
+        {
+          "Name": "PK_ReadingListItems",
+          "IsUnique": true,
+          "ColumnName": "Id",
+          "KeyOrdinal": 1,
+          "FilterDefinition": null
+        }
+      ],
+      "Checks": [],
+      "Rows": 3
+    },
+    {
+      "Name": "ReadingLists",
+      "Schema": "dbo",
+      "Columns": [
+        {
+          "Name": "Id",
+          "Type": "bigint",
+          "MaxLength": 8,
+          "Precision": 19,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": true,
+          "DefaultValue": null,
+          "IsPrimaryKey": true
+        },
+        {
+          "Name": "UserId",
+          "Type": "nvarchar",
+          "MaxLength": 900,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "Name",
+          "Type": "nvarchar",
+          "MaxLength": 200,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "IsPublic",
+          "Type": "bit",
+          "MaxLength": 1,
+          "Precision": 1,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "CreatedAt",
+          "Type": "datetime2",
+          "MaxLength": 8,
+          "Precision": 27,
+          "Scale": 7,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        }
+      ],
+      "ForeignKeys": [
+        {
+          "Name": "FK_ReadingLists_AspNetUsers_UserId",
+          "ColumnName": "UserId",
+          "TargetTable": "AspNetUsers",
+          "TargetColumn": "Id",
+          "DeleteAction": "NO_ACTION"
+        }
+      ],
+      "Indexes": [
+        {
+          "Name": "IX_ReadingLists_UserId",
+          "IsUnique": false,
+          "ColumnName": "UserId",
+          "KeyOrdinal": 1,
+          "FilterDefinition": null
+        },
+        {
+          "Name": "PK_ReadingLists",
+          "IsUnique": true,
+          "ColumnName": "Id",
+          "KeyOrdinal": 1,
+          "FilterDefinition": null
+        }
+      ],
+      "Checks": [],
+      "Rows": 3
+    },
+    {
+      "Name": "RefundCases",
+      "Schema": "dbo",
+      "Columns": [
+        {
+          "Name": "Id",
+          "Type": "bigint",
+          "MaxLength": 8,
+          "Precision": 19,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": true,
+          "DefaultValue": null,
+          "IsPrimaryKey": true
+        },
+        {
+          "Name": "OrderId",
+          "Type": "bigint",
+          "MaxLength": 8,
+          "Precision": 19,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "PaymentTransactionId",
+          "Type": "bigint",
+          "MaxLength": 8,
+          "Precision": 19,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "CancellationRequestId",
+          "Type": "bigint",
+          "MaxLength": 8,
+          "Precision": 19,
+          "Scale": 0,
+          "Nullable": true,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "Amount",
+          "Type": "decimal",
+          "MaxLength": 9,
+          "Precision": 18,
+          "Scale": 2,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "Reason",
+          "Type": "nvarchar",
+          "MaxLength": 1000,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "Status",
+          "Type": "nvarchar",
+          "MaxLength": 48,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "CreatedAt",
+          "Type": "datetime2",
+          "MaxLength": 8,
+          "Precision": 27,
+          "Scale": 7,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "HandledByUserId",
+          "Type": "nvarchar",
+          "MaxLength": 900,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": true,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "HandledAt",
+          "Type": "datetime2",
+          "MaxLength": 8,
+          "Precision": 27,
+          "Scale": 7,
+          "Nullable": true,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "ResolutionReference",
+          "Type": "nvarchar",
+          "MaxLength": 400,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": true,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "ResolutionNote",
+          "Type": "nvarchar",
+          "MaxLength": 2000,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": true,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        }
+      ],
+      "ForeignKeys": [
+        {
+          "Name": "FK_RefundCases_AspNetUsers_HandledByUserId",
+          "ColumnName": "HandledByUserId",
+          "TargetTable": "AspNetUsers",
+          "TargetColumn": "Id",
+          "DeleteAction": "NO_ACTION"
+        },
+        {
+          "Name": "FK_RefundCases_CancellationRequests_CancellationRequestId",
+          "ColumnName": "CancellationRequestId",
+          "TargetTable": "CancellationRequests",
+          "TargetColumn": "Id",
+          "DeleteAction": "NO_ACTION"
+        },
+        {
+          "Name": "FK_RefundCases_Orders_OrderId",
+          "ColumnName": "OrderId",
+          "TargetTable": "Orders",
+          "TargetColumn": "Id",
+          "DeleteAction": "NO_ACTION"
+        },
+        {
+          "Name": "FK_RefundCases_PaymentTransactions_PaymentTransactionId",
+          "ColumnName": "PaymentTransactionId",
+          "TargetTable": "PaymentTransactions",
+          "TargetColumn": "Id",
+          "DeleteAction": "NO_ACTION"
+        }
+      ],
+      "Indexes": [
+        {
+          "Name": "IX_RefundCases_CancellationRequestId",
+          "IsUnique": false,
+          "ColumnName": "CancellationRequestId",
+          "KeyOrdinal": 1,
+          "FilterDefinition": null
+        },
+        {
+          "Name": "IX_RefundCases_HandledByUserId",
+          "IsUnique": false,
+          "ColumnName": "HandledByUserId",
+          "KeyOrdinal": 1,
+          "FilterDefinition": null
+        },
+        {
+          "Name": "IX_RefundCases_OrderId",
+          "IsUnique": false,
+          "ColumnName": "OrderId",
+          "KeyOrdinal": 1,
+          "FilterDefinition": null
+        },
+        {
+          "Name": "IX_RefundCases_PaymentTransactionId",
+          "IsUnique": true,
+          "ColumnName": "PaymentTransactionId",
+          "KeyOrdinal": 1,
+          "FilterDefinition": null
+        },
+        {
+          "Name": "PK_RefundCases",
+          "IsUnique": true,
+          "ColumnName": "Id",
+          "KeyOrdinal": 1,
+          "FilterDefinition": null
+        }
+      ],
+      "Checks": [],
+      "Rows": 0
+    },
+    {
+      "Name": "ReviewLikes",
+      "Schema": "dbo",
+      "Columns": [
+        {
+          "Name": "UserId",
+          "Type": "nvarchar",
+          "MaxLength": 900,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": true
+        },
+        {
+          "Name": "ReviewId",
+          "Type": "bigint",
+          "MaxLength": 8,
+          "Precision": 19,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": true
+        },
+        {
+          "Name": "CreatedAt",
+          "Type": "datetime2",
+          "MaxLength": 8,
+          "Precision": 27,
+          "Scale": 7,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        }
+      ],
+      "ForeignKeys": [
+        {
+          "Name": "FK_ReviewLikes_AspNetUsers_UserId",
+          "ColumnName": "UserId",
+          "TargetTable": "AspNetUsers",
+          "TargetColumn": "Id",
+          "DeleteAction": "NO_ACTION"
+        },
+        {
+          "Name": "FK_ReviewLikes_BookReviews_ReviewId",
+          "ColumnName": "ReviewId",
+          "TargetTable": "BookReviews",
+          "TargetColumn": "Id",
+          "DeleteAction": "NO_ACTION"
+        }
+      ],
+      "Indexes": [
+        {
+          "Name": "IX_ReviewLikes_ReviewId",
+          "IsUnique": false,
+          "ColumnName": "ReviewId",
+          "KeyOrdinal": 1,
+          "FilterDefinition": null
+        },
+        {
+          "Name": "PK_ReviewLikes",
+          "IsUnique": true,
+          "ColumnName": "UserId",
+          "KeyOrdinal": 1,
+          "FilterDefinition": null
+        },
+        {
+          "Name": "PK_ReviewLikes",
+          "IsUnique": true,
+          "ColumnName": "ReviewId",
+          "KeyOrdinal": 2,
+          "FilterDefinition": null
+        }
+      ],
+      "Checks": [],
+      "Rows": 2
+    },
+    {
+      "Name": "ShippingAddresses",
+      "Schema": "dbo",
+      "Columns": [
+        {
+          "Name": "Id",
+          "Type": "bigint",
+          "MaxLength": 8,
+          "Precision": 19,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": true,
+          "DefaultValue": null,
+          "IsPrimaryKey": true
+        },
+        {
+          "Name": "UserId",
+          "Type": "nvarchar",
+          "MaxLength": 900,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "ReceiverName",
+          "Type": "nvarchar",
+          "MaxLength": 200,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "ReceiverPhone",
+          "Type": "nvarchar",
+          "MaxLength": 60,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "Address",
+          "Type": "nvarchar",
+          "MaxLength": 2000,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        },
+        {
+          "Name": "IsDefault",
+          "Type": "bit",
+          "MaxLength": 1,
+          "Precision": 1,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        }
+      ],
+      "ForeignKeys": [
+        {
+          "Name": "FK_ShippingAddresses_AspNetUsers_UserId",
+          "ColumnName": "UserId",
+          "TargetTable": "AspNetUsers",
+          "TargetColumn": "Id",
+          "DeleteAction": "NO_ACTION"
+        }
+      ],
+      "Indexes": [
+        {
+          "Name": "IX_ShippingAddresses_Default",
+          "IsUnique": true,
+          "ColumnName": "UserId",
+          "KeyOrdinal": 1,
+          "FilterDefinition": "([IsDefault]=(1))"
+        },
+        {
+          "Name": "IX_ShippingAddresses_UserId",
+          "IsUnique": false,
+          "ColumnName": "UserId",
+          "KeyOrdinal": 1,
+          "FilterDefinition": null
+        },
+        {
+          "Name": "PK_ShippingAddresses",
+          "IsUnique": true,
+          "ColumnName": "Id",
+          "KeyOrdinal": 1,
+          "FilterDefinition": null
+        }
+      ],
+      "Checks": [],
+      "Rows": 4
+    },
+    {
+      "Name": "UserFollows",
+      "Schema": "dbo",
+      "Columns": [
+        {
+          "Name": "FollowerUserId",
+          "Type": "nvarchar",
+          "MaxLength": 900,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": true
+        },
+        {
+          "Name": "FollowedUserId",
+          "Type": "nvarchar",
+          "MaxLength": 900,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": true
+        },
+        {
+          "Name": "CreatedAt",
+          "Type": "datetime2",
+          "MaxLength": 8,
+          "Precision": 27,
+          "Scale": 7,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        }
+      ],
+      "ForeignKeys": [
+        {
+          "Name": "FK_UserFollows_AspNetUsers_FollowedUserId",
+          "ColumnName": "FollowedUserId",
+          "TargetTable": "AspNetUsers",
+          "TargetColumn": "Id",
+          "DeleteAction": "NO_ACTION"
+        },
+        {
+          "Name": "FK_UserFollows_AspNetUsers_FollowerUserId",
+          "ColumnName": "FollowerUserId",
+          "TargetTable": "AspNetUsers",
+          "TargetColumn": "Id",
+          "DeleteAction": "NO_ACTION"
+        }
+      ],
+      "Indexes": [
+        {
+          "Name": "IX_UserFollows_FollowedUserId",
+          "IsUnique": false,
+          "ColumnName": "FollowedUserId",
+          "KeyOrdinal": 1,
+          "FilterDefinition": null
+        },
+        {
+          "Name": "PK_UserFollows",
+          "IsUnique": true,
+          "ColumnName": "FollowerUserId",
+          "KeyOrdinal": 1,
+          "FilterDefinition": null
+        },
+        {
+          "Name": "PK_UserFollows",
+          "IsUnique": true,
+          "ColumnName": "FollowedUserId",
+          "KeyOrdinal": 2,
+          "FilterDefinition": null
+        }
+      ],
+      "Checks": [],
+      "Rows": 1
+    },
+    {
+      "Name": "UserProfiles",
+      "Schema": "dbo",
+      "Columns": [
+        {
+          "Name": "UserId",
+          "Type": "nvarchar",
+          "MaxLength": 900,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": true
+        },
+        {
+          "Name": "DisplayName",
+          "Type": "nvarchar",
+          "MaxLength": 200,
+          "Precision": 0,
+          "Scale": 0,
+          "Nullable": false,
+          "IsIdentity": false,
+          "DefaultValue": null,
+          "IsPrimaryKey": false
+        }
+      ],
+      "ForeignKeys": [
+        {
+          "Name": "FK_UserProfiles_AspNetUsers_UserId",
+          "ColumnName": "UserId",
+          "TargetTable": "AspNetUsers",
+          "TargetColumn": "Id",
+          "DeleteAction": "NO_ACTION"
+        }
+      ],
+      "Indexes": [
+        {
+          "Name": "PK_UserProfiles",
+          "IsUnique": true,
+          "ColumnName": "UserId",
+          "KeyOrdinal": 1,
+          "FilterDefinition": null
+        }
+      ],
+      "Checks": [],
+      "Rows": 4
+    }
+  ]
+}

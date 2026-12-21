@@ -5,5 +5,20 @@
       "maxFindings": 5,
       "maxChars": 8000
     }
+  },
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "files": [
+          "artifacts/remote-review-20261220/main-791a7d2/ProjectContext/Unconfirmed/Code giao dien/src/index.css"
+        ],
+        "createdAt": "2026-12-20T09:15:21.042Z",
+        "reason": "Agent review: Google Fonts import belongs to the same unchanged reference mockup in the origin/main 791a7d2 audit snapshot; preserve this historical source."
+      }
+    ]
   }
 }

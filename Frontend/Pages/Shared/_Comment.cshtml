@@ -1,0 +1,48 @@
+@model BookUs.Frontend.Models.CommentViewModel
+<article class="ui-comment @(Model.Comment.ParentCommentId is null ? "" : "ui-comment-reply")">
+    <p><strong><span>@Model.AuthorName</span></strong>
+    @if (Model.ReplyToName is not null) { <span>trả lời @Model.ReplyToName</span> }
+    </p>
+    <p style="white-space:pre-wrap">@Model.Comment.Content</p>
+    <p>@Model.LikeCount lượt thích</p>
+    @if (Model.ViewerId is not null)
+    {
+        <form method="post" asp-page-handler="Like" asp-route-id="@Model.BookId">
+            <input type="hidden" name="kind" value="comment" />
+            <input type="hidden" name="targetId" value="@Model.Comment.Id" />
+            
+            <button name="liked" value="true">Thích bình luận</button><button name="liked" value="false">Bỏ thích bình luận</button>
+        </form>
+        <details><summary>Trả lời</summary>
+            <form method="post" asp-page-handler="Comment" asp-route-id="@Model.BookId">
+                <input type="hidden" name="reviewId" value="@Model.Comment.ReviewId" />
+                <input type="hidden" name="replyToCommentId" value="@Model.Comment.Id" />
+                <label>Nội dung trả lời <textarea name="content" maxlength="2000" required></textarea></label>
+                <button type="submit">Gửi trả lời</button>
+            </form>
+        </details>
+        <details><summary>Báo cáo bình luận</summary>
+            <form method="post" asp-page-handler="Report" asp-route-id="@Model.BookId">
+                <input type="hidden" name="kind" value="comment" />
+                <input type="hidden" name="targetId" value="@Model.Comment.Id" />
+                <label>Lý do <select name="reasonCode" required><option value="">Chọn lý do</option><option value="Spam">Spam</option><option value="Abuse">Quấy rối</option><option value="Hate">Thù ghét</option><option value="Spoiler">Tiết lộ tình tiết quan trọng (spoiler)</option><option value="Other">Khác</option></select></label>
+                <label>Mô tả thêm <textarea name="description" maxlength="1000"></textarea></label>
+                <button type="submit">Gửi báo cáo</button>
+            </form>
+        </details>
+        @if (Model.ViewerId == Model.Comment.UserId)
+        {
+            <details><summary>Sửa bình luận</summary>
+                <form method="post" asp-page-handler="EditComment" asp-route-id="@Model.BookId">
+                    <input type="hidden" name="commentId" value="@Model.Comment.Id" />
+                    <label>Nội dung <textarea name="content" maxlength="2000" required>@Model.Comment.Content</textarea></label>
+                    <button type="submit">Lưu</button>
+                </form>
+            </details>
+            <form method="post" asp-page-handler="DeleteComment" asp-route-id="@Model.BookId" onsubmit="return confirm('Xóa bình luận này?')">
+                <input type="hidden" name="commentId" value="@Model.Comment.Id" />
+                <button type="submit">Xóa bình luận</button>
+            </form>
+        }
+    }
+</article>

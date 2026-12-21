@@ -1,0 +1,6 @@
+@page
+@model BookUs.Frontend.Pages.Orders.PaymentReturnModel
+@{ViewData["Title"]="Kết quả thanh toán";}
+<section class="ui-panel"><h1>Kết quả thanh toán</h1><p>@Model.Message</p>
+@if(Model.Order is not null){<dl class="ui-definition"><dt>Mã đơn</dt><dd>@Model.Order.Code</dd><dt>Phương thức</dt><dd>@Model.Order.PaymentMethod</dd><dt>Trạng thái thanh toán được BookUs ghi nhận</dt><dd>@BookUs.Frontend.Presentation.OrderLabels.Payment(Model.Order.PaymentStatus)</dd></dl><a asp-page="Details" asp-route-id="@Model.Order.Id">Chi tiết và thử lại khi đủ điều kiện</a>}
+<p>Xác minh dữ liệu trả về không thay thế xác nhận thanh toán của đơn. Hãy xem trạng thái đơn được BookUs ghi nhận.</p><a asp-page="Index">Đơn hàng của tôi</a></section>

@@ -1,0 +1,39 @@
+@model (int Current, int Total, Func<int, string> PageUrl)
+
+<nav class="pagination" aria-label="Phân trang sách">
+    @if (Model.Current > 3)
+    {
+        <a href="@Model.PageUrl(1)" aria-label="Trang đầu">«</a>
+    }
+    @if (Model.Current > 1)
+    {
+        <a href="@Model.PageUrl(Model.Current - 1)" aria-label="Trang trước">‹</a>
+    }
+    else
+    {
+        <span class="disabled" aria-hidden="true">‹</span>
+    }
+    @for (var page = Math.Max(1, Model.Current - 2); page <= Math.Min(Model.Total, Model.Current + 2); page++)
+    {
+        if (page == Model.Current)
+        {
+            <span class="active" aria-current="page">@(page)</span>
+        }
+        else
+        {
+            <a href="@Model.PageUrl(page)">@(page)</a>
+        }
+    }
+    @if (Model.Current < Model.Total)
+    {
+        <a href="@Model.PageUrl(Model.Current + 1)" aria-label="Trang sau">›</a>
+    }
+    else
+    {
+        <span class="disabled" aria-hidden="true">›</span>
+    }
+    @if (Model.Current < Model.Total - 2)
+    {
+        <a href="@Model.PageUrl(Model.Total)" aria-label="Trang cuối">»</a>
+    }
+</nav>

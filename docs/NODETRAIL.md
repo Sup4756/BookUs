@@ -8,7 +8,7 @@ Cài Docker Desktop, Python 3.12, uv, Node.js và pnpm. Chạy từ thư mục g
 
 ```powershell
 $nodeTrail = Join-Path (Get-Location) 'artifacts/nodetrail-runtime'
-py -3.12 integrations/nodetrail/prepare_runtime.py 'D:/SenaEmpire36.zip' $nodeTrail
+py -3.12 integrations/nodetrail/prepare_runtime.py 'integrations/nodetrail/NodeTrail-source.zip' $nodeTrail
 Set-Location $nodeTrail
 docker compose up -d --wait db tei
 Push-Location apps/api

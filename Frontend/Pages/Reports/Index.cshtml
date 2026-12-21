@@ -1,0 +1,22 @@
+@page
+@model BookUs.Frontend.Pages.Reports.IndexModel
+@{ ViewData["Title"] = "Báo cáo của tôi"; }
+<div class="ui-page-head"><div><h1>Báo cáo của tôi</h1><p>Theo dõi kết quả xem xét nội dung bạn đã báo cáo. Gửi báo cáo không tự làm ẩn nội dung.</p></div></div>
+@if (Model.Reports.Count == 0)
+{
+    <div class="ui-empty"><h2>Bạn chưa gửi báo cáo nào</h2><p>Khi thấy đánh giá hoặc bình luận cần xem xét, bạn có thể báo cáo ngay bên dưới nội dung đó.</p><a class="btn btn-secondary" asp-page="/Books/Index">Khám phá sách</a></div>
+}
+else
+{
+    <section class="ui-panel" aria-label="Các báo cáo đã gửi">
+    @foreach (var report in Model.Reports)
+    {
+        <article class="ui-record">
+            <div class="ui-record-head"><div><h2>Báo cáo #@report.Id</h2><p class="ui-hint">@(report.ReviewId is null ? "Bình luận" : "Đánh giá") · Gửi lúc @report.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</p></div><span class="ui-status" data-state="@report.Status">@BookUs.Frontend.Presentation.OrderLabels.Text(report.Status)</span></div>
+            <p><strong>Lý do:</strong> @BookUs.Frontend.Presentation.OrderLabels.Text(report.ReasonCode)</p>
+            @if (!string.IsNullOrWhiteSpace(report.Description)) { <p>@report.Description</p> }
+            <p class="ui-hint">Trạng thái xử lý: @BookUs.Frontend.Presentation.OrderLabels.Text(report.Status)</p>
+        </article>
+    }
+    </section>
+}

@@ -1893,3 +1893,1657 @@ VNPAY Sandbox thật còn chờ cấu hình/xác minh. Tự hết hạn đơn ng
 
 Bản UI đã build thành công; test tự động và giao dịch VNPAY Sandbox thật vẫn chưa được xác minh.
 
+=> hiện mình đang còn thiếu gì
+
+============================================================
+
+Việc thiếu gấp nhất là cập nhật database cho bản code mới. Mình vừa kiểm tra trực tiếp, chưa sửa gì thêm.
+
+1. Database chưa có phần mã giảm giá.
+   BookUs_Demo chưa có bảng DiscountCodes và hai cột mới trong Orders. Vì vậy checkout, quản trị mã và truy vấn đơn hàng có thể lỗi dù build thành công. Cần backup rồi áp dụng migration AddDiscountCodes.
+2. Chưa kiểm tra chạy thực tế các thay đổi vừa pull.
+   Cần đi lại luồng COD, áp dụng mã giảm giá kết hợp điểm, VNPay QR Demo và xử lý đơn. Bộ test tự động vẫn đang hoãn. Một lỗi cụ thể thấy trong source: trang thanh toán Demo khóa nút bằng disabled và chỉ mở bằng JavaScript; tắt JavaScript thì không hoàn tất được.
+3. VNPAY Sandbox thật chưa hoàn tất.
+   Cấu hình local hiện chưa có merchant/secret. Chức năng VNPay QR Demo mới là mô phỏng, chưa thay thế việc xác minh giao dịch qua Sandbox và IPN thật.
+4. Báo cáo BookUs chưa có bản hoàn chỉnh trong repo.
+   ProjectContext/BaoCao hiện chỉ có khung và báo cáo mẫu ClothesStore. Handoff/hướng dẫn cũng cần cập nhật phần mã giảm giá, thanh toán mô phỏng và schema mới.
+5. Bìa sách còn phần đối chiếu nguồn/ấn bản.
+   File ảnh đã có; phần chưa chốt là ảnh có đúng phiên bản sách theo mapping hay không.
+6. GitHub chưa nhận hai commit mới trên Thinh và master.
+   Hai nhánh local đã gộp xong nhưng còn đi trước remote hai commit. Response.md cũng đang có thay đổi riêng chưa commit.
+
+Theo ưu tiên demo: backup DB → chạy migration → kiểm tra luồng mới → chốt báo cáo và push bản đã xác minh. Tự hết hạn đơn vẫn ngoài scope.
+
+=> Xử lý phần database đi
+Link báo cáo: https://docs.google.com/document/d/1xiCBzBQw7mS6I60FB3_Y11CT5xUZ1xaqs3n_5IyrXZQ/edit?tab=t.0
+Mình có đưa 2 file tải về từ link vào folder BaoCao, nếu ổn thì hãy check báo cáo rồi fix lại cho khớp, hạn chế sửa nhưngx chỗ không cần thiết để giữ khung
+
+
+=====================================================
+
+=> Hiện tại trên repo github có thay đổi mới, codebase trên máy mình đã cũ, mình muốn bạn check hết repo github rồi báo lại cho mình
+
+====================================================
+
+Đã kiểm tra cả 7 nhánh, lịch sử commit, PR, issue, release và GitHub Actions. Kết luận: code trên máy chỉ chậm main một commit, chủ yếu bổ sung tính năng học PDF bằng AI.
+
+| Nhánh GitHub | Commit hiện tại | Tình trạng |
+|---|---|---|
+| main | 791a7d2 | Có thêm 1 commit so với máy |
+| Thinh | 8df2539 | Máy đang đi trước 2 commit |
+| master | 8df2539 | Cũ hơn máy, vẫn là nhánh mặc định |
+| Thai | 65bc1f5 | Không đổi, đã nằm trong nền tích hợp |
+| feature/bookus-improvements | c41fc0c | Không đổi, đã tích hợp |
+| Nghi | 689e168 | Không đổi, vẫn là nhánh từ nền cũ |
+| feature/bookus-mtri | 5e21686 | Không đổi, vẫn là nhánh từ nền cũ |
+
+Commit mới 791a7d2 — Add BookUs AI PDF learning service (https://github.com/Sup4756/BookUs/commit/791a7d277ef51ddd3c937fc84131f6e967d35f2c), ngày 18/12, thay đổi 15 file:
+
+- Thêm menu Học cùng AI, trang /Learn yêu cầu đăng nhập.
+- Nút mở dịch vụ NodeTrail để tải PDF, tạo bản đồ kiến thức, luyện trắc nghiệm và xem phần cần ôn.
+- Thêm giao diện, script chuẩn bị runtime, hướng dẫn cấu hình và 4 kiểm tra HTTP.
+
+Có vài điểm ảnh hưởng trực tiếp đến việc cập nhật:
+
+1. Pull về chưa đủ để chạy AI. NodeTrail cần gói SenaEmpire36.zip ngoài repo, môi trường Python/Node/Docker, PostgreSQL riêng và khóa DeepSeek/Gemini. Máy hiện chưa có ZIP tại đường dẫn hướng dẫn, runtime hoặc cấu hình NodeTrail.
+2. NodeTrail dùng phiên riêng. Commit hiện nối BookUs sang dịch vụ học; chưa có đồng bộ tài khoản hoặc tiến độ học vào database BookUs.
+3. Nghiệp vụ hiện tại vẫn cùng hướng. Không đổi model, service, phân quyền, migration hay luồng đơn/thanh toán. Các phần COD, QR Demo, coupon, điểm và cộng đồng giữ nguyên so với bản trên máy.
+4. Báo cáo và slide đã sửa vẫn chỉ ở local, chưa nằm trên GitHub. Cần giữ các file này khi đồng bộ.
+
+Mình đã build bản main mới trong thư mục kiểm tra riêng: 0 lỗi, 0 cảnh báo. GitHub không có PR/issue mở, release hoặc workflow run.
+
+Đề xuất: cập nhật từ origin/main, không gộp lại các nhánh module cũ. Sau đó chuẩn bị NodeTrail riêng nếu muốn đưa AI vào demo. Nhánh mặc định đang là master, nên pull theo upstream Thinh sẽ không lấy được commit mới này.
+
+Bản rà soát chi tiết (/D:/Homework/DotNet/BookUs/artifacts/remote-review-20261220/REVIEW.md). Chưa pull/merge vào code đang dùng; chưa chạy kiểm thử hoặc luồng AI thực tế.
+• Blocked by hook
+  └ [impeccable@1] Findings marked attribution unknown may predate this session; do not treat them as regressions or broaden the task to chase them.
+
+    [impeccable@1] Design hook findings requiring review in artifacts/remote-review-20261220/main-791a7d2/ProjectContext/Unconfirmed/Code giao dien/src/index.css (2 issue(s)):
+    - L23 [overused-font] [attribution unknown] Overused font. Inter, Roboto, Fraunces, Geist, Plus Jakarta Sans, and Space Grotesk are used on so many sites they no longer feel distinctive. Each new wave of AI-generated UIs converges on the same handful of faces. Choose a face that gives your interface personality. If intentional: `ignore-value overused-font Inter`.
+    - L2 [overused-font] [attribution unknown] Overused font. If intentional: `ignore-value overused-font inter`.
+
+    Triage per the session policy: fix real problems; persist confident false-positive or sanctioned-exception ignores via `impeccable hooks ignore-value` and disclose them in your reply; unsure, leave it with a reason.
+Đã rà cả hai cảnh báo: chúng thuộc mockup tham khảo trong snapshot GitHub.
+
+- Giữ nguyên font và source.
+- Đã lưu ngoại lệ Inter/inter chỉ cho đúng file đó.
+- Quét lại không còn hai cảnh báo này; kiểm tra font ở các file khác vẫn bật.
+
+=>
+Trong lúc chờ teammate cung cấp source NodeTrail (SenaEmpire36.zip), hãy thực hiện các công việc chuẩn bị sau:
+
+## 1. Đồng bộ codebase
+- Kiểm tra trạng thái Git hiện tại và cập nhật codebase local theo origin/main mới nhất.
+- Bảo toàn các thay đổi local, báo cáo, slides và các cấu hình đang sử dụng.
+- Không merge lại các nhánh module cũ.
+- Không sử dụng git reset --hard hoặc xóa file khi chưa được mình cho phép.
+- Nếu có conflict hoặc nguy cơ mất dữ liệu, dừng lại và báo mình.
+
+## 2. Kiểm tra BookUs
+- Restore và build project sau khi cập nhật.
+- Kiểm tra khả năng khởi động ứng dụng và kết nối database hiện tại.
+- Kiểm tra trang /Learn và cách ứng dụng xử lý khi NodeTrail chưa được cấu hình.
+- Không thay đổi nghiệp vụ hiện có nếu không cần thiết.
+
+## 3. Kiểm tra môi trường chuẩn bị cho NodeTrail
+Đối chiếu docs/NODETRAIL.md và kiểm tra:
+- Python 3.12
+- Node.js
+- pnpm
+- uv
+- Docker Desktop
+- Docker Compose
+- Các cổng mạng mà NodeTrail cần sử dụng.
+
+Ghi nhận phiên bản, tình trạng hoạt động và các công cụ còn thiếu. Chưa cài đặt thêm công cụ hoặc dựng runtime NodeTrail khi chưa có source tương thích.
+
+## 4. Báo cáo kết quả
+Sau khi hoàn thành, báo lại:
+- Nhánh và commit hiện tại của local.
+- Kết quả build và khởi động BookUs.
+- Các thay đổi local đã được bảo toàn.
+- Bảng các công cụ đã có, còn thiếu hoặc chưa tương thích.
+- Những bước tiếp theo cần thực hiện khi nhận được source NodeTrail.
+- Những thao tác mình cần tự thực hiện trên Windows.
+
+Ưu tiên giữ codebase ổn định và chạy được theo nhánh main. Chủ động thực hiện những việc an toàn trong phạm vi trên, không mở rộng scope.
+
+============================================================
+
+
+Thì hiện tại nhóm mình đã chấm với thầy và thầy chưa vừa lòng với project
+các thiếu sót:
+
+Phân quyền linh động, tạo được role mới
+Giao diện làm lại
+tích hợp a.i
+viết theo dạng api thì BE tương tác BE qua api, tách project ra riêng prontend và backend, bảo mật api bằng jwt, 
+có mã hóa dữ liệu khi truyền qua api, thêm đầy đủ các chức năng như trong dánh sách đăng ký chức năng
+
+Hiện member kia đã done giao diện mới + tích hợp a.i
+Phân tích tình cảnh của mình và cho mình phương án giải quyết
+
+
+## Bối cảnh
+
+Nhóm mình đã thực hiện chấm project BookUs với giảng viên, tuy nhiên giảng viên chưa hài lòng với kết quả hiện tại và yêu cầu bổ sung, cải thiện các nội dung sau:
+
+- Phân quyền linh động, có khả năng tạo role mới và quản lý quyền của role.
+- Làm lại giao diện.
+- Tích hợp AI.
+- Tách riêng Frontend và Backend thành các project độc lập, Frontend tương tác với Backend thông qua API.
+- Bảo mật API bằng JWT.
+- Mã hóa dữ liệu khi truyền qua API.
+- Hoàn thiện đầy đủ các chức năng theo danh sách chức năng đã đăng ký với giảng viên.
+
+Hiện tại, một thành viên khác trong nhóm báo đã hoàn thành giao diện mới và tích hợp AI. Tuy nhiên, do có thể xảy ra sai sót trong quá trình push code lên GitHub, 
+repository hiện tại chưa chứa phiên bản mới nhất của thành viên đó.
+
+Tạm thời xem giao diện mới và AI là các hạng mục đang chờ đồng bộ code, chưa thể kiểm chứng implementation thực tế.
+
+## Yêu cầu
+
+Trước tiên, hãy đọc và phân tích toàn bộ repository hiện tại để nắm context thực tế của project, bao gồm:
+
+- Kiến trúc và cách tổ chức project.
+- Stack công nghệ.
+- Database schema.
+- Luồng hoạt động của Frontend, Backend và API.
+- Cơ chế Authentication và Authorization.
+- Các chức năng đã triển khai.
+- Kiểm tra hiện trạng giao diện và AI trong phiên bản code hiện có. Phân biệt rõ những gì thực 
+sự tồn tại trong repository với những gì thành viên khác báo đã hoàn thành nhưng chưa được đồng bộ.
+- Các tài liệu, danh sách chức năng đã đăng ký nếu có trong repository.
+
+Sau đó, thực hiện các công việc sau:
+
+### 1. Đánh giá hiện trạng
+
+Đối chiếu từng yêu cầu của giảng viên với codebase thực tế, phân loại thành:
+
+- Đã hoàn thành.
+- Hoàn thành một phần.
+- Chưa triển khai.
+- Chưa đủ thông tin để đánh giá.
+- Được báo đã hoàn thành nhưng chưa có code để kiểm chứng.
+
+Mỗi kết luận cần có dẫn chứng từ file, class, method hoặc cấu trúc project tương ứng. Không suy đoán chức năng đã hoàn thành chỉ dựa trên tên file hoặc tài liệu mô tả.
+
+### 2. Phân tích các vấn đề kỹ thuật
+
+- Kiến trúc hiện tại đã đáp ứng yêu cầu tách Frontend và Backend chưa?
+- Có thể tái sử dụng bao nhiêu phần trăm code hiện tại, xét theo từng thành phần?
+- Cần thay đổi những gì để triển khai JWT và phân quyền linh động?
+- HTTPS/TLS đã đáp ứng yêu cầu mã hóa dữ liệu truyền qua API chưa? Nếu yêu cầu chưa rõ, hãy phân tích các cách hiểu có thể có.
+- Phân tích những điểm có nguy cơ xung đột giữa kiến trúc dự kiến với phần giao diện mới và AI đang chờ đồng bộ. Chưa kết luận về tính tương thích khi chưa có code thực tế.
+- Những chức năng nào còn thiếu so với danh sách đăng ký?
+
+### 3. Đề xuất phương án giải quyết
+
+Đưa ra các phương án khả thi, phân tích ưu điểm, nhược điểm, khối lượng công việc và rủi ro của từng phương án.
+
+Ưu tiên:
+
+- Tận dụng tối đa codebase hiện tại.
+- Hạn chế việc viết lại những chức năng đang hoạt động.
+- Không làm hỏng giao diện mới và phần AI đã triển khai.
+- Đáp ứng đầy đủ yêu cầu của giảng viên.
+- Có bản demo hoạt động ổn định sớm nhất có thể.
+
+### 4. Lập roadmap triển khai
+
+Với phương án được đề xuất, hãy xây dựng roadmap bao gồm:
+
+- Các task cần thực hiện.
+- Thứ tự ưu tiên.
+- Dependency giữa các task.
+- Những task có thể thực hiện song song.
+- Cách phân chia công việc giữa các thành viên.
+- Tiêu chí nghiệm thu từng task.
+- Ước lượng khối lượng công việc và các rủi ro.
+
+## Ràng buộc
+
+- Giai đoạn hiện tại chỉ phân tích, đánh giá và đề xuất phương án.
+- Chưa chỉnh sửa code, refactor, thay đổi database hoặc cài đặt dependency.
+- Không mặc định phải viết lại toàn bộ project.
+- Không đưa ra kết luận khi chưa kiểm tra code thực tế.
+- Nếu thiếu tài liệu hoặc thông tin quan trọng, hãy liệt kê những nội dung cần mình cung cấp.
+- Giải thích theo cách dễ hiểu để mình có thể cân nhắc và quyết định hướng triển khai trước khi bắt đầu coding.
+- Không triển khai lại giao diện hoặc chức năng AI mà thành viên khác đã báo hoàn thành.
+- Không giả định repository hiện tại là phiên bản mới nhất của toàn bộ nhóm.
+- Phân biệt các công việc có thể thực hiện ngay với các công việc phải chờ đồng bộ code.
+- Xác định những nội dung cần audit lại sau khi nhận được code mới.
+- Roadmap hiện tại chỉ là phương án sơ bộ và có thể được điều chỉnh sau khi đồng bộ đầy đủ codebase.
+
+============================================
+
+Chưa cần viết lại toàn bộ BookUs. Hướng hợp lý nhất là giữ database và phần nghiệp vụ đã có, tách chúng thành backend API độc lập, bổ sung JWT và quyền động, rồi nối với giao diện/AI mới sau khi nhận được source.
+
+Mình đã lưu bản đánh giá đầy đủ, gồm đối chiếu 15 nhóm chức năng đăng ký, dẫn chứng, phương án và roadmap tại BOOKUS_REASSESSMENT_20261220.md (/D:/Homework/DotNet/BookUs/artifacts/BOOKUS_REASSESSMENT_20261220.md).
+
+Lượt này chỉ đọc và tạo báo cáo phân tích; không sửa source, cấu hình, database hoặc cài dependency.
+
+Hiện trạng đã kiểm chứng
+
+Local và GitHub main hiện cùng commit 791a7d2. Tuy nhiên, theo thông tin bạn cung cấp, commit này chưa đại diện cho toàn bộ phiên bản mới của nhóm.
+
+BookUs hiện là một ứng dụng ASP.NET Core .NET 10, dùng Razor Pages, EF Core, ASP.NET Identity và SQL Server LocalDB:
+
+- BookUs.slnx (/D:/Homework/DotNet/BookUs/BookUs.slnx) chỉ có một project ứng dụng.
+- Có 31 trang Razor, 29 PageModel; 22/29 PageModel phụ thuộc trực tiếp vào DbContext.
+- Schema EF có 38 bảng, 8 migration.
+- Hai controller cung cấp 5 endpoint, gồm tạo/xem/chuyển trạng thái đơn và hai callback VNPAY.
+- Phần lớn giao diện gọi PageModel rồi truy cập service/database, chưa hoạt động thông qua một backend API độc lập.
+
+Ví dụ, CheckoutModel (/D:/Homework/DotNet/BookUs/Pages/Checkout.cshtml.cs:10) vừa đọc database, chuẩn bị dữ liệu giao diện, vừa điều phối đặt hàng/thanh toán. Logic sửa sách và quan hệ tác giả/danh mục cũng còn nằm trong PageModel. Vì vậy, tách project cần chuyển cả những phần này sang backend.
+
+| Yêu cầu giảng viên | Đánh giá hiện tại | Dẫn chứng chính |
+|---|---|---|
+| Phân quyền linh động | Hoàn thành một phần: có Identity và gán role cho user; chưa có quản lý role/quyền động | AppRoles (/D:/Homework/DotNet/BookUs/Security/AppRoles.cs), AccountAdminService (/D:/Homework/DotNet/BookUs/Services/AccountAdminService.cs:12) chỉ chấp nhận role cố định |
+| Giao diện mới | Được báo hoàn thành nhưng chưa có code để kiểm chứng | App đang phục vụ Razor; React trong Unconfirmed dùng dữ liệu import/useState, chưa chứng minh là bản mới |
+| AI | Một phần trong repo; bản mới chờ kiểm chứng | Learn (/D:/Homework/DotNet/BookUs/Pages/Learn.cshtml:1) hiện mở URL NodeTrail; có script/component tùy biến nhưng thiếu runtime đầy đủ |
+| Frontend/backend độc lập | Chưa triển khai | Một project web; frontend còn truy cập EF/service trực tiếp |
+| JWT bảo vệ API | Chưa triển khai | Program.cs (/D:/Homework/DotNet/BookUs/Program.cs:45) dùng Identity/cookie, chưa có cấu hình JWT bearer và vòng đời token |
+| Mã hóa dữ liệu truyền API | Có HTTPS; chưa đủ thông tin để đóng yêu cầu | Có HTTPS/redirection/HSTS; chưa rõ thầy yêu cầu TLS hay mã hóa thêm body |
+| Đủ chức năng đăng ký | Hoàn thành một phần khi xét nghiệm thu toàn bộ | Phần lớn có implementation; VNPAY thật và một số chi tiết còn cần hoàn thiện/xác minh |
+
+Yêu cầu role động mới thay thế quyết định “quyền cố định” trước đây. Không thể dùng đặc tả cũ để kết luận phần quyền hiện tại đã đạt yêu cầu mới.
+
+So với danh sách chức năng đã đăng ký
+
+Mình đã đọc trực tiếp bản đăng ký Word (/D:/Homework/DotNet/BookUs/ProjectContext/Nhóm 7 Danh Sách Đăng Ký Chức Năng.docx), không chỉ dựa vào handoff.
+
+Các nhóm sau đã có implementation tương ứng:
+
+- Đăng ký/đăng nhập/hồ sơ; khóa tài khoản, gán role và audit.
+- Catalog, tìm/lọc/phân trang; quản trị sách, danh mục, tác giả/NXB, ảnh bìa và kho.
+- Giỏ guest, gộp giỏ sau đăng nhập; checkout, snapshot đơn, kiểm tồn và chống tạo đơn lặp.
+- Luồng xử lý đơn, xác nhận thu COD, yêu cầu hủy, hoàn tồn và hồ sơ hoàn tiền.
+- Review sau mua, tính lại rating, like/comment/reply, báo cáo và kiểm duyệt.
+
+Các điểm chưa thể coi là đã nghiệm thu đầy đủ:
+
+1. VNPAY Sandbox thật: PaymentService (/D:/Homework/DotNet/BookUs/Services/PaymentService.cs:71) có code tạo giao dịch và xác minh callback, 
+1. nhưng chưa có bằng chứng end-to-end với cổng. VNPAYDEMO không thay thế tiêu chí này.
+2. Thông báo giá thay đổi trong giỏ: Cart.cshtml (/D:/Homework/DotNet/BookUs/Pages/Cart.cshtml:5) cảnh báo tồn/ngừng bán, nhưng chưa thấy cơ 
+1. chế thông báo riêng khi giá đổi trước lúc mở checkout. Kiểm tra giá đổi sau khi cấp ticket checkout đã có trong OrderService (/D:/Homework/DotNet/BookUs/Services/OrderService.cs:26).
+3. Thời gian giao hàng ước tính: chưa thấy trường/hiển thị ETA tương ứng; cần xác nhận đây có phải tiêu chí bắt buộc hay chỉ mô tả giới hạn 
+1. của việc theo dõi đơn.
+
+Không thấy cả một module đăng ký bị mất code. Tuy nhiên, “có implementation” vẫn khác với “đã chạy đạt toàn bộ tình huống”. Bảng đối chiếu 
+từng mục I.1–I.6 và II.1–II.9 nằm trong báo cáo.
+
+Phần code có thể tận dụng
+
+Các tỷ lệ dưới đây là ước lượng kỹ thuật, không phải số đo tự động hoặc phần trăm hoàn thành dự án.
+
+| Thành phần | Khả năng giữ lại | Phần cần điều chỉnh |
+|---|---:|---|
+| Schema/database/EF mapping | 90–95% | Bổ sung dữ liệu phiên/token/audit quyền nếu cần |
+| Model nghiệp vụ | 85–95% | Tách DTO API, tránh trả entity nhạy cảm |
+| Logic đơn/tiền/kho/review | 75–90% | Entry point, actor/permission, response |
+| Cart, actor, quản lý quyền | 50–75% | Cookie guest, role cố định, thu hồi quyền |
+| Logic trong PageModel | 40–65% | Chuyển query/validation/nghiệp vụ vào API |
+| Identity user/password store | 75–90% | Giữ tài khoản/hash; thay flow cookie bằng JWT phù hợp |
+| Giao diện và AI mới | Chưa thể ước lượng | Phải nhận source trước |
+
+Phần đáng giữ nhất là transaction, snapshot, idempotency và các luật tiền/kho trong service. Viết lại chúng từ đầu sẽ tăng rủi ro.
+
+Phương án đề xuất
+
+This Mermaid diagram uses features the terminal renderer doesn't support.
+flowchart LR
+    FE["Frontend độc lập<br/>Giữ giao diện mới"]
+    API["BookUs API .NET<br/>JWT + quyền động + nghiệp vụ"]
+    DB[("SQL Server hiện có")]
+    FE -->|"HTTPS + API"| API
+    API --> DB
+
+Vị trí nối AI, cơ chế phiên và cách gọi streaming/upload sẽ chốt sau khi audit source mới.
+
+| Phương án | Ưu điểm | Rủi ro/điều kiện |
+|---|---|---|
+| A. API .NET + frontend mới của teammate | Tận dụng UI mới, ranh giới rõ | Cần audit contract/auth/stack trước; ưu tiên nếu UI là SPA/Next frontend |
+| B. API + frontend Razor/Next server riêng | Có thể tận dụng server rendering và giữ token phía server | Chỉ chọn nếu phù hợp source UI mới và cách nghiệm thu của thầy |
+| C. Viết lại cả frontend/backend | Tự do thiết kế | Khối lượng và rủi ro cao; không khuyến nghị |
+
+Mình đề xuất chốt API-first ngay về mặt định hướng, còn chọn A hay B sau khi nhận source. Không đổi framework frontend hoặc xây lại AI lúc này.
+
+Để đạt yêu cầu tách project, frontend phải build/run riêng và không tham chiếu DbContext hoặc gọi service nghiệp vụ trực tiếp; backend phải thực hiện đầy đủ nghiệp vụ qua API.
+
+JWT và quyền động cần làm những gì?
+
+- Giữ Identity làm nền tài khoản/mật khẩu.
+- Thêm JWT bearer validation, flow đăng nhập, hết hạn, refresh/logout và thu hồi phiên/quyền.
+- Chuyển kiểm user bị khóa/đổi quyền sang cơ chế áp dụng được cho JWT; OnValidatePrincipal hiện tại chỉ bảo vệ cookie.
+- Giữ ownership: có permission vẫn không được xem đơn hoặc danh sách riêng tư của người khác.
+- Phân biệt API cần JWT với public catalog và callback VNPAY được xác minh theo cơ chế riêng.
+
+Cần tránh một nhầm lẫn: bearer token mặc định của Identity API endpoints không phải JWT chuẩn. Microsoft xác nhận điều này trong tài liệu 
+Identity API (https://learn.microsoft.com/en-us/aspnet/core/security/authentication/identity-api-authorization?view=aspnetcore-10.0).
+
+Với quyền động, có thể tận dụng AspNetRoles, AspNetUserRoles và AspNetRoleClaims đã có:
+
+- Role tạo được bằng dữ liệu.
+- Role được gán các permission nghiệp vụ.
+- Backend kiểm permission thay vì chỉ kiểm tên Admin/Staff.
+- API/UI quản lý role và quyền; audit và bảo vệ quyền quản trị cuối cùng.
+- Sửa đồng bộ policy, service guard, dropdown và menu đang dùng IsInRole.
+
+HTTPS đã đáp ứng mã hóa chưa?
+
+Nếu thầy yêu cầu bảo mật dữ liệu trên đường truyền, HTTPS/TLS là cơ chế phù hợp. Nhưng cần cấu hình đúng cho các chặng 
+frontend/API/AI; redirect không bảo vệ body đã gửi trong request HTTP đầu tiên. Hướng dẫn HTTPS cho API của Microsoft 
+(https://learn.microsoft.com/en-us/aspnet/core/security/enforcing-ssl?view=aspnetcore-10.0).
+
+Nếu thầy yêu cầu body được mã hóa ở tầng ứng dụng, thì repo chưa có và cần thêm thiết kế khác. JWT ký và password 
+hash không chứng minh body API được mã hóa.
+
+Đây là nội dung cần xác nhận trước khi triển khai để tránh làm sai tiêu chí.
+
+Roadmap sơ bộ
+
+Một ngày công tính khoảng sáu giờ tập trung. Chi tiết từng task, dependency và nghiệm thu nằm trong báo cáo.
+
+| Giai đoạn | Việc chính | Dependency/tiêu chí chốt |
+|---|---|---|
+| 1 | Nhận/audit UI–AI, chốt rubric và API contract | Biết source thật, stack, auth, dữ liệu và nghĩa “mã hóa” |
+| 2 | Tách backend API, giữ model/service/database | Backend chạy độc lập, dữ liệu giữ nguyên |
+| 3 | JWT và quyền động | Role mới được cấp quyền và gọi API đúng; thu hồi quyền có hiệu lực |
+| 4 | API catalog, tài khoản, commerce, cộng đồng | Giữ validation, transaction, ownership và workflow |
+| 5 | Nối frontend mới và AI đã bàn giao | Bắt buộc có source mới; giữ UI, thay lớp kết nối dữ liệu |
+| 6 | TLS, hồi quy, VNPAY thật, demo và tài liệu | Đủ ma trận đăng ký và bằng chứng chạy |
+
+Tổng sơ bộ 29–51 ngày công, chưa tính dự phòng và thời gian chờ source/cấu hình. Với năm thành viên, 
+có thể cân nhắc khung 3–5 tuần, nhưng chưa thể cam kết khi chưa biết deadline và mức sẵn sàng của code mới.
+
+Phân công đề xuất:
+
+- Thịnh: API nền, JWT, quyền động và tích hợp chung.
+- Thái: catalog, kho, upload.
+- Nghi: giỏ/checkout và VNPAY.
+- Vi: xử lý đơn phía staff, schema/audit và đối chiếu nghiệm thu.
+- Trí: cộng đồng/kiểm duyệt, phối hợp nối frontend và AI.
+
+Cần điều chỉnh tải công việc theo người thực sự đang giữ UI/AI.
+
+Sau khi được duyệt triển khai, contract, backend nền và các module API có thể chuẩn bị song song. Tích hợp UI/AI, chiến lược token phía client và kết luận tương thích phải chờ code mới.
+
+Những thông tin cần bạn cung cấp tiếp là: source UI/AI đầy đủ, ghi chú/rubric sau buổi chấm, deadline, người phụ trách từng phần và tình trạng VNPAY Sandbox. Sau khi nhận code mới phải
+udit lại auth, DTO, dữ liệu mock/thật, luồng tiền/kho, upload, session AI và secret trước khi chốt roadmap.
+
+=> ## Bối cảnh bổ sung
+
+Mình đã đọc báo cáo BOOKUS_REASSESSMENT_20261220.md và đồng ý với hướng API-first, giữ lại database, Identity và nghiệp vụ hiện có thay vì viết lại toàn bộ project.
+
+Hiện tại source code giao diện mới và AI do thành viên khác thực hiện vẫn chưa được đồng bộ lên GitHub. Mình muốn tận dụng thời gian này để triển khai những task không phụ thuộc vào source code mới.
+
+Thực tế nhóm chỉ có 2 working members. Hai người chủ yếu trao đổi source code và tiếp tục triển khai qua lại. Vì vậy, bỏ qua phần phân công theo 5 thành viên và các đề xuất quản lý nhân sự.
+
+## Nguồn xác định phạm vi và ưu tiên
+
+Sử dụng các nguồn sau:
+
+1. File Nhóm 7 Danh Sách Đăng Ký Chức Năng.docx là nguồn chính thức để xác định các chức năng cần có khi chấm điểm.
+2. Các yêu cầu bổ sung của giảng viên sau buổi chấm gồm phân quyền linh động, tạo role mới, tách Frontend/Backend, JWT, mã hóa dữ liệu truyền qua API, giao diện mới và AI.
+3. Báo cáo BOOKUS_REASSESSMENT_20261220.md là tài liệu đánh giá hiện trạng và roadmap tham khảo.
+4. Codebase thực tế là căn cứ xác định những gì đã triển khai và có thể tái sử dụng.
+
+Nếu tài liệu đặc tả cũ mâu thuẫn với yêu cầu mới của giảng viên, ưu tiên yêu cầu mới.
+
+Không mở rộng scope không cần thiết ngoài danh sách đăng ký và yêu cầu bổ sung.
+
+## Mục tiêu của lượt triển khai
+
+Tiến hành chỉnh sửa code thực tế, không chỉ lập thêm báo cáo hoặc roadmap.
+
+Hoàn thiện tối đa các task Backend không phụ thuộc vào việc thành viên kia push source mới.
+
+Sau lượt này, Backend cần có thể build, run và được kiểm tra độc lập thông qua API client hoặc Swagger/OpenAPI, dù chưa được kết nối với Frontend mới.
+
+## Bước 0 — Kiểm tra trạng thái hiện tại
+
+- Kiểm tra Git status, branch, commit và các thay đổi chưa commit.
+- Đối chiếu với commit và hiện trạng trong báo cáo reassessment trước đó.
+- Kiểm tra build và các luồng kiểm thử hiện có để xác định baseline trước khi sửa.
+- Nếu có thay đổi mới, cập nhật phạm vi triển khai dựa trên code thực tế.
+- Ưu tiên thực hiện trên branch riêng để tránh xung đột với source UI/AI đang chờ đồng bộ.
+- Không tự động reset, stash, ghi đè code chưa commit, merge, rebase hoặc push.
+
+## Bước 1 — Chuẩn hóa phạm vi chức năng và API contract (T1)
+
+Đối chiếu toàn bộ 15 nhóm chức năng I.1–I.6 và II.1–II.9 trong danh sách đăng ký.
+
+- Xác định API endpoint cần thiết cho từng chức năng.
+- Xác định DTO, validation, permission, ownership và các trường hợp lỗi.
+- Xác định những phần nghiệp vụ đã có thể tái sử dụng.
+- Xác định những phần còn thiếu cần bổ sung.
+- Tạo ma trận truy vết từ chức năng đăng ký đến implementation, API endpoint và tiêu chí nghiệm thu.
+
+API contract hiện tại có thể là contract sơ bộ, sẽ được đối chiếu lại sau khi nhận source UI/AI.
+
+Không chờ chốt toàn bộ contract với Frontend mới mới bắt đầu triển khai Backend.
+
+## Bước 2 — Xây dựng Backend API độc lập (T2)
+
+- Tách Backend thành project ASP.NET Core Web API độc lập.
+- Tiếp tục sử dụng .NET 10, EF Core, SQL Server và ASP.NET Identity hiện có.
+- Tái sử dụng tối đa model, service, migration và database schema.
+- Chuyển các query, validation và nghiệp vụ còn nằm trong Razor PageModel sang Backend phù hợp.
+- Backend không phụ thuộc vào Razor View, PageModel, TempData hoặc thao tác điều hướng giao diện.
+- Xây dựng DTO và cơ chế trả lỗi API nhất quán.
+- Có OpenAPI/Swagger hoặc công cụ tương đương để kiểm tra endpoint.
+- Giữ giao diện cũ làm nguồn đối chiếu hoặc phương án dự phòng trong thời gian chuyển đổi.
+
+Không tạo các bản sao nghiệp vụ độc lập gây nguy cơ sai lệch giữa code cũ và Backend mới.
+
+## Bước 3 — JWT Authentication (phần Backend của T3)
+
+- Giữ ASP.NET Identity để quản lý user, password hash và dữ liệu tài khoản.
+- Triển khai phát hành và xác minh JWT chuẩn.
+- Hoàn thiện API đăng ký, đăng nhập, đăng xuất và thông tin tài khoản hiện tại.
+- Xử lý vòng đời access token, refresh token và thu hồi phiên phù hợp với phạm vi project.
+- Kiểm tra user bị khóa, token hết hạn, token không hợp lệ và thay đổi quyền.
+- Trả HTTP 401/403 đúng trường hợp.
+- Không đưa secret hoặc thông tin nhạy cảm vào source code hay response API.
+
+Chỉ triển khai phần độc lập phía Backend. Chiến lược lưu token, refresh cookie, BFF hoặc quản lý phiên phía Frontend sẽ chốt sau khi có source mới.
+
+## Bước 4 — Phân quyền linh động (T4)
+
+Tận dụng AspNetRoles, AspNetUserRoles và AspNetRoleClaims nếu phù hợp.
+
+Triển khai:
+
+- API tạo, xem, sửa và xóa role tùy chỉnh theo quy tắc an toàn.
+- API lấy danh sách permission nghiệp vụ.
+- API gán hoặc thu hồi permission của role.
+- API gán hoặc thu hồi role của user.
+- API trả về permission hiệu lực của user hiện tại.
+- Authorization dựa trên permission thay vì phụ thuộc hoàn toàn vào tên role cố định.
+- Audit các thao tác thay đổi role và permission.
+- Bảo vệ quyền quản trị khả dụng cuối cùng.
+- Ngăn người dùng tự nâng quyền trái phép.
+- Bảo đảm việc thu hồi quyền có hiệu lực với các phiên đăng nhập hiện hành.
+
+Các role hệ thống hiện tại có thể giữ làm role mặc định, nhưng không giới hạn hệ thống chỉ được sử dụng những role này.
+
+Tiêu chí nghiệm thu quan trọng:
+
+Có thể tạo một role mới, cấp permission xử lý đơn hàng, gán role cho một user và cho phép user thực hiện đúng nghiệp vụ đã cấp mà không cần sửa code hoặc restart ứng dụng.
+
+Chưa cần xây dựng giao diện quản lý role trong lượt này.
+
+## Bước 5 — Hoàn thiện API nghiệp vụ (T5, T6, T7)
+
+Lấy danh sách chức năng đăng ký làm checklist bắt buộc.
+
+### Quản trị viên, nhân viên và kiểm duyệt viên
+
+- Quản lý tài khoản, khóa/mở khóa và audit.
+- Quản lý sách, danh mục, tác giả, nhà xuất bản và ảnh bìa.
+- Quản lý tồn kho.
+- Quản lý và xử lý đơn hàng.
+- Quản lý giao dịch COD, VNPAY và hoàn tiền.
+- Kiểm duyệt nội dung và xử lý báo cáo.
+
+### Khách hàng và độc giả
+
+- Tài khoản và hồ sơ.
+- Catalog, tìm kiếm, lọc và phân trang.
+- Chi tiết sách và đánh giá công khai.
+- Giỏ hàng.
+- Checkout COD/VNPAY.
+- Theo dõi đơn, yêu cầu hủy và trạng thái hoàn tiền.
+- Review sau khi mua hàng.
+- Like, comment và reply.
+- Báo cáo nội dung và theo dõi kết quả xử lý.
+
+Tái sử dụng các service nghiệp vụ hiện có, bảo toàn các quy tắc transaction, snapshot, idempotency, ownership, tồn kho và thanh toán.
+
+Không đơn giản hóa nghiệp vụ theo hướng làm mất các ràng buộc đã triển khai chỉ để API chạy được.
+
+## Bước 6 — Bổ sung những thiếu sót trong danh sách đăng ký
+
+Ưu tiên kiểm tra và giải quyết các mục sau:
+
+### Cảnh báo thay đổi giá và tồn kho trong giỏ hàng
+
+- Bổ sung cơ chế phát hiện và thông báo khi giá sách thay đổi so với giá khách đã xem trước đó.
+- Kiểm tra và thông báo thay đổi tồn kho.
+- Cập nhật tổng tiền trước khi khách xác nhận checkout.
+- Không tin tưởng giá hoặc tổng tiền do client tự gửi.
+
+### Thời gian giao hàng dự kiến
+
+- Mục II.6 của danh sách đăng ký có đề cập thời gian giao hàng ước tính.
+- Bổ sung khả năng cung cấp ETA đơn giản thông qua Backend và cấu hình phù hợp.
+- Không cần tích hợp API hãng vận chuyển hoặc tracking bên ngoài.
+
+### VNPAY
+
+- Kiểm tra và tận dụng implementation VNPAY hiện có.
+- Không viết lại nếu nghiệp vụ hiện tại đã đúng.
+- Kiểm tra signature validation, IPN, idempotency, retry, trạng thái thanh toán và xử lý hoàn tiền.
+- Nếu đã có đủ cấu hình Sandbox và điều kiện chạy, thực hiện kiểm chứng luồng thực tế.
+- Nếu thiếu thông tin merchant hoặc điều kiện truy cập callback, ghi nhận blocker và tiếp tục các task độc lập khác.
+- Không coi VNPAYDEMO là bằng chứng nghiệm thu VNPAY Sandbox thật.
+
+### Phạm vi ngoài đăng ký
+
+Reading List, Follow, Coupon và tích điểm không phải ưu tiên của lượt triển khai này.
+
+Giữ những chức năng hiện có nếu chúng đang hoạt động, nhưng không dành thời gian mở rộng chúng hoặc làm ảnh hưởng đến các chức năng bắt buộc.
+
+Kiểm tra để luồng checkout có thể đáp ứng công thức tính tổng tiền đã đăng ký, không bắt buộc sử dụng điểm thưởng và mã giảm giá.
+
+## Bước 7 — Bảo mật và kiểm tra Backend
+
+- Chuẩn bị cấu hình HTTPS/TLS cho API độc lập.
+- Kiểm tra authentication, authorization, ownership, validation và khả năng lộ dữ liệu nhạy cảm.
+- Giữ public endpoint và callback VNPAY đúng cơ chế bảo vệ riêng của chúng.
+- Chưa triển khai mã hóa payload tầng ứng dụng khi chưa xác nhận giảng viên có yêu cầu hay không.
+- Chưa chốt CORS production hoặc topology tích hợp UI/AI khi chưa có source tương ứng.
+
+Thực hiện build, smoke test và kiểm tra những luồng nghiệp vụ quan trọng sau mỗi nhóm thay đổi.
+
+Ưu tiên xác minh một số luồng hoàn chỉnh:
+
+1. Đăng nhập và gọi API bằng JWT.
+2. Tạo role mới, cấp quyền và kiểm tra quyền cho phép/từ chối.
+3. Xem catalog, lọc và tìm kiếm.
+4. Thêm vào giỏ, checkout COD, cập nhật tồn kho.
+5. Nhân viên xử lý đơn đến hoàn tất.
+6. Khách đã mua sách thực hiện review.
+7. Báo cáo và kiểm duyệt nội dung.
+8. Kiểm tra callback và tính nhất quán thanh toán VNPAY trong phạm vi môi trường hiện có.
+
+Ưu tiên có Backend demo hoạt động ổn định trước, chưa cần mở rộng thành một bộ automated test toàn diện.
+
+## Những task phải hoãn
+
+- Chỉnh sửa hoặc thay thế giao diện mới.
+- Tích hợp lại AI hoặc xây dựng AI thay thế.
+- Chọn hoặc thay đổi framework Frontend.
+- Viết Frontend adapter dựa trên giả định về source chưa nhận được.
+- Chốt cơ chế quản lý token phía Frontend.
+- Kiểm thử end-to-end toàn hệ thống với giao diện và AI mới.
+- Merge source của thành viên khác khi chưa audit.
+
+Nếu một task chỉ phụ thuộc một phần vào những nội dung trên, hãy tách phần độc lập để triển khai ngay và hoãn phần tích hợp.
+
+## Nguyên tắc thực hiện
+
+- Ưu tiên chức năng trong danh sách đăng ký vì đây là mốc chấm điểm.
+- Không viết lại toàn bộ project.
+- Không thay đổi stack công nghệ khi không cần thiết.
+- Không reset database, xóa dữ liệu hoặc phá migration hiện có.
+- Không chỉnh sửa tài liệu đăng ký gốc.
+- Không tự động commit/push lên remote khi chưa được yêu cầu.
+- Không dừng toàn bộ quá trình chỉ vì một task gặp blocker.
+- Tiến hành triển khai theo từng giai đoạn có thể kiểm chứng, không cần chờ mình xác nhận lại từng task nhỏ.
+- Nếu có quyết định mang tính phá hủy dữ liệu hoặc thay đổi kiến trúc lớn ngoài scope đã thống nhất, hãy hỏi mình trước.
+
+## Kết quả cần bàn giao
+
+Sau khi triển khai, hãy cập nhật hoặc tạo báo cáo Markdown gồm:
+
+1. Danh sách task đã hoàn thành, hoàn thành một phần và bị block.
+2. Danh sách file và thành phần kiến trúc đã thay đổi.
+3. Ma trận đối chiếu 15 nhóm chức năng đăng ký với API và bằng chứng kiểm tra.
+4. API contract để cung cấp cho thành viên phụ trách giao diện.
+5. Các migration và thay đổi cấu hình cần thiết.
+6. Hướng dẫn build/run Backend độc lập.
+7. Hướng dẫn demo JWT và phân quyền linh động.
+8. Kết quả build, smoke test và các lỗi còn tồn tại.
+9. Danh sách những việc cần audit lại ngay khi nhận được source UI/AI mới.
+10. Các task tiếp theo còn thiếu để đáp ứng đầy đủ yêu cầu của giảng viên.
+
+Không đánh dấu một chức năng là đã nghiệm thu toàn bộ chỉ vì có endpoint hoặc build thành công.
+
+Hãy bắt đầu kiểm tra repository và triển khai các task khả thi ngay.
+
+=============================================
+
+Đã triển khai Backend trên nhánh feature/backend-api, chưa commit/push.
+
+- API độc lập, tái sử dụng database, Identity và nghiệp vụ hiện có.
+- JWT, refresh/logout, thu hồi phiên; role tùy chỉnh và cấp/thu hồi permission có hiệu lực ngay.
+- API nghiệp vụ theo 15 nhóm đăng ký; bổ sung cảnh báo giá/tồn và ETA.
+- Database đã backup và áp migration cộng thêm; dữ liệu cũ của 38 bảng được xác minh giữ nguyên.
+
+Kiểm tra: build 0 lỗi/cảnh báo; 212/212 regression checks, 49/49 API smoke checks trên SQL Server riêng. Bản publish độc lập cũng chạy được.
+
+Chạy thử:
+
+dotnet run --project Backend/BookUs.Api.csproj --launch-profile https
+
+Trong Visual Studio, đặt BookUs.Api làm Startup Project. OpenAPI: https://localhost:7286/openapi/v1.json.
+
+Tài liệu bàn giao:
+
+- Báo cáo triển khai và kết quả kiểm tra (/D:/Homework/DotNet/BookUs/docs/BACKEND_IMPLEMENTATION_20261221.md)
+- Hướng dẫn chạy và demo JWT/role động (/D:/Homework/DotNet/BookUs/docs/BACKEND_API.md)
+- API contract cho teammate (/D:/Homework/DotNet/BookUs/docs/API_CONTRACT.md)
+- Ma trận 15 nhóm chức năng (/D:/Homework/DotNet/BookUs/docs/BACKEND_TRACEABILITY.md)
+
+Còn chờ: source UI/AI và nghiệm thu VNPAY Sandbox thật do thiếu merchant/secret, IPN công khai. Callback kiểm thử cục bộ không được tính là giao dịch Sandbox thật.
+
+=>  ## Bối cảnh
+
+Backend BookUs vừa được triển khai trên nhánh feature/backend-api, hiện chưa commit/push.
+
+Theo báo cáo của lượt triển khai trước:
+
+- Backend API độc lập.
+- JWT, refresh/logout và thu hồi phiên.
+- Phân quyền linh động, tạo role tùy chỉnh và quản lý permission.
+- API nghiệp vụ theo 15 nhóm chức năng đăng ký.
+- Bổ sung cảnh báo thay đổi giá/tồn kho và ETA.
+- Database đã được backup và áp dụng migration bổ sung.
+- Build thành công, 212/212 regression checks và 49/49 API smoke checks.
+- Chưa tích hợp source UI/AI mới và chưa nghiệm thu VNPAY Sandbox thật.
+
+Mình muốn thực hiện một cuộc audit độc lập sau triển khai để xác định những gì thực sự hoàn thành, những gì còn thiếu và những rủi ro trước khi tiếp tục tích hợp Frontend/AI.
+
+Không mặc định các kết luận trong báo cáo trước đó là chính xác.
+
+## 1. Nguồn xác định yêu cầu
+
+Đọc và đối chiếu các tài liệu sau:
+
+- ProjectContext/Nhóm 7 Danh Sách Đăng Ký Chức Năng.docx
+- BOOKUS_REASSESSMENT_20261220.md
+- docs/BACKEND_IMPLEMENTATION_20261221.md
+- docs/BACKEND_API.md
+- docs/API_CONTRACT.md
+- docs/BACKEND_TRACEABILITY.md
+
+Trong đó, file Nhóm 7 Danh Sách Đăng Ký Chức Năng.docx là nguồn chính thức xác định phạm vi chức năng chấm điểm.
+
+Ngoài ra, giảng viên yêu cầu bổ sung:
+
+- Phân quyền linh động.
+- Tạo được role mới.
+- Làm lại giao diện.
+- Tích hợp AI.
+- Tách riêng Frontend và Backend.
+- Frontend tương tác với Backend thông qua API.
+- Bảo mật API bằng JWT.
+- Mã hóa dữ liệu khi truyền qua API.
+- Hoàn thiện đầy đủ các chức năng đã đăng ký.
+
+Các tài liệu triển khai và traceability hiện có chỉ được xem là tài liệu tham khảo, không phải bằng chứng mặc định rằng chức năng đã hoàn thành.
+
+## 2. Audit toàn bộ danh sách chức năng đăng ký
+
+Đọc trực tiếp file Word đăng ký chức năng.
+
+Đối chiếu từng gạch đầu dòng trong tất cả 15 nhóm chức năng từ I.1 đến I.6 và II.1 đến II.9, không chỉ đánh giá theo tên nhóm chức năng.
+
+Với mỗi yêu cầu nhỏ, xác định:
+
+- API endpoint tương ứng.
+- Implementation thực tế.
+- Business logic và validation.
+- Permission và ownership.
+- Ràng buộc database nếu có.
+- Bằng chứng kiểm thử hiện có.
+- Kết quả kiểm tra thực tế trong lượt audit này.
+- Thiếu sót hoặc trường hợp chưa được xử lý.
+
+Phân loại theo các trạng thái:
+
+- PASS: Đã triển khai và có bằng chứng kiểm tra đạt.
+- PARTIAL: Đã triển khai một phần hoặc chưa đáp ứng toàn bộ tiêu chí.
+- FAIL: Chưa triển khai hoặc hoạt động sai.
+- UNVERIFIED: Có implementation nhưng chưa đủ bằng chứng xác minh.
+- BLOCKED: Phụ thuộc source hoặc điều kiện bên ngoài chưa có.
+
+Không đánh dấu PASS chỉ vì tìm thấy controller, service, model hoặc endpoint có tên tương ứng.
+
+Đặc biệt rà soát:
+
+- Tính nhất quán giữa đơn hàng, tồn kho và thanh toán.
+- Quy tắc chuyển trạng thái đơn và yêu cầu hủy.
+- Khôi phục tồn kho sau khi hủy.
+- Chống tạo đơn và ghi nhận giao dịch trùng.
+- Cảnh báo thay đổi giá và tồn kho trước checkout.
+- Công thức tính tổng tiền theo danh sách đăng ký.
+- Thời gian giao hàng ước tính.
+- Quyền đánh giá sách sau khi mua.
+- Ownership của đơn hàng, hồ sơ, review và bình luận.
+- Like, reply, báo cáo nội dung và kiểm duyệt.
+- Ẩn nội dung vi phạm khỏi kết quả công khai.
+- Các trường hợp lỗi và dữ liệu không hợp lệ.
+
+Kiểm tra cả happy path và các trường hợp nghiệp vụ bị từ chối.
+
+## 3. Audit các yêu cầu bổ sung của giảng viên
+
+### A. Phân quyền linh động
+
+Xác minh bằng code thực tế và kiểm tra API:
+
+- Tạo được role mới với tên chưa tồn tại trong source.
+- Gán và thu hồi permission của role.
+- Gán và thu hồi role của user.
+- User có role mới thực hiện được nghiệp vụ tương ứng.
+- User không có permission bị từ chối.
+- Không cần sửa code hoặc restart ứng dụng sau khi tạo role.
+- Thay đổi quyền có hiệu lực với phiên đang đăng nhập theo cơ chế đã triển khai.
+- Không còn các vị trí kiểm tra role cố định gây cản trở role tùy chỉnh.
+- Không thể tự nâng quyền trái phép.
+- Không thể vô tình làm mất toàn bộ quyền quản trị hệ thống.
+- Các thay đổi quan trọng có audit log phù hợp.
+
+Kiểm tra cả endpoint authorization và service-level authorization.
+
+### B. JWT Authentication
+
+Kiểm tra:
+
+- Token được phát hành có thực sự là JWT chuẩn.
+- Signature, issuer, audience và expiration được xác minh.
+- API được bảo vệ không chấp nhận request thiếu token hoặc token không hợp lệ.
+- Phân biệt đúng HTTP 401 và 403.
+- Refresh token, logout và thu hồi phiên hoạt động đúng.
+- User bị khóa không thể tiếp tục sử dụng phiên trái với quy tắc hệ thống.
+- Permission bị thu hồi không tiếp tục được cấp chỉ vì token cũ còn hạn.
+- DTO và response không làm lộ password hash, secret hoặc dữ liệu nhạy cảm.
+
+Kiểm tra những endpoint public và callback VNPAY theo cơ chế bảo vệ phù hợp, không mặc định mọi endpoint đều phải yêu cầu JWT.
+
+### C. Kiến trúc Backend độc lập
+
+Xác minh:
+
+- Backend có project riêng và có thể build, run, publish độc lập.
+- Backend không phụ thuộc Razor Pages hoặc View.
+- Nghiệp vụ không còn phụ thuộc PageModel, TempData hoặc điều hướng giao diện.
+- Các nghiệp vụ bắt buộc trong danh sách đăng ký đều có thể thực hiện thông qua API.
+- Không tồn tại logic nghiệp vụ trùng lặp hoặc mâu thuẫn giữa Backend mới và ứng dụng Razor cũ.
+- API contract phản ánh đúng implementation thực tế.
+- Frontend mới có thể tích hợp mà không cần truy cập trực tiếp database hoặc service nội bộ.
+
+Phân biệt rõ Backend đã độc lập với việc toàn bộ hệ thống đã hoàn tất tách Frontend/Backend.
+
+Không đánh dấu yêu cầu toàn hệ thống đã hoàn thành nếu chưa có source Frontend mới để kiểm chứng.
+
+### D. Mã hóa dữ liệu truyền qua API
+
+Kiểm tra:
+
+- Cấu hình HTTPS/TLS thực tế của Backend.
+- Khả năng truy cập API qua HTTP.
+- Cách bảo vệ request chứa thông tin đăng nhập, JWT hoặc dữ liệu nhạy cảm.
+- Cấu hình môi trường Development và môi trường publish.
+- Cách quản lý secret.
+
+Phân biệt rõ:
+
+- HTTPS/TLS.
+- JWT signature.
+- Password hashing.
+- Mã hóa payload ở tầng ứng dụng.
+
+Nếu chưa xác định được giảng viên yêu cầu HTTPS/TLS hay mã hóa payload, đánh dấu phần yêu cầu chưa rõ và đề xuất cách xác minh.
+
+Không triển khai thêm cơ chế mã hóa trong lượt audit này.
+
+### E. Giao diện và AI
+
+Do chưa có source mới của thành viên kia:
+
+- Không đánh dấu đã hoàn thành.
+- Không đánh giá dựa trên giả định.
+- Không chỉnh sửa hoặc xây dựng lại.
+- Liệt kê những dependency và vấn đề cần kiểm tra ngay khi source được đồng bộ.
+
+## 4. Audit database và migration
+
+Đối chiếu database/schema trước và sau triển khai.
+
+Kiểm tra:
+
+- Những bảng, cột, index và constraint được thêm hoặc thay đổi.
+- Migration có làm mất dữ liệu hay không.
+- Dữ liệu tài khoản, sách, đơn hàng, tồn kho, thanh toán và nội dung cộng đồng có được bảo toàn.
+- ID, quan hệ FK, lịch sử đơn và snapshot có bị thay đổi không.
+- Migration có thể áp dụng từ database cũ và từ database mới hay không.
+- Backup và phương án khôi phục có thực sự khả dụng hay không.
+
+Không coi việc số lượng bảng hoặc số lượng bản ghi không đổi là bằng chứng duy nhất cho việc bảo toàn dữ liệu.
+
+Không reset hoặc chạy migration thử nghiệm trên database đang chứa dữ liệu chính.
+
+## 5. Audit chất lượng kiểm thử
+
+Rà soát kết quả 212 regression checks và 49 API smoke checks đã báo cáo.
+
+Xác định:
+
+- Các check thực sự kiểm tra điều gì.
+- Những yêu cầu đăng ký nào được bao phủ.
+- Những check nào chỉ xác minh HTTP status hoặc ứng dụng khởi động.
+- Những nghiệp vụ quan trọng nào chưa được kiểm tra đầy đủ.
+- Có trường hợp nào test pass nhưng không chứng minh được tiêu chí nghiệp vụ tương ứng không.
+- Kiểm thử sử dụng database và môi trường nào.
+
+Chạy lại các kiểm thử hiện có nếu có thể thực hiện an toàn.
+
+Nếu cần kiểm chứng thêm, ưu tiên các request API hoặc smoke test nhỏ trên môi trường/database kiểm thử riêng.
+
+Không mở rộng thành một dự án automated testing lớn.
+
+## 6. Kiểm tra sẵn sàng tích hợp
+
+Đánh giá Backend hiện tại đã sẵn sàng cung cấp cho Frontend mới chưa, xét theo:
+
+- API contract và độ đầy đủ của DTO.
+- Authentication và permission.
+- Pagination, filtering và error response.
+- Guest cart và gộp giỏ sau đăng nhập.
+- Upload và URL ảnh bìa.
+- Checkout và redirect VNPAY.
+- Các yêu cầu cấu hình môi trường.
+- Những vấn đề có thể gây xung đột khi merge source UI/AI.
+
+Phân biệt giữa vấn đề có thể khắc phục ngay và vấn đề phải chờ source mới.
+
+## 7. Kết quả cần bàn giao
+
+Tạo báo cáo audit Markdown tại docs/BACKEND_POST_IMPLEMENTATION_AUDIT.md.
+
+Báo cáo bao gồm:
+
+### A. Executive Summary
+
+- Hiện trạng tổng thể.
+- Backend đã sẵn sàng tích hợp hay chưa.
+- Các thiếu sót quan trọng nhất.
+- Các điều kiện cần đạt trước khi chấm lại.
+
+### B. Ma trận chức năng đăng ký chi tiết
+
+Mỗi yêu cầu nhỏ cần có:
+
+- Mã yêu cầu.
+- Nội dung đăng ký.
+- API tương ứng.
+- Dẫn chứng implementation.
+- Bằng chứng kiểm tra.
+- Trạng thái PASS/PARTIAL/FAIL/UNVERIFIED/BLOCKED.
+- Thiếu sót.
+
+Tổng hợp số lượng yêu cầu đạt, chưa đạt và chưa xác minh, không tự suy diễn thành điểm số của giảng viên.
+
+### C. Ma trận yêu cầu bổ sung của giảng viên
+
+Đánh giá riêng từng yêu cầu mới, không gộp chung với danh sách chức năng cũ.
+
+### D. Danh sách vấn đề phát hiện
+
+Với mỗi vấn đề, cung cấp:
+
+- Mô tả và dẫn chứng file/class/method.
+- Mức độ ảnh hưởng.
+- Nguyên nhân.
+- Phương án khắc phục.
+- Có phụ thuộc source UI/AI hay không.
+
+Phân loại ưu tiên:
+
+- P0: Lỗi nghiêm trọng, bảo mật, mất dữ liệu hoặc chặn chức năng bắt buộc.
+- P1: Thiếu tiêu chí nghiệm thu hoặc nghiệp vụ chưa hoàn chỉnh.
+- P2: Cải thiện kỹ thuật, không trực tiếp cản trở nghiệm thu.
+- P3: Ngoài phạm vi cần ưu tiên.
+
+### E. Đề xuất bước tiếp theo
+
+Chia thành ba danh sách:
+
+1. Những task cần sửa ngay trước khi nhận source mới.
+2. Những task chỉ thực hiện sau khi nhận source UI/AI.
+3. Những task ngoài scope hoặc có thể hoãn.
+
+Đề xuất rõ Backend đã đủ điều kiện commit hay chưa, còn cần khắc phục vấn đề nào trước khi commit và bàn giao.
+
+## Ràng buộc
+
+- Đây là lượt audit, chưa sửa implementation.
+- Không tự động fix các lỗi phát hiện.
+- Không commit, push, merge, reset hoặc ghi đè những thay đổi hiện tại.
+- Không thay đổi database chính.
+- Chỉ tạo/cập nhật tài liệu audit và thực hiện các kiểm tra không phá hủy trên môi trường riêng.
+- Không sử dụng VNPAYDEMO hoặc callback giả lập để kết luận VNPAY Sandbox thật đã nghiệm thu.
+- Không mở rộng scope ngoài danh sách đăng ký và yêu cầu giảng viên.
+- Không lập kế hoạch phân công thành viên.
+- Kiểm chứng độc lập dựa trên code và kết quả thực tế, thay vì lặp lại kết luận của báo cáo triển khai trước.
+
+Hãy bắt đầu audit toàn bộ repository và đưa ra kết luận khách quan.
+
+===============================================
+
+Đã tạo báo cáo audit đầy đủ (/D:/Homework/DotNet/BookUs/docs/BACKEND_POST_IMPLEMENTATION_AUDIT.md).
+
+Kết luận: Backend chạy độc lập được, nhưng cần sửa P0/P1 trước khi bàn giao như bản hoàn tất.
+
+- P0: Thu hồi quyền trên API có hiệu lực, nhưng user còn role Admin vẫn ẩn được sách qua Razor cũ, kể cả đã mất Role.Manage.
+- P1: Đổi số lượng giỏ làm mất cảnh báo giá thay đổi và cho phép quote khi chưa acknowledge.
+- P2: Page quá lớn gây 500; error contract chưa nhất quán; response báo cáo và OpenAPI còn thiếu so với tài liệu.
+
+Đối chiếu 55 gạch Word: 42 PASS, 10 PARTIAL, 1 FAIL, 2 BLOCKED. Từng dòng có implementation, validation, quyền, ràng buộc DB và bằng chứng.
+
+Build, 212 regression checks và 49 smoke checks chạy lại đều đạt. 60 probe bổ sung có 7 thất bại, gồm các lần tái hiện cùng lỗi. Backup đã restore thật sang DB riêng và nâng migration thành công.
+
+Không sửa implementation, không commit/push; database chính và 590 file có sẵn được giữ nguyên. UI/AI mới và VNPAY Sandbox thật vẫn chưa nghiệm thu.
+
+
+=> ## Bối cảnh
+
+Mình đã đọc báo cáo docs/BACKEND_POST_IMPLEMENTATION_AUDIT.md và đồng ý với kết quả audit.
+
+Hiện tại tiếp tục làm việc trên nhánh feature/backend-api. Backend đã được triển khai nhưng chưa commit/push.
+
+Mục tiêu của lượt này là khắc phục các thiếu sót đã được xác định trong audit, hoàn thiện Backend để sẵn sàng commit và bàn giao cho giai đoạn tích hợp Frontend/AI.
+
+Không cần thực hiện lại toàn bộ quá trình phân tích kiến trúc hoặc lập roadmap.
+
+## 1. Nguồn tham chiếu
+
+- docs/BACKEND_POST_IMPLEMENTATION_AUDIT.md
+- docs/BACKEND_IMPLEMENTATION_20261221.md
+- docs/BACKEND_TRACEABILITY.md
+- docs/BACKEND_API.md
+- docs/API_CONTRACT.md
+- ProjectContext/Nhóm 7 Danh Sách Đăng Ký Chức Năng.docx
+
+File đăng ký chức năng vẫn là nguồn chính thức để xác định tiêu chí nghiệm thu.
+
+Trước khi sửa, kiểm tra Git status, branch và code thực tế để bảo đảm không ghi đè những thay đổi đã triển khai.
+
+## 2. Khắc phục N01 — Phân quyền không nhất quán giữa API và Razor
+
+Đây là task ưu tiên cao nhất.
+
+- Rà soát toàn bộ các đường truy cập nghiệp vụ của Razor cũ còn sử dụng RequireRole, IsInRole hoặc kiểm tra tên role cố định.
+- Đồng bộ cơ chế authorization phía API và Razor bằng permission hiện tại của người dùng.
+- Đưa những mutation còn thực hiện trực tiếp trong PageModel, đặc biệt là visibility của sách, vào shared service có kiểm tra quyền bắt buộc.
+- Kiểm tra cả quyền đọc và quyền ghi đối với tài khoản, catalog, kho, đơn hàng, thanh toán và kiểm duyệt.
+- Không chỉ sửa riêng handler SoftDelete đã được phát hiện trong audit.
+- Không chỉ ẩn menu hoặc buộc user đăng nhập lại để giải quyết vấn đề.
+- Bảo đảm role tùy chỉnh hoạt động dựa trên permission tương ứng, không phụ thuộc vào tên role Admin/Staff/Moderator.
+
+Tiêu chí nghiệm thu:
+
+1. User bị thu hồi Catalog.Manage không thể sửa, ẩn, khôi phục hoặc xóa sách qua API lẫn Razor.
+2. Kiểm tra với JWT và cookie đã được cấp trước khi thu hồi quyền.
+3. Đăng nhập lại không làm xuất hiện quyền đã bị thu hồi.
+4. User có role tùy chỉnh và permission phù hợp thực hiện được nghiệp vụ tương ứng.
+5. Không làm mất cơ chế bảo vệ quyền quản trị khả dụng cuối cùng.
+6. Các thao tác bị từ chối không làm thay đổi database.
+
+Giữ Razor cũ làm phương án dự phòng trong thời gian chờ UI mới, không redesign giao diện.
+
+## 3. Khắc phục N02 — Cảnh báo thay đổi giá và tồn kho
+
+- Rà soát CartService.SetAsync, GetAsync, AcknowledgeAsync và checkout flow.
+- Không tự động ghi đè giá/tồn kho đã quan sát trước đó khi người dùng chỉ thay đổi số lượng sản phẩm trong giỏ.
+- Bảo đảm trạng thái cần rà soát được duy trì cho đến khi khách thực hiện xác nhận hợp lệ.
+- Không cho phép bỏ qua bước acknowledge bằng cách đổi số lượng hoặc gọi checkout trực tiếp.
+- Kiểm tra giá/tồn thay đổi một lần nữa sau acknowledge hoặc sau khi cấp checkout ticket.
+- Áp dụng quy tắc nhất quán ở shared service để Razor cũ và API không có đường bypass.
+- Kiểm tra guest cart, gộp giỏ sau đăng nhập và giỏ đã có dữ liệu từ trước migration.
+
+Tiêu chí nghiệm thu:
+
+Giá thay đổi → giỏ hiển thị cảnh báo → khách đổi số lượng → cảnh báo vẫn còn → checkout chưa được phép tiếp tục → khách xác nhận hợp lệ → checkout được phép nếu các điều kiện còn lại đạt.
+
+Tổng tiền và tồn kho phải tiếp tục được xác minh phía server.
+
+## 4. Khắc phục N03 — Pagination
+
+- Kiểm tra toàn bộ endpoint có phân trang.
+- Ngăn integer overflow khi tính offset.
+- Xử lý page âm, page bằng 0 và page quá lớn theo một quy ước nhất quán.
+- Không trả HTTP 500 chỉ vì tham số pagination không hợp lệ.
+- Giữ nguyên khả năng tìm kiếm, lọc và phân trang hiện tại.
+
+Bổ sung kiểm tra các trường hợp tìm sách theo tác giả, ISBN và các điều kiện lọc chưa được xác minh đầy đủ trong audit.
+
+## 5. Khắc phục N04 — Error contract
+
+- Chuẩn hóa cấu trúc error response phù hợp với ASP.NET Core hiện tại.
+- Đồng bộ validation error, authentication, authorization, not-found và concurrency conflict.
+- Xử lý nhất quán các trường hợp stale version của order, role và moderation.
+- Phân biệt lỗi validation với lỗi xung đột trạng thái hoặc dữ liệu đã thay đổi.
+- Không làm lộ exception detail, thông tin database hoặc secret.
+- Cập nhật API_CONTRACT.md theo hành vi thực tế.
+
+Rà soát thêm tiêu chí II.5.6: khi checkout thất bại vì một hoặc nhiều sách không còn khả dụng, Backend cần cung cấp đủ thông tin để Frontend xác định mặt hàng cần sửa.
+
+Không xây dựng một exception framework phức tạp ngoài nhu cầu hiện tại.
+
+## 6. Khắc phục N05 — Response báo cáo nội dung
+
+Đối chiếu response thực tế của GET own reports với API_CONTRACT.md.
+
+Ưu tiên sửa tài liệu để phản ánh đúng các dữ liệu API đang cung cấp.
+
+Không nhầm lý do người dùng gửi báo cáo với lý do kiểm duyệt viên xử lý báo cáo.
+
+Chỉ bổ sung field mới nếu thực sự cần để đáp ứng chức năng đăng ký. Không mở rộng scope không cần thiết.
+
+## 7. Khắc phục N06 — OpenAPI và API contract
+
+Hoàn thiện response DTO/schema và bearer authentication metadata cho các luồng chính:
+
+- Authentication và thông tin user hiện tại.
+- Role và permission management.
+- Catalog.
+- Cart và checkout quote.
+- Order và payment.
+- Review, report và moderation.
+
+Ưu tiên contract rõ ràng để thành viên phụ trách Frontend có thể tích hợp API mà không cần đọc implementation Backend.
+
+Hạn chế thay đổi route, field name và response shape hiện có nếu không cần thiết.
+
+Nếu có thay đổi contract, ghi rõ breaking changes.
+
+Export lại OpenAPI và đồng bộ API_CONTRACT.md.
+
+Không refactor toàn bộ service chỉ để cải thiện tài liệu OpenAPI.
+
+## 8. Các task tiếp tục hoãn
+
+- N07: nghiệm thu VNPAY Sandbox thật khi chưa có merchant, secret và điều kiện callback phù hợp.
+- N08: nghiệm thu UI/AI, tích hợp Frontend và kiểm tra E2E toàn hệ thống.
+- Mã hóa payload tầng ứng dụng khi chưa xác nhận yêu cầu của giảng viên.
+- CORS và chiến lược quản lý token phía Frontend khi chưa có source thực tế.
+- Những nội dung nằm ngoài danh sách đăng ký.
+
+Không viết lại UI, AI hoặc tích hợp VNPAY hiện có.
+
+## 9. Kiểm chứng sau sửa
+
+Sau khi hoàn thành N01–N06:
+
+- Chạy lại build.
+- Chạy lại 212 regression checks và 49 API smoke checks hiện có.
+- Tái chạy các probe thất bại trong báo cáo audit.
+- Bổ sung regression checks trực tiếp cho N01 và N02 để tránh tái xuất hiện lỗi.
+- Kiểm tra lại các endpoint và nghiệp vụ chịu ảnh hưởng bởi thay đổi.
+- Chạy kiểm thử trên database riêng, không thay đổi database chính.
+
+Không giảm tiêu chí kiểm thử, bỏ assertion hoặc sửa kỳ vọng của test chỉ để đạt kết quả PASS.
+
+## 10. Cập nhật ma trận nghiệm thu
+
+Đối chiếu lại toàn bộ 55 gạch chức năng đăng ký sau khi sửa.
+
+Cập nhật chính xác những tiêu chí chuyển từ FAIL/PARTIAL sang PASS.
+
+Phân biệt:
+
+- Tiêu chí Backend đã đạt.
+- Tiêu chí còn cần kiểm chứng trên UI mới.
+- Tiêu chí bị block bởi VNPAY hoặc điều kiện bên ngoài.
+
+Không cố nâng toàn bộ 55 tiêu chí thành PASS khi chưa có đủ bằng chứng.
+
+## 11. Kết quả bàn giao
+
+Tạo báo cáo docs/BACKEND_REMEDIATION_REPORT.md bao gồm:
+
+- Tình trạng trước và sau khi sửa từng issue N01–N06.
+- Danh sách file đã chỉnh sửa.
+- Dẫn chứng implementation.
+- Kết quả kiểm thử trước và sau.
+- Ma trận 55 tiêu chí đã cập nhật.
+- API contract và breaking changes nếu có.
+- Những thiếu sót còn lại.
+- Kết luận Backend đã đủ điều kiện commit và bàn giao để tích hợp hay chưa.
+
+## Ràng buộc
+
+- Tiến hành sửa code thực tế, không chỉ đề xuất phương án.
+- Ưu tiên N01 và N02 trước các issue còn lại.
+- Không mở rộng kiến trúc hoặc scope khi không cần thiết.
+- Không reset, xóa hoặc làm mất dữ liệu.
+- Không chỉnh sửa tài liệu đăng ký chức năng gốc.
+- Không tự động commit/push/merge.
+- Không ghi đè các thay đổi ngoài phạm vi.
+- Không dừng toàn bộ công việc vì những task đang BLOCKED.
+- Giữ nguyên các nghiệp vụ và chức năng đang hoạt động.
+
+Hãy bắt đầu triển khai các bản sửa, kiểm chứng kết quả và báo cáo lại.
+
+===================================================
+
+Đã hoàn tất sửa N01–N06 trên feature/backend-api. Backend đủ điều kiện commit và bàn giao tích hợp; chưa commit/push.
+
+- Build và publish Backend độc lập đạt.
+- 224/224 regression, 49/49 API smoke, 32/32 kiểm tra bổ sung đạt.
+- Ma trận 55 tiêu chí: 49 PASS, 4 PARTIAL, 2 BLOCKED.
+- DB chính, cấu hình riêng, báo cáo và slides được bảo toàn; không thêm migration.
+
+Báo cáo đầy đủ: BACKEND_REMEDIATION_REPORT.md (/D:/Homework/DotNet/BookUs/docs/BACKEND_REMEDIATION_REPORT.md). API contract (/D:/Homework/DotNet/BookUs/docs/API_CONTRACT.md) và OpenAPI đã cập nhật.
+
+Frontend cần lưu ý: acknowledge giỏ bắt buộc gửi reviewToken; xử lý HTTP 409 và lấy quote mới khi giá/tồn thay đổi.
+
+VNPAY Sandbox thật, UI/AI mới và E2E vẫn chờ điều kiện/source; chưa kết luận toàn hệ thống hoàn tất.
+
+
+=> 
+## Bối cảnh
+
+Backend trên nhánh feature/backend-api đã hoàn thành các bản sửa N01–N06 và có kết quả kiểm thử:
+
+- 224/224 regression checks.
+- 49/49 API smoke checks.
+- 32/32 kiểm tra bổ sung.
+- Ma trận 55 tiêu chí: 49 PASS, 4 PARTIAL, 2 BLOCKED.
+
+Backend hiện chưa commit/push.
+
+Trên GitHub hiện đã có commit mới từ thành viên khác, liên quan đến giao diện và AI.
+
+Thành viên đó yêu cầu không chỉnh sửa phần AI.
+
+Ngoài việc đáp ứng yêu cầu của giảng viên, mình có định hướng container hóa project bằng Docker, thiết lập CI/CD và triển khai lên AWS trong tương lai.
+
+Sử dụng các tài liệu sau làm baseline của Backend đã hoàn thiện:
+- docs/BACKEND_REMEDIATION_REPORT.md
+- docs/API_CONTRACT.md
+- docs/openapi/bookus-api-v1.json
+- docs/BACKEND_TRACEABILITY.md
+- ProjectContext/Nhóm 7 Danh Sách Đăng Ký Chức Năng.docx
+Ưu tiên giữ nguyên API contract và các quy tắc nghiệp vụ đã được kiểm chứng. Đối chiếu source Frontend mới với Backend hiện tại, không mặc định phải sửa Backend để phù hợp với Frontend.
+
+## Mục tiêu
+
+Kiểm tra source mới trên GitHub, đánh giá khả năng tích hợp với Backend hiện tại và rà soát kiến trúc project nhằm chuẩn bị cho deployment trong tương lai.
+
+Lượt này chỉ audit và đề xuất phương án, chưa merge hoặc refactor.
+
+## 1. Kiểm tra trạng thái Git và source mới
+
+- Kiểm tra branch, commit, Git status và các thay đổi chưa commit.
+- Bảo toàn toàn bộ implementation Backend hiện tại.
+- Kiểm tra branch và commit mới trên GitHub.
+- Có thể fetch remote refs để kiểm tra, nhưng không pull, merge, rebase, reset, stash hoặc ghi đè working tree.
+- Xác định chính xác những file, directory và thành phần mà commit mới đã thay đổi.
+- So sánh source mới với Backend hiện tại.
+- Xác định các thay đổi có khả năng xung đột khi merge.
+- Phân biệt thay đổi Frontend, Backend, AI, database, configuration và dependency.
+
+Không mặc định commit mới chỉ chứa giao diện và AI khi chưa kiểm tra diff.
+
+Đề xuất cách tạo checkpoint commit an toàn cho Backend hiện tại trước khi tích hợp.
+
+Chưa tự động commit hoặc push.
+
+## 2. Bảo toàn phần AI
+
+AI do thành viên khác phụ trách và không nằm trong phạm vi chỉnh sửa.
+
+- Xác định directory, dependency, configuration và ranh giới tích hợp của AI.
+- Chỉ đọc những thông tin cần thiết để hiểu cách AI kết nối với hệ thống.
+- Không sửa source AI, model, prompt, logic inference hoặc workflow AI.
+- Không nâng cấp hoặc thay đổi dependency AI.
+- Không di chuyển, đổi tên hoặc xóa directory AI.
+- Không build lại hoặc thay thế implementation AI.
+
+Nếu phát hiện vấn đề liên quan đến AI, chỉ ghi nhận và đề xuất cho thành viên phụ trách xử lý.
+
+Nếu một thay đổi tích hợp bắt buộc phải chỉnh sửa phần AI hoặc dependency dùng chung của AI, báo lại trước khi thực hiện.
+
+## 3. Audit kiến trúc Frontend và Backend
+
+Kiểm tra toàn bộ directory tree, solution, project references, dependency và entry point.
+
+Xác định:
+
+- Frontend mới sử dụng framework nào.
+- Frontend có project và lệnh build/run độc lập hay không.
+- Backend có project và lệnh build/run độc lập hay không.
+- Frontend có tương tác với Backend thông qua REST API hay không.
+- Frontend có còn truy cập trực tiếp DbContext, database hoặc service nghiệp vụ hay không.
+- Nghiệp vụ có được xử lý đúng phía Backend hay không.
+- Frontend có dữ liệu mock hoặc hardcode cần thay bằng API thật hay không.
+- API contract hiện tại có tương thích với Frontend mới hay không.
+- Razor cũ đóng vai trò gì trong kiến trúc sau tích hợp.
+- Các project có dependency hoặc coupling không cần thiết hay không.
+
+Đặc biệt kiểm tra khả năng tương thích của Frontend mới với:
+
+- JWT authentication.
+- Refresh token và logout.
+- Role và permission động.
+- Catalog và hình ảnh sách.
+- Guest cart và gộp giỏ.
+- reviewToken khi acknowledge giỏ.
+- HTTP 409 và checkout quote.
+- Order, ETA và VNPAY return.
+
+Không kết luận hệ thống đã tách Frontend/Backend chỉ dựa trên tên directory hoặc sự tồn tại của controller.
+Đặc biệt kiểm tra 4 tiêu chí PARTIAL và 2 tiêu chí BLOCKED trong báo cáo BACKEND_REMEDIATION_REPORT.md. Xác định 
+Frontend mới đã hỗ trợ những tiêu chí nào, còn thiếu những gì và có cần thay đổi Backend hay không.
+
+Không triển khai lại những nghiệp vụ Backend đã đạt. Tiếp tục sử dụng ma trận 55 tiêu chí làm căn cứ nghiệm thu.
+
+Kiểm tra Frontend mới có tuân thủ API contract hiện tại hay không, đặc biệt:
+- Sử dụng permission từ GET /api/auth/me thay vì hardcode tên role.
+- Xử lý JWT hết hạn, refresh token rotation và session bị thu hồi.
+- Giữ guest cart cookie và gộp giỏ sau đăng nhập.
+- Gửi reviewToken khi acknowledge giỏ; không tự động acknowledge thay khách hàng.
+- Lấy checkout quote mới khi giá, tồn kho hoặc giỏ hàng thay đổi.
+- Xử lý HTTP 409 và ProblemDetails theo status và code.
+- Không tự động retry mutation khi xảy ra version conflict.
+- Xử lý response HTTP 204 không có body.
+- Hiển thị ảnh bìa theo API origin.
+- Hiển thị ETA, trạng thái đơn và trạng thái thanh toán đúng dữ liệu Backend trả về.
+- Không coi VNPAY return verified=true đồng nghĩa đơn đã thanh toán.
+Lập bảng đối chiếu API contract hiện tại với các API call thực tế trong Frontend mới.
+
+
+## 4. Audit Docker Readiness
+
+Đánh giá khả năng container hóa từng thành phần một cách độc lập.
+
+Kiểm tra:
+
+- Build context và project reference.
+- Những source file dùng chung bên ngoài directory Backend.
+- Khả năng build/run bằng Linux container.
+- Các dependency hoặc đường dẫn phụ thuộc Windows.
+- SQL Server LocalDB và khả năng chuyển sang SQL Server thông qua connection string phù hợp khi deploy.
+- Environment variables và quản lý secret.
+- Database migration và seed.
+- Media storage và ảnh bìa sách.
+- HTTPS, CORS, API base URL.
+- Port, health check và network giữa các service.
+- Persistent storage nếu cần.
+- Khả năng giữ AI như một thành phần riêng mà không sửa implementation.
+
+Phân loại từng thành phần:
+
+- Docker-ready.
+- Cần thay đổi configuration.
+- Cần thay đổi implementation.
+- Chưa đủ thông tin.
+
+Đề xuất cấu trúc Dockerfile và Docker Compose phù hợp với codebase thực tế, nhưng chưa tạo hoặc triển khai chúng trong lượt này.
+
+Kiểm tra thêm:
+- Khả năng lưu trữ bền vững ASP.NET Core DataProtection keys khi container restart hoặc recreate.
+- Khả năng chia sẻ key phù hợp nếu triển khai nhiều Backend instance.
+- Việc bảo toàn checkout ticket và reviewToken qua quá trình redeploy.
+- Chuyển đổi từ SQL Server LocalDB sang môi trường database phù hợp trên cloud mà không thay đổi nghiệp vụ.
+- Khả năng chạy regression/smoke tests trong Linux CI runner, vì kết quả hiện tại chủ yếu được kiểm tra bằng SQLite và SQL Server LocalDB trên môi trường local.
+- Khả năng đóng gói Backend cùng các shared source thuộc Core, Models, Data, Services và Security.
+Không giả định Backend Docker-ready chỉ vì dotnet publish đã thành công.
+
+
+## 5. Audit CI/CD và AWS Deployment Readiness
+
+Đánh giá project có thuận lợi cho pipeline sau này hay không:
+
+GitHub → Build → Test → Docker Image → Container Registry → AWS Deployment.
+
+Kiểm tra:
+
+- Khả năng build riêng Frontend và Backend.
+- Tách cấu hình Development và Production.
+- Khả năng chạy kiểm thử tự động trong CI.
+- Secret management.
+- Database migration trong deployment.
+- Persistent data và media.
+- Health check và logging.
+- Khả năng triển khai lại từng thành phần mà không ảnh hưởng toàn hệ thống.
+- Khả năng rollback.
+
+Đề xuất một kiến trúc AWS đơn giản, phù hợp với project sinh viên và có thể mở rộng trong tương lai.
+
+Không mặc định phải sử dụng microservices, Kubernetes hoặc các dịch vụ AWS phức tạp.
+
+Chưa tạo tài nguyên AWS, chưa thiết lập pipeline và chưa thực hiện deployment.
+
+## 6. Đề xuất phương án tích hợp
+
+Dựa trên kết quả audit, đưa ra phương án tích hợp Backend hiện tại với source mới.
+
+Liệt kê:
+
+- File và directory giữ nguyên.
+- Thành phần cần merge.
+- Thành phần cần điều chỉnh để kết nối API.
+- Các xung đột cần xử lý.
+- Những thay đổi liên quan AI phải chuyển cho thành viên phụ trách.
+- Các task cần thực hiện trước khi tích hợp.
+- Các task có thể thực hiện sau khi tích hợp.
+- Các thay đổi cần thiết cho Docker/CI/CD sau này.
+
+Ưu tiên đáp ứng danh sách đăng ký chức năng và yêu cầu giảng viên trước, không để việc chuẩn bị deployment làm mở rộng scope quá mức.
+
+## 7. Kết quả bàn giao
+
+Tạo báo cáo docs/INTEGRATION_AND_DEPLOYMENT_READINESS.md gồm:
+
+1. Kết quả kiểm tra Git và incoming commit.
+2. Directory tree thực tế của cả hai phiên bản.
+3. Sơ đồ kiến trúc hiện tại và kiến trúc đề xuất.
+4. Đánh giá mức độ tách biệt Frontend/Backend/AI.
+5. Danh sách xung đột và vấn đề tương thích.
+6. Docker readiness.
+7. CI/CD và AWS readiness.
+8. Phạm vi AI cần bảo toàn.
+9. Phương án tích hợp.
+10. Thứ tự các task tiếp theo.
+
+Mọi kết luận phải có dẫn chứng từ cấu trúc project, file, configuration hoặc source thực tế.
+
+## Ràng buộc
+
+- Không sửa implementation hiện tại.
+- Không đụng vào phần AI.
+- Không merge source mới trong lượt này.
+- Không làm mất các thay đổi Backend chưa commit.
+- Không commit/push tự động.
+- Không thay đổi database chính.
+- Không tạo tài nguyên cloud.
+- Không refactor chỉ để có directory tree đẹp.
+- Không mở rộng scope ngoài nhu cầu thực tế.
+
+Hãy bắt đầu audit và đề xuất phương án tích hợp an toàn.
+
+================================================
+
+Đã tạo báo cáo audit tích hợp và deployment (/D:/Homework/DotNet/BookUs/docs/INTEGRATION_AND_DEPLOYMENT_READINESS.md), gồm bảng API call, xung đột, Docker/CI/CD/AWS và thứ tự triển khai.
+
+Các kết luận chính:
+
+- origin/main mới nhất là bf34968, thay đổi 69 file, có 14 file overlap với local.
+- UI mới vẫn là Razor dùng DB/service trực tiếp, chưa phải Frontend độc lập gọi JWT API.
+- Không nên merge nguyên trạng: main còn đường ghi sách cũ, tắt moderation bằng 404 và thiếu acknowledge giỏ theo N02.
+- Source ZIP AI đã có; không sửa hoặc chạy AI. Chưa xác nhận runtime/deployment.
+- 4 PARTIAL và 2 BLOCKED vẫn giữ nguyên, chưa đủ bằng chứng nâng trạng thái.
+
+Đề xuất: checkpoint Backend trước, nhận chọn lọc thiết kế mới, rồi tách Frontend Razor thành project gọi API hiện tại. Docker/CI/CD triển khai sau khi boundary này ổn định.
+
+598 file hiện có không đổi/mất; chưa merge, commit/push hoặc thay DB. Lưu ý GitHub vẫn đặt default branch là master, còn commit mới nằm trên main.
+
+Chưa kiểm thử bản ghép hoặc Linux/container; báo cáo phân biệt rõ các phần chưa xác minh.
+
+=>
+## Bối cảnh
+
+Mình đã đọc báo cáo docs/INTEGRATION_AND_DEPLOYMENT_READINESS.md và đồng ý với phương án tích hợp chọn lọc:
+
+- Giữ Backend đã hoàn thiện trên feature/backend-api.
+- Tiếp nhận thiết kế giao diện mới từ origin/main tại commit bf34968.
+- Tách Frontend Razor thành project độc lập tương tác với Backend thông qua API.
+- Giữ nguyên phần AI của thành viên khác.
+- Chuẩn bị kiến trúc thuận lợi cho Docker, CI/CD và AWS trong tương lai.
+
+Lượt này chuyển sang triển khai thực tế, không cần thực hiện thêm một đợt audit tổng thể.
+
+## 1. Nguồn tham chiếu
+
+- docs/INTEGRATION_AND_DEPLOYMENT_READINESS.md
+- docs/BACKEND_REMEDIATION_REPORT.md
+- docs/API_CONTRACT.md
+- docs/openapi/bookus-api-v1.json
+- docs/BACKEND_TRACEABILITY.md
+- ProjectContext/Nhóm 7 Danh Sách Đăng Ký Chức Năng.docx
+
+Giữ danh sách đăng ký chức năng và yêu cầu bổ sung của giảng viên làm tiêu chí nghiệm thu chính.
+
+## 2. Checkpoint Backend
+
+Trước khi tích hợp:
+
+- Kiểm tra Git status, branch và remote commit hiện tại.
+- Bảo toàn toàn bộ Backend đã được kiểm thử.
+- Rà soát các file modified và untracked.
+- Stage chính xác các source file, project file, migration, test và tài liệu cần thiết.
+- Không sử dụng git add . hoặc git add -A một cách thiếu kiểm soát.
+- Không đưa secret, private configuration, database backup, artifact hoặc tài liệu ngoài phạm vi vào commit.
+- Kiểm tra staged diff trước khi commit.
+
+Cho phép tạo checkpoint commit local trên feature/backend-api để bảo toàn Backend hiện tại.
+
+Ghi lại commit SHA và tạo branch tích hợp riêng từ checkpoint đó, ví dụ feature/frontend-integration.
+
+Không push lên GitHub.
+
+Nếu các thay đổi local ngoài phạm vi khiến việc chuyển branch hoặc tích hợp không an toàn, sử dụng phương án worktree riêng hoặc báo blocker. Không reset/stash/xóa dữ liệu của mình.
+
+## 3. Tích hợp chọn lọc source mới
+
+Sử dụng incoming commit bf34968 đã được audit làm nguồn tiếp nhận. Nếu phát hiện remote có commit mới hơn, phân tích riêng thay đổi phát sinh thay vì tự động lấy phiên bản mới nhất.
+
+Tiếp nhận:
+
+- Thiết kế Razor mới.
+- Layout, CSS, JavaScript và hình ảnh.
+- Các component và partial view mới.
+- Những cải tiến giao diện không phá vỡ nghiệp vụ hoặc API contract hiện tại.
+
+Rà soát toàn bộ 69 file thay đổi, không chỉ 14 file overlap.
+
+Không ghi đè Backend hiện tại bằng implementation cũ từ main.
+
+Đặc biệt:
+
+- Giữ nguyên các bản sửa N01–N06.
+- Không đưa cơ chế phân quyền dựa trên tên role cố định trở lại.
+- Không đưa mutation database trực tiếp từ PageModel cũ trở lại.
+- Không tiếp nhận thay đổi vô hiệu hóa moderation bằng HTTP 404.
+- Không thay đổi test để chấp nhận việc mất chức năng.
+- Không làm mất cơ chế reviewToken và explicit acknowledgement của giỏ hàng.
+- Không tự mở rộng quyền xem đơn hàng, doanh thu và hoàn tiền cho Catalog.Manage.
+- Chưa đưa dashboard vào sử dụng nếu chưa có API và permission phù hợp.
+- Không tự thay đổi validation hoặc API contract chỉ vì incoming UI có logic khác.
+
+Có thể sử dụng merge có kiểm soát hoặc tiếp nhận chọn lọc từng file/hunk. Giải thích phương án được chọn và ghi rõ nguồn commit.
+
+Không tự động chấp nhận toàn bộ ours hoặc theirs.
+
+## 4. Bảo toàn AI
+
+AI do thành viên khác phụ trách.
+
+- Giữ nguyên source AI, dependency, launcher, configuration, prompt, model và inference logic.
+- Có thể tiếp nhận nguyên bản gói NodeTrail-source.zip và tài liệu AI từ incoming commit để bảo toàn phiên bản bàn giao.
+- Xác minh gói nhận vào không bị chỉnh sửa so với source của thành viên kia.
+- Không giải nén để chỉnh sửa, build, chạy, nâng cấp hoặc refactor AI.
+- Không thay đổi cách hoạt động nội bộ của AI.
+- Giữ entry point Learn tương ứng với cấu hình dịch vụ AI hiện có.
+
+Nếu có vấn đề bắt buộc phải thay đổi AI hoặc dependency của AI, ghi nhận blocker và chuyển vấn đề đó cho thành viên phụ trách.
+
+Không dừng những task Frontend/Backend độc lập khác vì blocker AI.
+
+## 5. Tách Frontend thành project độc lập
+
+Tạo project ASP.NET Core Razor Pages độc lập, ví dụ Frontend/BookUs.Frontend.csproj.
+
+Tiếp tục sử dụng thiết kế giao diện mới, không chuyển sang React hoặc framework khác.
+
+Tiêu chí kiến trúc:
+
+- Frontend build/run độc lập.
+- Backend build/run độc lập.
+- Frontend không tham chiếu Core chứa nghiệp vụ, DbContext, EF Core, Identity user store hoặc service nghiệp vụ nội bộ.
+- Frontend không có connection string database BookUs.
+- Frontend thực hiện nghiệp vụ thông qua HTTP API client.
+- DTO và ViewModel của Frontend được tổ chức phù hợp với API contract.
+- Backend vẫn là nơi quyết định quyền, validation, giá, tồn kho, trạng thái đơn và các nghiệp vụ quan trọng.
+
+Kiểm tra project references và compile glob để project Frontend mới không bị compile nhầm vào project Razor gốc.
+
+Giữ Razor cũ làm fallback/reference cho kiểm thử trong giai đoạn chuyển đổi, nhưng không sử dụng host fallback để thay thế API trong Frontend mới.
+
+## 6. Authentication và API client
+
+Giữ ASP.NET Core Razor Pages làm Frontend độc lập, sử dụng HttpClient để tương tác với Backend API, quản lý JWT và phiên người dùng ở mức tối thiểu cần thiết. 
+Không xây dựng thêm project BFF, API Gateway hoặc cơ chế phân tán ngoài phạm vi đồ án.Gọi Backend bằng JWT phía server, nếu phù hợp với implementation hiện tại.
+
+- Frontend quản lý phiên người dùng một cách độc lập với Identity store của Backend.
+- Login/register/logout thông qua API.
+- Xử lý access token hết hạn, refresh rotation và session revocation.
+- Cookie hoặc token của từng người dùng phải được cô lập.
+- Không dùng CookieContainer hoặc token dùng chung cho nhiều visitor.
+- Bảo vệ CSRF phù hợp với cơ chế phiên của Frontend.
+- Sử dụng GET /api/auth/me để xác định permission.
+- Không hardcode quyền dựa trên tên role.
+- Không đưa secret hoặc connection string lên browser.
+
+Chuẩn hóa API client để xử lý 401, 403, 404, 409, HTTP 204 và ProblemDetails theo API_CONTRACT.md.
+
+Chưa cần thêm Redis hoặc hệ thống session phân tán phức tạp nếu không bắt buộc cho demo. Ghi nhận những thay đổi cần thiết khi deployment nhiều instance.
+
+## 7. Chuyển các chức năng sang Frontend mới
+
+Triển khai theo từng nhóm, ưu tiên một luồng hoàn chỉnh hoạt động sớm nhất.
+
+### Giai đoạn A — Nền tảng
+
+- Layout và thiết kế mới.
+- Đăng ký, đăng nhập, đăng xuất.
+- Catalog, tìm kiếm, phân trang, chi tiết sách.
+- API client và permission.
+
+### Giai đoạn B — Commerce
+
+- Guest cart và gộp giỏ sau đăng nhập.
+- Cảnh báo thay đổi giá/tồn kho.
+- Explicit acknowledgement với reviewToken.
+- Checkout quote và xử lý HTTP 409.
+- Đặt hàng COD.
+- Theo dõi đơn, hủy đơn, ETA và trạng thái thanh toán.
+- Quản lý kho và xử lý đơn phía nhân viên.
+- Điều hướng VNPAY theo contract hiện tại.
+
+### Giai đoạn C — Administration và Community
+
+- Quản lý tài khoản.
+- Tạo role và cấp/thu hồi permission động.
+- Quản lý sách, danh mục, tác giả và nhà xuất bản.
+- Giao dịch và hoàn tiền.
+- Review, like, comment, reply.
+- Báo cáo nội dung và kiểm duyệt.
+
+Giữ những chức năng đang hoạt động và ưu tiên toàn bộ 15 nhóm chức năng đã đăng ký.
+
+Nếu Frontend mới có filter, dashboard hoặc chức năng phụ mà Backend chưa hỗ trợ, ưu tiên ánh xạ các chức năng tương đương đã có. Không tự mở rộng Backend ngoài phạm vi khi chưa xác định sự cần thiết.
+
+## 8. Hoàn thiện các tiêu chí còn PARTIAL
+
+Ưu tiên kiểm tra:
+
+- II.3.3: Không hiển thị thao tác mua sách khi không khả dụng.
+- II.5.1: Chọn địa chỉ, rà soát giỏ và xác nhận đặt hàng.
+- II.5.5: Hiển thị mã đơn, phương thức và kết quả thanh toán khi quay lại từ VNPAY.
+- II.6.2: Hiển thị ETA.
+
+Giữ I.5.3 và II.5.4 ở trạng thái BLOCKED cho đến khi có bằng chứng giao dịch VNPAY Sandbox thật.
+
+Không tự đánh dấu đạt toàn bộ chỉ vì Frontend đã có giao diện hoặc API call.
+
+## 9. Kiểm chứng sau tích hợp
+
+Kiểm tra:
+
+- Frontend và Backend build/run riêng.
+- Frontend không truy cập trực tiếp database hoặc business service.
+- Frontend tương tác với Backend thực tế, không sử dụng mock để thay thế nghiệp vụ bắt buộc.
+- JWT và phân quyền linh động hoạt động qua giao diện.
+- Các bản sửa N01–N06 không bị regression.
+- Các luồng bắt buộc theo danh sách đăng ký hoạt động.
+
+Chạy lại bộ 224 regression checks, 49 API smoke checks và 32 kiểm tra bổ sung hiện có.
+
+Thực hiện thêm các kiểm tra tích hợp Frontend → API trên những luồng quan trọng, bao gồm COD hoàn chỉnh, role tùy chỉnh, thu hồi quyền, guest cart, reviewToken, review sau mua và moderation.
+
+Không làm thay đổi database chính trong quá trình kiểm thử.
+
+## 10. Chuẩn bị cho deployment
+
+Đảm bảo kiến trúc Frontend/Backend mới không tạo thêm trở ngại cho Docker và CI/CD:
+
+- URL dịch vụ và configuration không hardcode đường dẫn trên máy cá nhân.
+- Tách entry point và build process.
+- Không hardcode secret.
+- Giữ khả năng cấu hình database thông qua connection string.
+- Ghi nhận yêu cầu persistent media và DataProtection keys.
+- Ghi nhận các dependency còn phụ thuộc Windows.
+
+Chưa tạo Dockerfile, CI/CD workflow hoặc tài nguyên AWS trong lượt này.
+
+## 11. Kết quả cần bàn giao
+
+Tạo báo cáo docs/FRONTEND_INTEGRATION_REPORT.md gồm:
+
+- Checkpoint commit SHA và integration branch.
+- Các thay đổi đã tiếp nhận hoặc từ chối từ incoming commit.
+- Directory tree và sơ đồ kiến trúc thực tế.
+- Bằng chứng Frontend chỉ giao tiếp với Backend qua API.
+- Các chức năng đã tích hợp.
+- Kết quả build/run/test.
+- Ma trận 55 tiêu chí cập nhật.
+- Thay đổi API contract nếu có.
+- Xác nhận phạm vi AI được giữ nguyên.
+- Các blocker còn lại.
+- Hướng dẫn chạy Frontend và Backend.
+- Những task cần thực hiện trước khi Docker hóa.
+
+## Ràng buộc
+
+- Thực hiện triển khai thực tế theo từng giai đoạn.
+- Giữ Backend đã kiểm thử làm baseline.
+- Không viết lại UI từ đầu.
+- Không chỉnh sửa AI.
+- Không merge mù.
+- Không reset hoặc xóa dữ liệu.
+- Không thay đổi database chính.
+- Không tạo tài nguyên cloud.
+- Không push GitHub.
+- Chỉ cho phép checkpoint commit local ở giai đoạn đầu; báo cáo kết quả trước khi commit bản tích hợp.
+- Không mở rộng scope ngoài nhu cầu chấm điểm và tích hợp hiện tại.
+
+Hãy bắt đầu triển khai, kiểm chứng từng giai đoạn và báo cáo kết quả.
+
+=====================================
+
+Đã hoàn tất tích hợp trên feature/frontend-integration.
+
+- Checkpoint Backend: 75962da.
+- Tiếp nhận chọn lọc UI từ bf34968, đã rà đủ 69 file.
+- Frontend Razor chạy độc lập, gọi Backend qua API; không truy cập database hoặc service nghiệp vụ.
+- Giữ nguyên Backend N01–N06 và API contract. AI được bảo toàn nguyên bản, checksum khớp.
+- Dữ liệu chính và các thay đổi local ngoài phạm vi được giữ nguyên.
+- Chưa commit bản tích hợp, chưa push.
+
+Build thành công, 0 warning/0 error. Kiểm thử đạt:
+
+| Bộ kiểm tra | Kết quả |
+|---|---:|
+| Regression | 224/224 |
+| API smoke | 49/49 |
+| Backend bổ sung | 32/32 |
+| Frontend → API | 40/40 |
+
+Ma trận cập nhật: 52 PASS, 1 PARTIAL, 2 BLOCKED; báo cáo phân biệt bằng chứng Backend với những luồng đã kiểm tra qua Frontend.
+
+Trong Visual Studio, chọn Multiple startup projects → BookUs.Api và BookUs.Frontend, cùng profile https. Mở https://localhost:7486.
+
+Chi tiết thay đổi, ma trận 55 tiêu chí và hướng dẫn chạy nằm trong FRONTEND_INTEGRATION_REPORT.md (/D:/Homework/DotNet/BookUs/docs/FRONTEND_INTEGRATION_REPORT.md).
+
+VNPAY Sandbox thật và runtime AI chưa được nghiệm thu. Frontend hiện dùng session trong memory: restart yêu cầu đăng nhập lại; cần bổ sung phương án phiên khi triển khai nhiều instance.
+
+=>

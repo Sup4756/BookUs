@@ -4,6 +4,10 @@ Bản tích hợp ngày 15/12/2026 trên nhánh `Thinh`: đã tiếp nhận `214
 
 ## Mở ứng dụng
 
+**Cập nhật cho source 5fd582b:** máy đang có DB cần áp dụng migration mã giảm giá trước khi dùng checkout/đơn hàng. Xem [DATABASE_UPDATE_20261215.md](docs/DATABASE_UPDATE_20261215.md). DB `BookUs_Demo` trên máy bàn giao đã được backup và cập nhật, hiện có 38 bảng ứng dụng. Không cần seed lại.
+
+Source đã bổ sung phương thức **VNPay QR Demo** (`VNPAYDEMO`), tách riêng khỏi `VNPAY` Sandbox thật. Mã `BOOKUS10` đã được Admin tạo qua UI trên máy bàn giao để chụp báo cáo; máy khác có thể tự tạo mã tương tự tại `/Admin/DiscountCodes`, không mặc định nó có trong seed.
+
 Từ thư mục dự án:
 
 ```powershell

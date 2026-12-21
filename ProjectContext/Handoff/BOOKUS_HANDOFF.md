@@ -1,5 +1,11 @@
 # BookUs — bàn giao để tiếp tục hoàn thiện sản phẩm
 
+## Database và báo cáo đối chiếu source 5fd582b — 15/12/2026
+
+Đã backup/VERIFYONLY và áp dụng `20261214224016_AddDiscountCodes` cho `BookUs_Demo`, hiện **38 bảng ứng dụng**. Ngay sau migration, số dòng và SHA-256 của cột cũ trên 37 bảng khớp trước cập nhật; không seed/reset. Sau đó tạo mã BOOKUS10 và một đơn VNPAYDEMO qua UI để chụp minh chứng. Chi tiết ở [DATABASE_UPDATE_20261215.md](../../docs/DATABASE_UPDATE_20261215.md).
+
+Đã đối chiếu hai bản báo cáo tải từ Google Docs trong `ProjectContext/BaoCao`: giữ bìa/biên bản/phân công và khung chương mục; sửa phần còn mô tả ClothesStore thành BookUs. Word/Markdown cùng dùng ảnh ứng dụng sau migration, schema thực tế và trạng thái kiểm thử được phân biệt rõ. Bản gốc được lưu tại `artifacts/db-report-20261215-081359`. Bản Google Docs online chưa được chỉnh vì không có phiên tài liệu kết nối/truy cập trực tiếp.
+
 ## Bổ sung lịch sử trao đổi và nhánh master — 15/12/2026
 
 Theo yêu cầu tiếp theo của người dùng, đưa thêm phần cập nhật trong `ProjectContext/Response.md` vào bản bàn giao và đồng bộ bản này lên cả **origin/Thinh** và **origin/master** bằng fast-forward. File Response là lịch sử trao đổi; những nhận định cũ phải được đối chiếu với source và các cập nhật mới nhất. Chỉ thị giữ Response ở local trong mục bàn giao trước đó đã được yêu cầu này thay thế. Cấu hình local, Accounts.txt và database/backup vẫn không đưa lên Git.

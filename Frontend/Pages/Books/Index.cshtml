@@ -1,0 +1,134 @@
+@page
+@model BookUs.Frontend.Pages.Books.IndexModel
+@{
+    ViewData["Title"] = Model.TotalCount > 0 ? $"{ViewData["Title"]} ({Model.TotalCount} đầu sách)" : ViewData["Title"];
+    ViewData["MetaDescription"] = "Tìm kiếm, lọc và mua sách trực tuyến tại BookUs.";
+
+    string PageUrl(int page) => Url.Page("/Books/Index", new
+    {
+        q = Model.Q, categoryId = Model.CategoryId, authorId = Model.AuthorId, publisherId = Model.PublisherId,
+        minPrice = Model.MinPrice, maxPrice = Model.MaxPrice, minRating = Model.MinRating, sort = Model.Sort,
+        inStock = Model.InStock, pageIndex = page
+    })!;
+}
+
+<form method="get" id="filter-form" class="catalog-query" aria-label="Tìm và lọc sách">
+    <div class="catalog-query__search">
+        <div class="catalog-query__input">
+            <partial name="_UiIcon" model='"search"' />
+            <input asp-for="Q" type="search" placeholder="Tên sách, tác giả, ISBN…" aria-label="Tìm tên sách, tác giả hoặc ISBN" />
+        </div>
+        <button type="submit" class="btn btn-primary">Tìm kiếm</button>
+    </div>
+    <div class="catalog-query__filters">
+        <div class="catalog-select">
+            <partial name="_UiIcon" model='"book"' />
+            <select asp-for="CategoryId" aria-label="Thể loại" data-catalog-submit>
+                <option value="">Thể loại</option>
+                @foreach (var root in Model.RootCategories)
+                {
+                    <option value="@root.Id">@root.Name</option>
+                    @foreach (var child in root.Children.OrderBy(category => category.Name))
+                    {
+                        <option value="@child.Id">↳ @child.Name</option>
+                    }
+                }
+            </select>
+        </div>
+        <details class="catalog-price">
+            <summary><partial name="_UiIcon" model='"tag"' /><span>@(Model.MinPrice.HasValue || Model.MaxPrice.HasValue ? "Đã lọc theo giá" : "Khoảng giá")</span><partial name="_UiIcon" model='"chevron"' /></summary>
+            <div class="catalog-price__panel">
+                <div class="catalog-price__fields">
+                    <label class="ui-field">Từ (đ)<input asp-for="MinPrice" type="number" min="0" step="any" placeholder="0" /></label>
+                    <label class="ui-field">Đến (đ)<input asp-for="MaxPrice" type="number" min="0" step="any" placeholder="Không giới hạn" /></label>
+                </div>
+                <button type="submit" class="btn btn-primary btn-sm">Áp dụng khoảng giá</button>
+            </div>
+        </details>
+        <div class="catalog-select">
+            <partial name="_UiIcon" model='"star"' />
+            <select asp-for="MinRating" aria-label="Đánh giá" data-catalog-submit>
+                <option value="">Đánh giá</option>
+                <option value="4.5">Từ 4,5 sao</option>
+                <option value="4">Từ 4 sao</option>
+                <option value="3">Từ 3 sao</option>
+            </select>
+        </div>
+        <div class="catalog-select">
+            <partial name="_UiIcon" model='"user"' />
+            <select asp-for="AuthorId" aria-label="Tác giả" data-catalog-submit>
+                <option value="">Tác giả</option>
+                @foreach (var author in Model.Authors)
+                {
+                    <option value="@author.Id">@author.FullName</option>
+                }
+            </select>
+        </div>
+        <div class="catalog-select">
+            <partial name="_UiIcon" model='"layers"' />
+            <select asp-for="PublisherId" aria-label="Nhà xuất bản" data-catalog-submit>
+                <option value="">Nhà xuất bản</option>
+                @foreach (var publisher in Model.Publishers)
+                {
+                    <option value="@publisher.Id">@publisher.Name</option>
+                }
+            </select>
+        </div>
+        <div class="catalog-select">
+            <partial name="_UiIcon" model='"sort"' />
+            <select asp-for="Sort" aria-label="Sắp xếp" data-catalog-submit>
+                
+                <option value="newest">Mới cập nhật</option>
+                <option value="priceAsc">Giá tăng dần</option>
+                <option value="priceDesc">Giá giảm dần</option>
+                <option value="rating">Đánh giá cao</option>
+            </select>
+        </div>
+        <label class="ui-check catalog-stock"><input type="checkbox" name="inStock" value="true" checked="@Model.InStock" data-catalog-submit /> Còn hàng</label>
+        <a asp-page="/Books/Index" asp-route-q="@Model.Q" class="btn btn-danger btn-sm catalog-reset">Xóa bộ lọc</a>
+        <noscript><button type="submit" class="btn btn-primary btn-sm">Áp dụng bộ lọc</button></noscript>
+    </div>
+</form>
+
+<section class="catalog-page" aria-labelledby="results-title">
+    <div class="catalog-heading">
+        <div class="catalog-heading__title">
+            <partial name="_UiIcon" model='"book"' />
+            <div>
+                <h1 id="results-title">@(Model.SelectedCategory?.Name ?? "Danh mục sách")</h1>
+                @if (string.IsNullOrWhiteSpace(Model.Q))
+                {
+                    <p>Khám phá sách hay tại BookUs.</p>
+                }
+                else
+                {
+                    <p>Kết quả tìm kiếm của “@Model.Q”</p>
+                }
+            </div>
+        </div>
+        @if (Model.TotalCount > 0)
+        {
+            <p class="catalog-heading__count">Hiển thị @Model.FirstResult–@Model.LastResult trên @Model.TotalCount đầu sách</p>
+        }
+    </div>
+
+    @if (Model.Books.Count == 0)
+    {
+        <div class="ui-empty">
+            <h2>Không tìm thấy sách phù hợp</h2>
+            <p>Thử bỏ bớt bộ lọc hoặc đổi từ khóa tìm kiếm.</p>
+            <a asp-page="/Books/Index" class="btn btn-secondary">Xem tất cả sách</a>
+        </div>
+    }
+    else
+    {
+        <div class="books-grid--4col">
+            @foreach (var book in Model.Books)
+            {
+                <partial name="_BookCard" model="book" />
+            }
+        </div>
+
+        <partial name="_BookPagination" model="(Model.PageIndex, Model.TotalPages, (Func<int, string>)PageUrl)" />
+    }
+</section>

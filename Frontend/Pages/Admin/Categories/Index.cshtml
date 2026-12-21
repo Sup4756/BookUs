@@ -1,0 +1,245 @@
+@page
+@model BookUs.Frontend.Pages.Admin.Categories.IndexModel
+@{
+    ViewData["Title"] = "Quản lý danh mục";
+}
+
+<div class="site-container">
+    <!-- Header & Breadcrumb -->
+    <div style="display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:1rem;">
+        <div>
+            <div class="breadcrumb" style="margin-bottom:.25rem">
+                <a asp-page="/Index">Trang chủ</a>
+                <span>›</span>
+                <span style="color:#666">Quản trị</span>
+                <span>›</span>
+                <span>Quản lý danh mục</span>
+            </div>
+            <h1 style="font-size:1.75rem;font-weight:800;margin:0">@ViewData["Title"]</h1>
+        </div>
+        <div style="display:flex;gap:.5rem">
+            <a asp-page="/Admin/Books/Index" class="btn btn-secondary btn-sm">
+                Sang quản lý sách
+            </a>
+            <button type="button" onclick="resetForm()" class="btn btn-primary btn-sm">
+                + Thêm danh mục mới
+            </button>
+        </div>
+    </div>
+
+    <!-- Alert Messages -->
+    @if (!string.IsNullOrEmpty(Model.SuccessMessage))
+    {
+        <div style="margin-top:1rem;padding:.75rem 1rem;background:#dcfce7;border:1px solid #86efac;border-radius:6px;color:#166534;font-size:.875rem">
+            @Model.SuccessMessage
+        </div>
+    }
+    @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+    {
+        <div style="margin-top:1rem;padding:.75rem 1rem;background:#fee2e2;border:1px solid #fca5a5;border-radius:6px;color:#991b1b;font-size:.875rem">
+            @Model.ErrorMessage
+        </div>
+    }
+
+    <!-- 2 Cột: Bảng cây danh mục (Trái) & Form Thêm/Sửa (Phải) -->
+    <div style="margin-top:1.25rem" class="admin-category-layout">
+        <div>
+            <!-- Cột trái: Bảng Cây danh mục -->
+            <div class="admin-card" style="margin:0">
+                <div class="admin-card__header">
+                    <div>
+                        <h2 style="font-size:.9rem;font-weight:700;margin:0">Danh mục và danh mục con</h2>
+                        <p class="text-mono" style="font-size:.7rem;color:#888;margin:.25rem 0 0">
+                            Ràng buộc: Không được xóa danh mục đang có sách hoặc có danh mục con.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="ui-table-wrap" tabindex="0" role="region" aria-label="Bảng danh mục sách">
+                    <table class="admin-table admin-categories-table">
+                        <thead>
+                            <tr>
+                                <th style="width:50px">ID</th>
+                                <th>Tên danh mục</th>
+                                <th>Cấp bậc</th>
+                                <th style="text-align:center">Số đầu sách</th>
+                                <th style="text-align:right">Thao tác</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var root in Model.RootCategories)
+                            {
+                                var rootCount = Model.BookCounts.GetValueOrDefault(root.Id, 0);
+
+                                <tr style="background:#fafafa">
+                                    <td class="text-mono" style="color:#888;font-size:.75rem">#@root.Id</td>
+                                    <td>
+                                        <div style="font-weight:700;color:#111;font-size:.9rem">
+                                            @root.Name
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <span class="badge badge-gray">Danh mục gốc</span>
+                                    </td>
+                                    <td style="text-align:center" class="text-mono">
+                                        <span style="font-weight:600">@rootCount</span>
+                                    </td>
+                                    <td style="text-align:right">
+                                        <div style="display:inline-flex;gap:.35rem">
+                                            <button type="button"
+                                                    data-category-id="@root.Id" data-category-name="@root.Name" data-parent-id="" onclick="populateEditForm(this.dataset.categoryId, this.dataset.categoryName, this.dataset.parentId)"
+                                                    class="btn btn-secondary btn-sm"
+                                                    title="Sửa danh mục">
+                                                Sửa
+                                            </button>
+                                            <noscript><a class="btn btn-secondary btn-sm" asp-page="./Index" asp-route-editId="@root.Id" asp-fragment="category-dialog">Sửa danh mục</a></noscript>
+                                            <form method="post" asp-page-handler="Delete" asp-route-id="@root.Id" style="display:inline"
+                                                  data-category-name="@root.Name" onsubmit="return confirm('Xóa danh mục: ' + this.dataset.categoryName + '?')">
+                                                <button type="submit" class="btn btn-secondary btn-sm" style="color:#dc2626" title="Xóa danh mục">
+                                                    Xóa
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                </tr>
+
+                                @foreach (var child in root.Children.OrderBy(c => c.Name))
+                                {
+                                    var childCount = Model.BookCounts.GetValueOrDefault(child.Id, 0);
+
+                                    <tr>
+                                        <td class="text-mono" style="color:#888;font-size:.75rem">#@child.Id</td>
+                                        <td>
+                                            <div style="padding-left:1.5rem;display:flex;align-items:center;gap:.35rem">
+                                                <span style="color:#aaa">└─</span>
+                                                <span style="color:#333;font-weight:500">@child.Name</span>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <span class="badge" style="background:#f0fdf4;color:#166534;border-color:#bbf7d0">
+                                                Con của: @root.Name
+                                            </span>
+                                        </td>
+                                        <td style="text-align:center" class="text-mono">
+                                            <span style="font-weight:600">@childCount</span>
+                                        </td>
+                                        <td style="text-align:right">
+                                            <div style="display:inline-flex;gap:.35rem">
+                                                <button type="button"
+                                                        data-category-id="@child.Id" data-category-name="@child.Name" data-parent-id="@root.Id" onclick="populateEditForm(this.dataset.categoryId, this.dataset.categoryName, this.dataset.parentId)"
+                                                        class="btn btn-secondary btn-sm"
+                                                        title="Sửa danh mục">
+                                                    Sửa
+                                                </button>
+                                                <noscript><a class="btn btn-secondary btn-sm" asp-page="./Index" asp-route-editId="@child.Id" asp-fragment="category-dialog">Sửa danh mục</a></noscript>
+                                                <form method="post" asp-page-handler="Delete" asp-route-id="@child.Id" style="display:inline"
+                                                      data-category-name="@child.Name" onsubmit="return confirm('Xóa danh mục: ' + this.dataset.categoryName + '?')">
+                                                    <button type="submit" class="btn btn-secondary btn-sm" style="color:#dc2626" title="Xóa danh mục">
+                                                        Xóa
+                                                    </button>
+                                                </form>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Cột phải: Form Thêm / Sửa -->
+            <dialog id="category-dialog" class="admin-dialog admin-dialog--small" aria-labelledby="form-title">
+            <div class="admin-card" style="margin:0;padding:1.25rem">
+                <button type="button" class="admin-dialog__close" onclick="document.getElementById('category-dialog').close()" aria-label="Đóng biểu mẫu">Đóng</button>
+                <h2 id="form-title" style="font-size:1rem;font-weight:700;margin:0 0 1rem">
+                    @(Model.Input.Id.HasValue ? "Sửa danh mục" : "Thêm danh mục mới")
+                </h2>
+
+                <form method="post" id="category-form" asp-page-handler="@(Model.Input.Id.HasValue ? "Edit" : "Create")" data-ui-submit>
+                    <div asp-validation-summary="ModelOnly" role="alert"></div>
+                    <input type="hidden" id="cat-id" name="Input.Id" value="@Model.Input.Id" />
+
+                    <div class="admin-form-group">
+                        <label for="cat-name">Tên danh mục <span style="color:#dc2626">*</span></label>
+                        <input type="text"
+                               id="cat-name"
+                               name="Input.Name"
+                               class="admin-form-control"
+                               placeholder="Ví dụ: Khoa học viễn tưởng"
+                               required
+                               maxlength="100" value="@Model.Input.Name" />
+                        <span asp-validation-for="Input.Name" class="admin-form-feedback"></span>
+                    </div>
+
+                    <div class="admin-form-group">
+                        <label for="cat-parent">Danh mục cha (Trực thuộc)</label>
+                        <select id="cat-parent" name="Input.ParentCategoryId" class="admin-form-control">
+                            <option value="">-- Không có (Làm danh mục gốc) --</option>
+                            @foreach (var parent in Model.RootCategories)
+                            {
+                                <option value="@parent.Id" selected="@(Model.Input.ParentCategoryId == parent.Id)">@parent.Name</option>
+                            }
+                        </select>
+                        <div class="admin-form-hint">Chọn danh mục cha để tạo cây phân cấp</div>
+                        <span asp-validation-for="Input.ParentCategoryId" class="admin-form-feedback"></span>
+                    </div>
+
+                    <div style="display:flex;gap:.5rem;margin-top:1.5rem">
+                        <button type="submit" id="submit-btn" class="btn btn-primary btn-sm" style="flex:1">
+                            Lưu danh mục
+                        </button>
+                        <button type="button" onclick="document.getElementById('category-dialog').close()" class="btn btn-secondary btn-sm">
+                            Hủy
+                        </button>
+                    </div>
+                </form>
+            </div>
+            </dialog>
+        </div>
+    </div>
+</div>
+
+<noscript><style>#category-dialog { display:block; position:static; width:100%; max-height:none; height:auto; margin-top:24px; } #category-dialog .admin-dialog__close, #category-dialog button[type=button] { display:none; }</style></noscript>
+@section Scripts {
+    <script>
+        function populateEditForm(id, name, parentId) {
+            document.getElementById('form-title').innerText = 'Sửa danh mục: ' + name;
+            document.getElementById('cat-id').value = id;
+            document.getElementById('cat-name').value = name;
+
+            const parentSelect = document.getElementById('cat-parent');
+            parentSelect.value = parentId ? String(parentId) : '';
+
+            // Đổi handler thành Edit
+            const form = document.getElementById('category-form');
+            form.action = '?handler=Edit';
+            document.getElementById('submit-btn').innerText = 'Lưu thay đổi';
+
+            categoryOpener = document.activeElement;
+            document.getElementById('category-dialog').showModal();
+        }
+
+        let categoryOpener;
+        function resetForm() {
+            document.getElementById('form-title').innerText = '+ Thêm danh mục mới';
+            document.getElementById('cat-id').value = '';
+            document.getElementById('cat-name').value = '';
+            document.getElementById('cat-parent').value = '';
+
+            const form = document.getElementById('category-form');
+            form.action = '?handler=Create';
+            document.getElementById('submit-btn').innerText = 'Lưu danh mục';
+            categoryOpener = document.activeElement;
+            document.getElementById('category-dialog').showModal();
+        }
+        document.getElementById('category-dialog').addEventListener('close', () => categoryOpener?.focus());
+        @if (!ViewData.ModelState.IsValid)
+        {
+            <text>
+            document.getElementById('category-form').action = '@(Model.Input.Id.HasValue ? "?handler=Edit" : "?handler=Create")';
+            document.getElementById('category-dialog').showModal();
+            </text>
+        }
+    </script>
+}

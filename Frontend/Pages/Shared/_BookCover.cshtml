@@ -1,0 +1,11 @@
+@model BookUs.Frontend.Models.BookCoverViewModel
+<span class="book-cover" data-cover>
+    @if (!string.IsNullOrWhiteSpace(Model.Url))
+    {
+        <img id="@Model.ImageId" src="@Model.Url" asp-append-version="true" alt="Bìa sách @Model.Title" loading="lazy"
+             onerror="this.hidden=true;this.parentElement.querySelector('[data-cover-fallback]').hidden=false" />
+    }
+    <span data-cover-fallback hidden="@(!string.IsNullOrWhiteSpace(Model.Url))" role="img"
+          aria-label="Chưa có ảnh bìa cho @Model.Title">Chưa có ảnh bìa</span>
+</span>
+

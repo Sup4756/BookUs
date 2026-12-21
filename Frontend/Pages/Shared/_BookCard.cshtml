@@ -1,0 +1,56 @@
+@* Partial View: _BookCard.cshtml
+   Model: BookUs.Frontend.Models.Book
+   Usage: <partial name="_BookCard" model="book" />
+*@
+@model BookUs.Frontend.Models.Book
+
+@{
+    var discount = Model.DiscountPercent;
+    var authors  = Model.BookAuthors?.Select(ba => ba.Author?.FullName).Where(n => n != null) ?? Enumerable.Empty<string?>();
+    var authorStr = string.Join(", ", authors);
+    var starsHtml = "";
+    var rating = (double)Model.AverageRating;
+    for (int i = 1; i <= 5; i++)
+        starsHtml += i <= Math.Round(rating) ? "★" : "☆";
+}
+
+<article class="book-card">
+    <a class="book-card__link" asp-page="/Books/Details" asp-route-id="@Model.Id">
+        <div class="book-card__cover">
+            <partial name="_BookCover" model="new BookUs.Frontend.Models.BookCoverViewModel(Model.CoverImageUrl, Model.Title)" />
+
+            @if (Model.IsOutOfStock)
+            {
+                <span class="book-card__badge-oos">Hết hàng</span>
+            }
+        </div>
+
+        <div class="book-card__body">
+            <div class="book-card__title" title="@Model.Title">@Model.Title</div>
+            <div class="book-card__author" title="@authorStr">@(string.IsNullOrEmpty(authorStr) ? "—" : authorStr)</div>
+            <div class="book-card__rating">
+                <span class="book-card__stars" role="img" aria-label="@Model.AverageRating.ToString("0.0") trên 5 sao">@Html.Raw(starsHtml)</span>
+                <span>(@Model.ReviewCount)</span>
+            </div>
+            <div class="book-card__price">
+                <span class="book-card__price-sale">@Model.SalePrice.ToString("N0")đ</span>
+                @if (discount > 0)
+                {
+                    <span class="book-card__price-original">@Model.OriginalPrice.ToString("N0")đ</span>
+                    <span class="book-card__badge-discount">-@discount%</span>
+                }
+            </div>
+        </div>
+    </a>
+    
+
+    @if (!Model.IsOutOfStock) {
+    <form method="post" asp-page="/Books/Details" asp-route-id="@Model.Id" asp-page-handler="AddToCart">
+        <button type="submit"
+                class="book-card__btn @(!Model.IsOutOfStock ? "book-card__btn--primary" : "")"
+                @(Model.IsOutOfStock ? "disabled" : "")>
+            @(Model.IsOutOfStock ? "Tạm hết hàng" : "Thêm vào giỏ")
+        </button>
+    </form>
+    }
+</article>

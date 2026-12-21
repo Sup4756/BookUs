@@ -1,0 +1,10 @@
+@{
+    var current = Context.Request.Path.Value ?? "";
+}
+<nav class="ui-account-nav" aria-label="Tài khoản của tôi">
+    <a asp-page="/Account/Profile" aria-current="@(current.StartsWith("/Account/Profile", StringComparison.OrdinalIgnoreCase) ? "page" : null)">Hồ sơ của tôi</a>
+    <a asp-page="/Orders/Index" aria-current="@(current.StartsWith("/Orders", StringComparison.OrdinalIgnoreCase) ? "page" : null)">Đơn hàng của tôi</a>
+    
+    
+    <a asp-page="/Reports/Index" aria-current="@(current.StartsWith("/Reports", StringComparison.OrdinalIgnoreCase) ? "page" : null)">Báo cáo của tôi</a>
+</nav>

@@ -1,0 +1,8 @@
+@page "{id:long}"
+@model BookUs.Frontend.Pages.Admin.Orders.DetailsModel
+@{ViewData["Title"]="Chi tiết đơn xử lý";}
+<div class="ui-page-head"><div><h1>Chi tiết đơn @Model.Order.Code</h1><p>@Model.Order.ReceiverName — @Model.Order.ReceiverPhone</p></div><a asp-page="Index">Hàng đợi đơn hàng</a></div>
+<section class="ui-panel"><h2>Thông tin giao nhận đã chốt</h2><p>@Model.Order.AddressSnapshot</p><p>@Model.Order.ReceiverEmail</p><p>@Model.Order.Note</p><p>Trạng thái: @BookUs.Frontend.Presentation.OrderLabels.Status(Model.Order.OrderStatus) · @Model.Order.PaymentMethod · @BookUs.Frontend.Presentation.OrderLabels.Payment(Model.Order.PaymentStatus)</p>
+@foreach(var item in Model.Order.Items){<p>@item.TitleSnapshot (@item.SkuSnapshot) × @item.Quantity — @item.UnitPriceSnapshot.ToString("N0")đ/cuốn</p>}
+<dl class="ui-definition"><dt>Tiền sách</dt><dd>@Model.Order.Subtotal.ToString("N0")đ</dd><dt>Phí giao</dt><dd>@Model.Order.ShippingFee.ToString("N0")đ</dd><dt>Tổng tiền</dt><dd>@Model.Order.TotalAmount.ToString("N0")đ</dd></dl></section>
+<section class="ui-panel"><h2>Lịch sử xử lý</h2>@foreach(var h in Model.History){<p>@h.CreatedAt.ToString("dd/MM/yyyy HH:mm") UTC: @h.FromStatus → @h.ToStatus · @h.ActorUserId · @h.Reason</p>}</section>
