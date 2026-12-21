@@ -3,7 +3,9 @@
 @{
     ViewData["Title"] = "Giỏ hàng";
     var subtotal = Model.Cart.Items.Sum(x => x.Book.SalePrice * x.Quantity);
-    var needsReview = Model.Cart.Items.Any(x => x.Book.IsDeleted || !x.Book.IsForSale || x.Quantity > x.Book.StockQuantity);
+    var issues=BookUs.Services.CartRules.Issues(Model.Cart);
+    var unavailable=Model.Cart.Items.Any(x=>x.Book.IsDeleted||!x.Book.IsForSale||x.Quantity>x.Book.StockQuantity);
+    var needsReview = issues.Length>0;
 }
 <div class="ui-page-head"><div><h1>Giỏ hàng của bạn</h1><p>Kiểm tra sách và số lượng trước khi đặt hàng. Giỏ được giữ lại khi bạn đăng nhập.</p></div><a class="btn btn-secondary" asp-page="/Books/Index">Tiếp tục chọn sách</a></div>
 @if (Model.Cart.Items.Count == 0)
@@ -12,7 +14,7 @@
 }
 else
 {
-    @if (needsReview) { <div class="ui-notice ui-notice-error" role="alert">Một số sách đã thay đổi tình trạng bán hoặc tồn kho. Hãy cập nhật các dòng được đánh dấu trước khi đặt hàng.</div> }
+    @if (needsReview) { <div class="ui-notice ui-notice-error" role="alert">Giá hoặc tồn kho đã thay đổi, hoặc giỏ cũ chưa có mốc giá/tồn đã xem. Rà soát các dòng và tổng tiền rồi xác nhận trước khi đặt hàng.</div> }
     <div class="ui-split">
         <section class="ui-panel" aria-label="Sách trong giỏ">
             @foreach (var line in Model.Cart.Items)
@@ -24,6 +26,9 @@ else
                             <div>
                                 <h2>@if (!line.Book.IsDeleted && line.Book.IsForSale) { <a asp-page="/Books/Details" asp-route-id="@line.BookId">@line.Book.Title</a> } else { @line.Book.Title }</h2>
                                 <p class="ui-hint">Đơn giá <span class="ui-money">@line.Book.SalePrice.ToString("N0")đ</span></p>
+                                @if(line.LastSeenUnitPrice is null||line.LastSeenStockQuantity is null) { <p role="status">Giỏ cũ chưa có mốc giá/tồn đã xem. Vui lòng rà soát thông tin hiện tại.</p> }
+                                @if(line.LastSeenUnitPrice.HasValue&&line.LastSeenUnitPrice!=line.Book.SalePrice) { <p role="status">Giá đã thay đổi: @line.LastSeenUnitPrice?.ToString("N0") → @line.Book.SalePrice.ToString("N0")đ.</p> }
+                                @if(line.LastSeenStockQuantity.HasValue&&line.LastSeenStockQuantity!=line.Book.StockQuantity) { <p role="status">Tồn kho đã thay đổi: @line.LastSeenStockQuantity → @line.Book.StockQuantity cuốn.</p> }
                                 @if (line.Book.IsDeleted || !line.Book.IsForSale) { <p class="field-validation-error">Sách đã ngừng bán. Vui lòng bỏ khỏi giỏ.</p> }
                                 else if (line.Quantity > line.Book.StockQuantity) { <p class="field-validation-error">Hiện chỉ còn @line.Book.StockQuantity cuốn. Hãy giảm số lượng.</p> }
                                 <form method="post" class="ui-quantity" data-ui-submit>
@@ -47,6 +52,10 @@ else
             <div class="ui-actions">
                 @if (!needsReview) { <a class="btn btn-primary" asp-page="/Checkout">Tiếp tục đặt hàng</a> }
                 else { <button type="button" disabled>Cần cập nhật giỏ hàng</button> }
+                @if(needsReview&&!unavailable)
+                {
+                    <form method="post" asp-page-handler="Acknowledge"><input type="hidden" name="reviewToken" value="@Model.ReviewToken" /><button type="submit" class="btn btn-primary">Tôi đã rà soát giá, tồn kho và tổng tiền</button></form>
+                }
             </div>
             @if (User.Identity?.IsAuthenticated != true) { <p class="ui-hint">Bạn sẽ đăng nhập trước khi xác nhận đơn.</p> }
         </aside>

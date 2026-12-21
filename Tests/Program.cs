@@ -696,6 +696,15 @@ try
     Check(editCover.StatusCode == HttpStatusCode.Redirect && await As(adminId, async s => await s.GetRequiredService<ApplicationDbContext>().Books
         .AnyAsync(x => x.Id == uploadedBook.Id && x.CoverImageUrl == uploadedBook.CoverImageUrl && x.SKU == uploadedBook.SKU)),
         "editing without another upload keeps the old cover and SKU");
+    coverToken = await Token(adminClient, $"/Admin/Books/Edit/{uploadedBook.Id}");
+    var invalidEdit = await adminClient.PostAsync($"/Admin/Books/Edit/{uploadedBook.Id}", new FormUrlEncodedContent(new Dictionary<string,string>
+    {
+        ["Input.Title"]="", ["Input.OriginalPrice"]="100000", ["Input.SalePrice"]="80000",
+        ["Input.StockQuantity"]="2", ["__RequestVerificationToken"]=coverToken
+    }));
+    var invalidEditHtml=await invalidEdit.Content.ReadAsStringAsync();
+    Check(invalidEdit.StatusCode==HttpStatusCode.OK && invalidEditHtml.Contains($"/Admin/Books/Edit/{uploadedBook.Id}?handler=Adjust") && invalidEditHtml.Contains("<strong>2</strong>"),
+        "invalid book edit preserves stock context and the correct adjustment route");
 }
 finally
 {
@@ -875,6 +884,62 @@ await using (var sql = new ApplicationDbContext(new DbContextOptionsBuilder<Appl
     Check(script.Contains("CREATE TABLE [Orders]") && script.Contains("CREATE TABLE [AspNetUsers]"), "SQL Server migration script generated without connection");
     Check(!sql.Database.HasPendingModelChanges(), "SQL Server migration snapshot matches model");
 }
+// N01/N02 regressions reuse the existing isolated SQLite fixture, after the original212 checks.
+var remedialUser=await As(adminId,async sp=>
+{
+    var users=sp.GetRequiredService<UserManager<ApplicationUser>>();
+    var u=new ApplicationUser {UserName="remediation-"+Guid.NewGuid().ToString("N")+"@example.test",Email="remediation-"+Guid.NewGuid().ToString("N")+"@example.test"};
+    PermissionAccess.Check(await users.CreateAsync(u,password));PermissionAccess.Check(await users.AddToRoleAsync(u,AppRoles.Customer));
+    var db=sp.GetRequiredService<ApplicationDbContext>();db.PointAccounts.Add(new PointAccount {UserId=u.Id});await db.SaveChangesAsync();return u.Id;
+});
+var remedialBook=await As(adminId,async sp=>(await sp.GetRequiredService<CatalogManagementService>().SaveAsync(null,new BookWriteInput {Title="Remediation observer",OriginalPrice=120000,SalePrice=100000,StockQuantity=10})).Id);
+await Reject(()=>Do(remedialUser,async sp=>{await sp.GetRequiredService<CatalogManagementService>().SetVisibilityAsync(remedialBook,true,false);}),"N01 catalog service denies a user without permission");
+var remedialRole=await As(adminId,sp=>sp.GetRequiredService<RoleManagementService>().SaveAsync(null,"Dynamic_"+Guid.NewGuid().ToString("N"),null,[Permissions.Catalog],"N01 custom role"));
+await Do(adminId,sp=>sp.GetRequiredService<RoleManagementService>().SetUserAsync(remedialUser,[AppRoles.Customer,remedialRole.Name!],null,"N01 grant"));
+await Do(remedialUser,async sp=>{await sp.GetRequiredService<CatalogManagementService>().SetVisibilityAsync(remedialBook,true,null);});
+Check(await As(adminId,sp=>sp.GetRequiredService<ApplicationDbContext>().Books.IgnoreQueryFilters().Where(x=>x.Id==remedialBook).Select(x=>x.IsDeleted).SingleAsync()),"N01 custom role mutates catalog without a fixed role name");
+await Do(adminId,sp=>sp.GetRequiredService<RoleManagementService>().SaveAsync(remedialRole.Id,remedialRole.Name!,remedialRole.ConcurrencyStamp,[],"N01 revoke"));
+await Reject(()=>Do(remedialUser,async sp=>{await sp.GetRequiredService<CatalogManagementService>().SetVisibilityAsync(remedialBook,false,true);}),"N01 revoked shared-service permission is denied without relying on menu or role name");
+await Do(adminId,async sp=>{await sp.GetRequiredService<CatalogManagementService>().SetVisibilityAsync(remedialBook,false,true);});
+var staleReview=await As(remedialUser,async sp=>
+{
+    var carts=sp.GetRequiredService<CartService>();await carts.SetAsync(remedialBook,1,false);return carts.CreateReviewToken(await carts.GetAsync());
+});
+await Do(adminId,async sp=>{await sp.GetRequiredService<CatalogManagementService>().SaveAsync(remedialBook,new BookWriteInput {Title="Remediation observer",OriginalPrice=120000,SalePrice=90000});});
+await Do(remedialUser,async sp=>
+{
+    var carts=sp.GetRequiredService<CartService>();await carts.SetAsync(remedialBook,2,false);var cart=await carts.GetAsync();
+    Check(cart.Items.Single().LastSeenUnitPrice==100000&&CartRules.Issues(cart).Any(x=>x.Reasons.Contains("price_changed")),"N02 quantity updates retain the price observed before the change");
+    await Reject(()=>sp.GetRequiredService<OrderService>().MakeTicketAsync(cart),"N02 shared ticket issuance rejects an unacknowledged cart");
+    await Reject(()=>carts.AcknowledgeAsync(staleReview),"N02 acknowledgement rejects a stale viewed snapshot");
+});
+var remedialTicket=await As(remedialUser,async sp=>
+{
+    var carts=sp.GetRequiredService<CartService>();var cart=await carts.GetAsync();await carts.AcknowledgeAsync(carts.CreateReviewToken(cart));
+    Check(CartRules.Issues(cart).Length==0,"N02 valid acknowledgement clears the warning");
+    return await sp.GetRequiredService<OrderService>().MakeTicketAsync(cart);
+});
+await Do(adminId,sp=>sp.GetRequiredService<InventoryService>().AdjustAsync(remedialBook,-1,"N02 changed after ticket"));
+var remedialInput=new CheckoutInput {ReceiverName="Test",ReceiverPhone="0900000000",Address="In memory only",Ticket=remedialTicket};
+await Reject(()=>Do(remedialUser,async sp=>{await sp.GetRequiredService<OrderService>().CreateAsync(remedialInput);}),"N02 stock changes after ticket invalidate direct checkout");
+await Do(remedialUser,async sp=>
+{
+    var carts=sp.GetRequiredService<CartService>();await carts.AcknowledgeAsync(carts.CreateReviewToken(await carts.GetAsync()));
+    await Reject(async()=>{await sp.GetRequiredService<OrderService>().CreateAsync(remedialInput);},"N02 re-acknowledgement cannot reactivate a ticket with old stock");
+});
+await Do(remedialUser,async sp=>
+{
+    var carts=sp.GetRequiredService<CartService>();var cart=await carts.GetAsync();var db=sp.GetRequiredService<ApplicationDbContext>();
+    cart.Items.Single().LastSeenUnitPrice=null;cart.Items.Single().LastSeenStockQuantity=null;await db.SaveChangesAsync();
+});
+await Do(remedialUser,async sp=>
+{
+    var carts=sp.GetRequiredService<CartService>();var cart=await carts.GetAsync();
+    Check(cart.Items.Single().LastSeenUnitPrice is null&&CartRules.Issues(cart).Any(x=>x.Reasons.Contains("observation_missing")),"N02 pre-migration observations stay unknown until explicit review");
+    await Reject(()=>sp.GetRequiredService<OrderService>().MakeTicketAsync(cart),"N02 a legacy cart cannot skip acknowledgement");
+    await carts.AcknowledgeAsync(carts.CreateReviewToken(cart));Check(CartRules.Issues(cart).Length==0,"N02 explicit review initializes a legacy cart safely");
+});
+
 Console.WriteLine("CHECKS PASSED: " + passed + ". SQLite memory and in-process HTTP only; no LocalDB/VNPAY network transaction.");
 
 }

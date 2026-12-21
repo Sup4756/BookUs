@@ -1,3 +1,12 @@
+@inject BookUs.Security.PermissionAccess Access
+@{
+    var principalId=User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+    var grants=User.Identity?.IsAuthenticated==true && principalId is not null ? await Access.ForUserAsync(principalId) : Array.Empty<string>();
+    bool Can(string permission)=>grants.Contains(permission);
+    var catalogArea=Can(BookUs.Security.Permissions.Catalog)||Can(BookUs.Security.Permissions.Inventory);
+    var orderArea=grants.Intersect(new[]{BookUs.Security.Permissions.OrdersRead,BookUs.Security.Permissions.Orders,BookUs.Security.Permissions.Cancel,BookUs.Security.Permissions.Payments,BookUs.Security.Permissions.Refunds}).Any();
+    var adminEntry=catalogArea?"/Admin/Books/Index":orderArea?"/Admin/Orders/Index":Can(BookUs.Security.Permissions.Queue)?"/Moderation/Queue":Can(BookUs.Security.Permissions.Accounts)?"/Admin/Accounts/Index":null;
+}
 <!DOCTYPE html>
 <html lang="vi">
 <head>
@@ -54,8 +63,7 @@
                             <form method="post" asp-page="/Account/Logout"><button type="submit">Đăng xuất</button></form>
                         </div>
                     </details>
-                    @if (User.IsInRole("Admin") || User.IsInRole("Staff") || User.IsInRole(BookUs.Security.AppRoles.LegacyStaff) || User.IsInRole("Moderator"))
-                    { <a asp-page="@(User.IsInRole("Admin") ? "/Admin/Books/Index" : User.IsInRole("Staff") || User.IsInRole(BookUs.Security.AppRoles.LegacyStaff) ? "/Admin/Orders/Index" : "/Moderation/Queue")">Quản trị</a> }
+                    @if (adminEntry is not null) { <a asp-page="@adminEntry">Quản trị</a> }
                 }
                 else { <a asp-page="/Account/Login">Đăng nhập</a><a asp-page="/Account/Register">Đăng ký</a> }
             </nav>
@@ -85,12 +93,11 @@
         @if (Context.Request.Path.StartsWithSegments("/Admin") || Context.Request.Path.StartsWithSegments("/Moderation"))
         {
             <nav class="admin-nav" aria-label="Điều hướng quản trị">
-                @if (User.IsInRole("Admin"))
-                {
-                    <a asp-page="/Admin/Books/Index">Sách</a><a asp-page="/Admin/Categories/Index">Danh mục</a><a asp-page="/Admin/Partners/Index" asp-route-tab="authors">Tác giả</a><a asp-page="/Admin/Partners/Index" asp-route-tab="publishers">Nhà xuất bản</a><a asp-page="/Admin/Books/Index" asp-fragment="inventory">Tồn kho</a><a asp-page="/Admin/DiscountCodes/Index">Mã giảm giá</a><a asp-page="/Admin/Accounts/Index">Tài khoản và vai trò</a>
-                }
-                @if (User.IsInRole("Admin") || User.IsInRole("Staff") || User.IsInRole(BookUs.Security.AppRoles.LegacyStaff)) { <a asp-page="/Admin/Orders/Index">Đơn hàng</a><a asp-page="/Admin/Orders/Index" asp-fragment="payments">Giao dịch thanh toán</a> }
-                @if (User.IsInRole("Admin") || User.IsInRole("Moderator")) { <a asp-page="/Moderation/Queue">Kiểm duyệt</a> }
+                @if (catalogArea) { <a asp-page="/Admin/Books/Index">Sách và tồn kho</a> }
+                @if (Can(BookUs.Security.Permissions.Catalog)) { <a asp-page="/Admin/Categories/Index">Danh mục</a><a asp-page="/Admin/Partners/Index" asp-route-tab="authors">Tác giả</a><a asp-page="/Admin/Partners/Index" asp-route-tab="publishers">Nhà xuất bản</a><a asp-page="/Admin/DiscountCodes/Index">Mã giảm giá</a> }
+                @if (Can(BookUs.Security.Permissions.Accounts)) { <a asp-page="/Admin/Accounts/Index">Tài khoản và vai trò</a> }
+                @if (orderArea) { <a asp-page="/Admin/Orders/Index">Đơn hàng và thanh toán</a> }
+                @if (Can(BookUs.Security.Permissions.Queue)) { <a asp-page="/Moderation/Queue">Kiểm duyệt</a> }
             </nav>
         }
         <div class="admin-shell__content">

@@ -1,12 +1,13 @@
 using System.ComponentModel.DataAnnotations;
 using BookUs.Data;
 using BookUs.Models;
+using BookUs.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 namespace BookUs.Pages.Admin.DiscountCodes;
 
-public class IndexModel(ApplicationDbContext db) : PageModel
+public class IndexModel(ApplicationDbContext db,CatalogManagementService catalog) : UiPage
 {
     [BindProperty] public CodeInput Input { get; set; } = new();
     public List<DiscountCode> Codes { get; private set; } = [];
@@ -43,17 +44,11 @@ public class IndexModel(ApplicationDbContext db) : PageModel
         if (await db.DiscountCodes.AnyAsync(x => x.Code == code && x.Id != Input.Id))
             ModelState.AddModelError("Input.Code", "Mã này đã tồn tại.");
         if (!ModelState.IsValid) { await LoadAsync(); return Page(); }
-        var item = Input.Id.HasValue ? await db.DiscountCodes.FindAsync(Input.Id.Value) : new DiscountCode();
-        if (item is null) return NotFound();
-        item.Code = code;
-        item.Percent = Input.Percent;
-        item.MinimumSubtotal = Input.MinimumSubtotal;
-        item.MaximumDiscount = Input.MaximumDiscount;
-        item.IsActive = Input.IsActive;
-        if (!Input.Id.HasValue) db.DiscountCodes.Add(item);
-        await db.SaveChangesAsync();
-        Notice = "Đã lưu mã giảm giá " + code + ".";
-        return RedirectToPage();
+        return await RunAsync(async()=>
+        {
+            await catalog.SaveDiscountAsync(Input.Id,code,Input.Percent,Input.MinimumSubtotal,Input.MaximumDiscount,Input.IsActive);
+            Notice = "Đã lưu mã giảm giá " + code + ".";return RedirectToPage();
+        });
     }
 
     private async Task LoadAsync() => Codes = await db.DiscountCodes.AsNoTracking().OrderBy(x => x.Code).ToListAsync();

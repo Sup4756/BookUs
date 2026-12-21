@@ -27,17 +27,20 @@
             @if (!string.IsNullOrWhiteSpace(order.Note)) { <p class="ui-hint">Ghi chú: @order.Note</p> }
         </div></details>
         <div class="ui-actions">
-        @if (order.OrderStatus is "Pending" or "Preparing" or "Shipping")
+        @if ((Model.CanProcess || Model.CanCancel) && order.OrderStatus is ("Pending" or "Preparing" or "Shipping"))
         {
             var next = order.OrderStatus == "Pending" ? "Preparing" : order.OrderStatus == "Preparing" ? "Shipping" : "Completed";
             var label = order.OrderStatus == "Pending" ? "Chuyển sang chuẩn bị" : order.OrderStatus == "Preparing" ? "Chuyển sang giao hàng" : "Hoàn tất đơn hàng";
+            @if(Model.CanProcess)
+            {
             <form method="post" asp-page-handler="Move" data-confirm-form data-confirm-title="@label">
                 <partial name="_OrderFilterFields" model="Model" /><input type="hidden" name="id" value="@order.Id" /><input type="hidden" name="version" value="@order.Version" /><input type="hidden" name="next" value="@next" />
                 <p>Đơn <span class="ui-code">@order.Code</span></p>
                 @if (next == "Completed" && order.PaymentMethod == "COD") { <label class="ui-check"><input type="checkbox" name="confirmCod" value="true" required />Đã giao và đã thu đủ tiền COD</label> }
                 <label>Ghi chú xử lý <textarea name="reason" maxlength="500"></textarea></label><button type="submit">@label</button>
             </form>
-            @if (order.OrderStatus is "Pending" or "Preparing")
+            }
+            @if (Model.CanCancel && order.OrderStatus is ("Pending" or "Preparing"))
             {
                 <form method="post" asp-page-handler="Move" data-confirm-form data-confirm-title="Hủy đơn hàng">
                     <partial name="_OrderFilterFields" model="Model" /><input type="hidden" name="id" value="@order.Id" /><input type="hidden" name="version" value="@order.Version" /><input type="hidden" name="next" value="Cancelled" />

@@ -13,6 +13,8 @@ public class Cart
 }
 public class CartItem
 {
+    public decimal? LastSeenUnitPrice { get; set; }
+    public int? LastSeenStockQuantity { get; set; }
     public long Id { get; set; }
     public long CartId { get; set; }
     public int BookId { get; set; }
@@ -22,6 +24,8 @@ public class CartItem
 }
 public class Order
 {
+    public DateTime? EstimatedDeliveryFromUtc { get; set; }
+    public DateTime? EstimatedDeliveryToUtc { get; set; }
     public long Id { get; set; }
     [MaxLength(32)] public string Code { get; set; } = "";
     public string UserId { get; set; } = "";

@@ -24,6 +24,7 @@ public class CheckoutModel(CartService carts, OrderService orders, PaymentServic
     {
         await LoadAsync();
         if (Cart.Items.Count == 0) return RedirectToPage("/Cart");
+        if(CartRules.Issues(Cart).Length>0){TempData["Error"]="Giá/tồn thay đổi; rà soát và xác nhận lại giỏ.";return RedirectToPage("/Cart");}
         Input.Ticket = await orders.MakeTicketAsync(Cart);
         if (SavedAddresses.FirstOrDefault() is { } saved)
         {
@@ -103,6 +104,7 @@ public class CheckoutModel(CartService carts, OrderService orders, PaymentServic
         { ModelState.AddModelError("", "Giỏ hàng hoặc tồn kho vừa thay đổi. Vui lòng kiểm tra lại thông tin và xác nhận."); }
         await LoadAsync();
         if (Cart.Items.Count == 0) return RedirectToPage("/Cart");
+        if(CartRules.Issues(Cart).Length>0){TempData["Error"]="Giá/tồn thay đổi; rà soát và xác nhận lại giỏ.";return RedirectToPage("/Cart");}
         Input.Ticket = await orders.MakeTicketAsync(Cart);
         ModelState.Remove("Input.Ticket");
         return Page();

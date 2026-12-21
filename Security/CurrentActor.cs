@@ -2,7 +2,7 @@ using BookUs.Models;
 using Microsoft.AspNetCore.Identity;
 namespace BookUs.Security;
 
-public class CurrentActor(IHttpContextAccessor http, UserManager<ApplicationUser> users)
+public class CurrentActor(IHttpContextAccessor http, UserManager<ApplicationUser> users, PermissionAccess access)
 {
     public async Task<ApplicationUser> RequireUserAsync()
     {
@@ -13,17 +13,13 @@ public class CurrentActor(IHttpContextAccessor http, UserManager<ApplicationUser
         return user;
     }
     public async Task<ApplicationUser> RequireAdminAsync()
-    {
-        var user = await RequireUserAsync();
-        if (!await users.IsInRoleAsync(user, AppRoles.Admin)) throw new UnauthorizedAccessException();
-        return user;
-    }
+        => await RequirePermissionAsync(Permissions.Accounts);
     public async Task<ApplicationUser> RequireOrdersAsync()
+        => await RequirePermissionAsync(Permissions.Orders);
+    public async Task<ApplicationUser> RequirePermissionAsync(string permission)
     {
         var user = await RequireUserAsync();
-        if (!await users.IsInRoleAsync(user, AppRoles.Admin) &&
-            !await users.IsInRoleAsync(user, AppRoles.Staff) &&
-            !await users.IsInRoleAsync(user, AppRoles.LegacyStaff)) throw new UnauthorizedAccessException();
+        if (!await access.HasAsync(user.Id, permission)) throw new UnauthorizedAccessException();
         return user;
     }
 }

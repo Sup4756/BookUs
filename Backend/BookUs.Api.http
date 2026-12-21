@@ -1,0 +1,60 @@
+@api = https://localhost:7286
+@email = REPLACE_WITH_EXISTING_ACCOUNT
+@password = REPLACE_LOCALLY_DO_NOT_COMMIT
+@token = PASTE_ACCESS_TOKEN
+@roleId = PASTE_ROLE_ID
+@roleVersion = PASTE_CURRENT_ROLE_VERSION
+@userId = PASTE_USER_ID
+
+### Public catalog
+GET {{api}}/api/books?q=&page=1&pageSize=20
+
+### OpenAPI contract
+GET {{api}}/openapi/v1.json
+
+### Login; copy accessToken into token variable locally
+POST {{api}}/api/auth/login
+Content-Type: application/json
+
+{"email":"{{email}}","password":"{{password}}"}
+
+### Effective permissions
+GET {{api}}/api/auth/me
+Authorization: Bearer {{token}}
+
+### Permission catalog (Role.Manage)
+GET {{api}}/api/admin/permissions
+Authorization: Bearer {{token}}
+
+### Create custom role
+POST {{api}}/api/admin/roles
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"name":"XuLyDonDemo","permissions":["Order.Read","Order.Process"],"reason":"Demo role tùy chỉnh"}
+
+### Replace complete user membership; user must login again
+PUT {{api}}/api/admin/users/{{userId}}/roles
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"roles":["Customer","XuLyDonDemo"],"reason":"Demo cấp quyền xử lý đơn"}
+
+### Get current role version before updating it
+GET {{api}}/api/admin/roles/{{roleId}}
+Authorization: Bearer {{token}}
+
+### Revoke role permissions; existing bearer session loses permission immediately
+PUT {{api}}/api/admin/roles/{{roleId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"name":"XuLyDonDemo","permissions":[],"version":"{{roleVersion}}","reason":"Demo thu hồi quyền"}
+
+### Staff queue; use the worker's token for permission demo
+GET {{api}}/api/admin/orders?page=1
+Authorization: Bearer {{token}}
+
+### Logout current API session
+POST {{api}}/api/auth/logout
+Authorization: Bearer {{token}}

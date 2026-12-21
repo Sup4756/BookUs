@@ -13,14 +13,14 @@ public sealed class CheckoutInput
     [Range(0, long.MaxValue, ErrorMessage = "Số điểm phải là số nguyên không âm.")] public long UsedPoints { get; set; }
     [Required] public string Ticket { get; set; } = "";
 }
-public sealed record CheckoutLine(int BookId, int Quantity, decimal Price);
+public sealed record CheckoutLine(int BookId, int Quantity, decimal Price,int? StockQuantity=null);
 public sealed record CheckoutTicket(string UserId, string Code, DateTime IssuedAt, CheckoutLine[] Lines);
 public static class PaymentRules
 {
     public static decimal Discount(decimal subtotal, long points, long balance)
     {
         if (points < 0 || points > balance || points > decimal.Floor(subtotal * .5m / 100m))
-            throw new InvalidOperationException("Số điểm vượt số dư hoặc giới hạn giảm 50% tiền sách.");
+            throw new BusinessException("Số điểm vượt số dư hoặc giới hạn giảm 50% tiền sách.");
         return points * 100m;
     }
     public static long Earn(decimal subtotal, decimal discount) => checked((long)decimal.Floor((subtotal - discount) / 10000m));

@@ -10,6 +10,7 @@ public abstract class UiPage : PageModel
     {
         try { return await action(); }
         catch (UnauthorizedAccessException) { return Forbid(); }
+        catch (KeyNotFoundException) { return NotFound(); }
         catch (Exception ex) when (ex is InvalidOperationException or ValidationException)
         { TempData["Error"] = ex.Message; return RedirectToPage(null, errorRouteValues); }
         catch (DbUpdateException)

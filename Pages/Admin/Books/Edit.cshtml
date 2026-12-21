@@ -191,10 +191,12 @@
                 </div>
             </div>
         </div>
-        <div class="admin-form-actions"><button type="submit" class="btn btn-primary">Lưu thay đổi</button><a asp-page="./Index" class="btn btn-secondary" data-book-cancel>Hủy</a></div>
+        <div class="admin-form-actions"><button type="submit" class="btn btn-primary" disabled="@(!Model.CanManageCatalog)">Lưu thay đổi</button><a asp-page="./Index" class="btn btn-secondary" data-book-cancel>Hủy</a></div>
     </form>
 </div>
 
+@if(Model.CanAdjustInventory)
+{
 <section id="stock-adjustment" class="admin-card" style="padding:1.25rem">
     <h2>Điều chỉnh tồn kho</h2>
     <p>Tồn hiện tại: <strong>@Model.CurrentStock</strong>. Nhập số dương để nhập thêm, số âm để giảm.</p>
@@ -210,6 +212,7 @@
         <p>@entry.CreatedAt.ToString("dd/MM/yyyy HH:mm") UTC — @entry.BeforeQuantity → @entry.AfterQuantity (@entry.Delta) — @Model.StockActors.GetValueOrDefault(entry.ActorUserId, entry.ActorUserId) — @entry.Reason</p>
     }
 </section>
+}
 
 @section Scripts {
     <script>

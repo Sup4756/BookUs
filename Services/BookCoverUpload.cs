@@ -9,16 +9,16 @@ public sealed class BookCoverUpload(IWebHostEnvironment environment)
     public async Task<string> SaveAsync(IFormFile file)
     {
         if (file.Length is <= 0 or > MaxBytes)
-            throw new InvalidOperationException("Ảnh bìa phải có dung lượng từ 1 byte đến 5 MB.");
+            throw new BusinessException("Ảnh bìa phải có dung lượng từ 1 byte đến 5 MB.");
         var extension = Path.GetExtension(file.FileName).ToLowerInvariant();
         if (extension is not (".jpg" or ".jpeg" or ".png" or ".webp"))
-            throw new InvalidOperationException("Chỉ nhận ảnh JPG, PNG hoặc WebP.");
+            throw new BusinessException("Chỉ nhận ảnh JPG, PNG hoặc WebP.");
         await using var input = file.OpenReadStream();
         var header = new byte[12];
         try { await input.ReadExactlyAsync(header); }
-        catch (EndOfStreamException) { throw new InvalidOperationException("File ảnh không hợp lệ."); }
+        catch (EndOfStreamException) { throw new BusinessException("File ảnh không hợp lệ."); }
         if (!Matches(header, extension))
-            throw new InvalidOperationException("Nội dung file không đúng định dạng ảnh đã chọn.");
+            throw new BusinessException("Nội dung file không đúng định dạng ảnh đã chọn.");
         var folder = Path.Combine(environment.WebRootPath, "images", "books");
         Directory.CreateDirectory(folder);
         var name = $"upload-{Guid.NewGuid():N}{extension}";

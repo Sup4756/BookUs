@@ -17,9 +17,10 @@ public class OrderService(ApplicationDbContext db, CurrentActor actor, IDataProt
     public async Task<string> MakeTicketAsync(Cart cart)
     {
         var user = await actor.RequireUserAsync();
-        if (cart.UserId != user.Id || cart.Items.Count == 0) throw new InvalidOperationException("Giỏ hàng trống hoặc không thuộc tài khoản.");
+        if (cart.UserId != user.Id || cart.Items.Count == 0) throw new BusinessException("Giỏ hàng trống hoặc không thuộc tài khoản.");
+        CartRules.RequireReady(cart);
         var ticket = new CheckoutTicket(user.Id, Guid.NewGuid().ToString("N"), DateTime.UtcNow,
-            cart.Items.OrderBy(x => x.BookId).Select(x => new CheckoutLine(x.BookId, x.Quantity, x.Book.SalePrice)).ToArray());
+            cart.Items.OrderBy(x => x.BookId).Select(x => new CheckoutLine(x.BookId, x.Quantity, x.Book.SalePrice,x.Book.StockQuantity)).ToArray());
         return tickets.Protect(JsonSerializer.Serialize(ticket));
     }
 
@@ -28,36 +29,41 @@ public class OrderService(ApplicationDbContext db, CurrentActor actor, IDataProt
         Validator.ValidateObject(input, new ValidationContext(input), true);
         if (string.IsNullOrWhiteSpace(input.ReceiverName) || string.IsNullOrWhiteSpace(input.ReceiverPhone) ||
             string.IsNullOrWhiteSpace(input.Address) || input.Method is not ("COD" or "VNPAY" or "VNPAYDEMO"))
-            throw new InvalidOperationException("Thông tin giao hàng hoặc phương thức thanh toán không hợp lệ.");
+            throw new BusinessException("Thông tin giao hàng hoặc phương thức thanh toán không hợp lệ.");
         var user = await actor.RequireUserAsync();
         CheckoutTicket ticket;
         try { ticket = JsonSerializer.Deserialize<CheckoutTicket>(tickets.Unprotect(input.Ticket))!; }
         catch (Exception ex) when (ex is CryptographicException or JsonException or ArgumentException)
-        { throw new InvalidOperationException("Phiên checkout không hợp lệ; vui lòng mở lại giỏ."); }
+        { throw new BusinessException("Phiên checkout không hợp lệ; vui lòng mở lại giỏ."); }
         if (ticket is null || ticket.UserId != user.Id || !Guid.TryParseExact(ticket.Code, "N", out _) ||
-            ticket.Lines.Length == 0) throw new InvalidOperationException("Phiên checkout không hợp lệ.");
+            ticket.Lines.Length == 0) throw new BusinessException("Phiên checkout không hợp lệ.");
         var prior = await db.Orders.Include(x => x.Items).SingleOrDefaultAsync(x => x.Code == ticket.Code);
         if (prior is not null) return MatchRetry(prior, input, ticket);
         if (DateTime.UtcNow - ticket.IssuedAt > TimeSpan.FromHours(2))
-            throw new InvalidOperationException("Phiên checkout đã hết hạn; vui lòng rà soát lại giỏ.");
+            throw new BusinessException("Phiên checkout đã hết hạn; vui lòng rà soát lại giỏ.");
         await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
         try
         {
             var cart = await db.Carts.IgnoreQueryFilters().Include(x => x.Items).ThenInclude(x => x.Book)
                 .SingleOrDefaultAsync(x => x.UserId == user.Id && x.State == "Active");
-            if (cart is null || cart.Items.Count != ticket.Lines.Length ||
-                !cart.Items.OrderBy(x => x.BookId).Select(x => new CheckoutLine(x.BookId, x.Quantity, x.Book.SalePrice)).SequenceEqual(ticket.Lines))
-                throw new InvalidOperationException("Giỏ hoặc giá đã thay đổi; vui lòng rà soát lại trước khi đặt.");
+            if(cart is null)throw new ConflictException("Giỏ đã thay đổi; mở lại giỏ.","checkout_changed");
+            CartRules.RequireReady(cart);
+            var changed=CartRules.TicketChanges(cart,ticket.Lines);
+            if(changed.Length>0)throw new ConflictException("Giỏ/giá/tồn đã thay đổi sau quote; cần quote mới.","checkout_changed",changed);
             var account = await db.PointAccounts.SingleAsync(x => x.UserId == user.Id);
             var subtotal = cart.Items.Sum(x => x.Book.SalePrice * x.Quantity);
             var discount = PaymentRules.Discount(subtotal, input.UsedPoints, account.Balance);
             var code = input.DiscountCode?.Trim().ToUpperInvariant();
             var couponDiscount = Math.Min(await QuoteDiscountAsync(code, subtotal), subtotal - discount);
             var shipping = config.GetValue<decimal>("Checkout:ShippingFee", 25000m);
+            var minDays=config.GetValue<int>("Delivery:MinDays",3);
+            var maxDays=config.GetValue<int>("Delivery:MaxDays",5);
+            if(minDays<1 || maxDays<minDays || maxDays>30)throw new BusinessException("Cấu hình ETA không hợp lệ.");
             if (shipping < 0 || shipping != decimal.Truncate(shipping))
-                throw new InvalidOperationException("Phí giao hàng chưa được cấu hình hợp lệ.");
+                throw new BusinessException("Phí giao hàng chưa được cấu hình hợp lệ.");
             var order = new Order
             {
+                EstimatedDeliveryFromUtc=DateTime.UtcNow.AddDays(minDays), EstimatedDeliveryToUtc=DateTime.UtcNow.AddDays(maxDays),
                 Code = ticket.Code, UserId = user.Id, ReceiverName = input.ReceiverName.Trim(),
                 ReceiverPhone = input.ReceiverPhone.Trim(), ReceiverEmail = input.ReceiverEmail?.Trim(),
                 AddressSnapshot = input.Address.Trim(), Note = input.Note?.Trim(), PaymentMethod = input.Method,
@@ -70,7 +76,7 @@ public class OrderService(ApplicationDbContext db, CurrentActor actor, IDataProt
                 if (item.Quantity <= 0 || item.Book.IsDeleted || !item.Book.IsForSale ||
                     await db.Books.Where(x => x.Id == item.BookId && x.StockQuantity >= item.Quantity)
                         .ExecuteUpdateAsync(x => x.SetProperty(b => b.StockQuantity, b => b.StockQuantity - item.Quantity)) != 1)
-                    throw new InvalidOperationException("Sách ngừng bán hoặc không đủ tồn; đơn chưa được tạo.");
+                    throw new ConflictException("Sách ngừng bán hoặc không đủ tồn; đơn chưa được tạo.","cart_unavailable",[CartRules.Issue(item,"unavailable")]);
                 order.Items.Add(new OrderItem
                 {
                     BookId = item.BookId, Quantity = item.Quantity, UnitPriceSnapshot = item.Book.SalePrice,
@@ -103,8 +109,8 @@ public class OrderService(ApplicationDbContext db, CurrentActor actor, IDataProt
             order.AddressSnapshot != input.Address.Trim() || order.Note != input.Note?.Trim() ||
             order.PaymentMethod != input.Method || order.UsedPoints != input.UsedPoints ||
             order.DiscountCode != (string.IsNullOrWhiteSpace(input.DiscountCode) ? null : input.DiscountCode.Trim().ToUpperInvariant()) ||
-            !order.Items.OrderBy(x => x.BookId).Select(x => new CheckoutLine(x.BookId, x.Quantity, x.UnitPriceSnapshot)).SequenceEqual(ticket.Lines))
-            throw new InvalidOperationException("Mã checkout đã dùng với nội dung khác; vui lòng mở phiên checkout mới.");
+            !order.Items.OrderBy(x => x.BookId).Select(x => (x.BookId,x.Quantity,x.UnitPriceSnapshot)).SequenceEqual(ticket.Lines.Select(x=>(x.BookId,x.Quantity,x.Price))))
+            throw new ConflictException("Mã checkout đã dùng với nội dung khác; vui lòng mở phiên checkout mới.","checkout_reused");
         return order;
     }
 
@@ -113,20 +119,20 @@ public class OrderService(ApplicationDbContext db, CurrentActor actor, IDataProt
         if (string.IsNullOrWhiteSpace(code)) return 0;
         code = code.Trim().ToUpperInvariant();
         var coupon = await db.DiscountCodes.AsNoTracking().SingleOrDefaultAsync(x => x.Code == code && x.IsActive);
-        if (coupon is null) throw new InvalidOperationException("Mã giảm giá không tồn tại hoặc đã ngừng áp dụng.");
+        if (coupon is null) throw new BusinessException("Mã giảm giá không tồn tại hoặc đã ngừng áp dụng.");
         if (subtotal < coupon.MinimumSubtotal)
-            throw new InvalidOperationException($"Mã này áp dụng cho tiền sách từ {coupon.MinimumSubtotal:N0}đ.");
+            throw new BusinessException($"Mã này áp dụng cho tiền sách từ {coupon.MinimumSubtotal:N0}đ.");
         return Math.Min(decimal.Floor(subtotal * coupon.Percent / 100m), coupon.MaximumDiscount);
     }
 
     public async Task RequestCancelAsync(long orderId, string reason)
     {
         var user = await actor.RequireUserAsync();
-        if (string.IsNullOrWhiteSpace(reason) || reason.Length > 500) throw new InvalidOperationException("Nhập lý do hủy, tối đa 500 ký tự.");
+        if (string.IsNullOrWhiteSpace(reason) || reason.Length > 500) throw new BusinessException("Nhập lý do hủy, tối đa 500 ký tự.");
         await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
         var order = await db.Orders.SingleOrDefaultAsync(x => x.Id == orderId && x.UserId == user.Id)
             ?? throw new UnauthorizedAccessException();
-        if (order.OrderStatus != "Pending") throw new InvalidOperationException("Chỉ yêu cầu hủy khi đơn Chờ xác nhận.");
+        if (order.OrderStatus != "Pending") throw new ConflictException("Chỉ yêu cầu hủy khi đơn Chờ xác nhận.","order_not_cancellable");
         if (!await db.CancellationRequests.AnyAsync(x => x.OrderId == orderId && x.Status == "Pending"))
             db.CancellationRequests.Add(new CancellationRequest { OrderId = orderId, RequestedByUserId = user.Id, RequestReason = reason.Trim() });
         await db.SaveChangesAsync();
@@ -135,11 +141,12 @@ public class OrderService(ApplicationDbContext db, CurrentActor actor, IDataProt
 
     public async Task MoveAsync(long orderId, int version, string next, bool confirmCod, string reason)
     {
-        var staff = await actor.RequireOrdersAsync();
+        var staff = await actor.RequirePermissionAsync(next=="Cancelled"?Permissions.Cancel:Permissions.Orders);
+        if(next is not ("Preparing" or "Shipping" or "Completed" or "Cancelled"))throw new BusinessException("Trạng thái đích không hợp lệ.","invalid_order_status");
         await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
         var order = await db.Orders.Include(x => x.Items).SingleOrDefaultAsync(x => x.Id == orderId)
-            ?? throw new InvalidOperationException("Không tìm thấy đơn.");
-        if (order.Version != version) throw new InvalidOperationException("Đơn đã thay đổi; hãy tải lại.");
+            ?? throw new KeyNotFoundException();
+        if (order.Version != version) throw new ConflictException("Đơn đã thay đổi; hãy tải lại.","stale_version");
         if (next == "Cancelled")
         {
             await CancelCoreAsync(order, staff.Id, reason, null);
@@ -150,15 +157,15 @@ public class OrderService(ApplicationDbContext db, CurrentActor actor, IDataProt
         var from = order.OrderStatus;
         if (!((from == "Pending" && next == "Preparing") || (from == "Preparing" && next == "Shipping") ||
               (from == "Shipping" && next == "Completed")))
-            throw new InvalidOperationException("Không được nhảy trạng thái đơn.");
+            throw new ConflictException("Không được nhảy trạng thái đơn.","order_transition_invalid");
         if (next == "Preparing" && !PaymentRules.CanPrepare(order.PaymentMethod, order.PaymentStatus))
-            throw new InvalidOperationException("Đơn VNPAY phải thanh toán trước khi chuẩn bị.");
+            throw new ConflictException("Đơn VNPAY phải thanh toán trước khi chuẩn bị.","payment_required");
         if (next == "Shipping" && await db.CancellationRequests.AnyAsync(x => x.OrderId == order.Id && x.Status == "Pending"))
-            throw new InvalidOperationException("Cần xử lý yêu cầu hủy trước khi giao.");
+            throw new ConflictException("Cần xử lý yêu cầu hủy trước khi giao.","cancellation_pending");
         if (next == "Completed")
         {
             if (!PaymentRules.CanComplete(order.PaymentMethod, order.PaymentStatus, confirmCod))
-                throw new InvalidOperationException("Chưa đủ điều kiện thanh toán; COD cần xác nhận đã giao và thu tiền.");
+                throw new BusinessException("Chưa đủ điều kiện thanh toán; COD cần xác nhận đã giao và thu tiền.");
             if (order.PaymentMethod == "COD")
             {
                 order.PaymentStatus = "Paid";
@@ -179,10 +186,10 @@ public class OrderService(ApplicationDbContext db, CurrentActor actor, IDataProt
 
     public async Task DecideCancelAsync(long requestId, bool accept, string reason)
     {
-        var staff = await actor.RequireOrdersAsync();
-        if (string.IsNullOrWhiteSpace(reason) || reason.Length > 500) throw new InvalidOperationException("Nhập lý do xử lý, tối đa 500 ký tự.");
+        var staff = await actor.RequirePermissionAsync(Permissions.Cancel);
+        if (string.IsNullOrWhiteSpace(reason) || reason.Length > 500) throw new BusinessException("Nhập lý do xử lý, tối đa 500 ký tự.");
         await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
-        var request = await db.CancellationRequests.SingleAsync(x => x.Id == requestId);
+        var request = await db.CancellationRequests.SingleOrDefaultAsync(x => x.Id == requestId)??throw new KeyNotFoundException();
         if (request.Status != "Pending") return;
         var order = await db.Orders.Include(x => x.Items).SingleAsync(x => x.Id == request.OrderId);
         if (accept) await CancelCoreAsync(order, staff.Id, reason, request.Id);
@@ -199,10 +206,10 @@ public class OrderService(ApplicationDbContext db, CurrentActor actor, IDataProt
     private async Task CancelCoreAsync(Order order, string actorId, string reason, long? requestId)
     {
         if (string.IsNullOrWhiteSpace(reason) || reason.Length > 500)
-            throw new InvalidOperationException("Nhập lý do hủy, tối đa 500 ký tự.");
+            throw new BusinessException("Nhập lý do hủy, tối đa 500 ký tự.");
 
             if (order.OrderStatus is not ("Pending" or "Preparing"))
-                throw new InvalidOperationException("Chỉ hủy trước khi giao.");
+                throw new ConflictException("Chỉ hủy trước khi giao.","order_not_cancellable");
             foreach (var item in order.Items)
                 await db.Books.IgnoreQueryFilters().Where(x => x.Id == item.BookId)
                     .ExecuteUpdateAsync(x => x.SetProperty(b => b.StockQuantity, b => b.StockQuantity + item.Quantity));
@@ -226,7 +233,7 @@ public class OrderService(ApplicationDbContext db, CurrentActor actor, IDataProt
     private void ApplyPoints(PointAccount account, Order order, string kind, long delta, string actorId)
     {
         account.Balance = checked(account.Balance + delta);
-        if (account.Balance < 0) throw new InvalidOperationException("Số dư điểm không đủ.");
+        if (account.Balance < 0) throw new BusinessException("Số dư điểm không đủ.");
         account.Version++;
         account.UpdatedAt = DateTime.UtcNow;
         db.PointTransactions.Add(new PointTransaction
@@ -236,7 +243,7 @@ public class OrderService(ApplicationDbContext db, CurrentActor actor, IDataProt
     }
     private void ChangeStatus(Order order, string next, string actorId, string? reason)
     {
-        if (reason?.Length > 500) throw new InvalidOperationException("Lý do tối đa 500 ký tự.");
+        if (reason?.Length > 500) throw new BusinessException("Lý do tối đa 500 ký tự.");
         db.OrderStatusHistories.Add(new OrderStatusHistory
         {
             OrderId = order.Id, ActorUserId = actorId, FromStatus = order.OrderStatus, ToStatus = next, Reason = reason

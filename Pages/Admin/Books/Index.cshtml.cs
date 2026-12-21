@@ -1,16 +1,18 @@
 using BookUs.Data;
 using BookUs.Models;
+using BookUs.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 
 namespace BookUs.Pages.Admin.Books;
 
-public class IndexModel : PageModel
+public class IndexModel : UiPage
 {
     private readonly ApplicationDbContext _db;
 
-    public IndexModel(ApplicationDbContext db) => _db = db;
+    private readonly CatalogManagementService _catalog;
+    public IndexModel(ApplicationDbContext db,CatalogManagementService catalog) { _db=db;_catalog=catalog; }
 
     // Filters
     [BindProperty(SupportsGet = true)] public string? Q          { get; set; }
@@ -96,52 +98,13 @@ public class IndexModel : PageModel
         ViewData["Title"] = "Quản lý sách";
     }
 
-    // Xóa mềm (Soft Delete)
-    public async Task<IActionResult> OnPostSoftDeleteAsync(int id)
+    public Task<IActionResult> OnPostSoftDeleteAsync(int id)=>ChangeVisibilityAsync(id,true,null);
+    public Task<IActionResult> OnPostRestoreAsync(int id)=>ChangeVisibilityAsync(id,false,null);
+    public Task<IActionResult> OnPostDeletePermanentAsync(int id)=>ChangeVisibilityAsync(id,true,false);
+    private Task<IActionResult> ChangeVisibilityAsync(int id,bool? deleted,bool? forSale)=>RunAsync(async()=>
     {
-        var book = await _db.Books.IgnoreQueryFilters().FirstOrDefaultAsync(b => b.Id == id);
-        if (book == null)
-        {
-            ErrorMessage = "Không tìm thấy cuốn sách yêu cầu.";
-            return RedirectToPage();
-        }
-
-        book.IsDeleted = true;
-        await _db.SaveChangesAsync();
-        SuccessMessage = $"Đã ẩn sách \"{book.Title}\" khỏi cửa hàng.";
-        return RedirectToPage(new { Q, CategoryId, Status, PageNumber });
-    }
-
-    // Khôi phục sách đã xóa mềm
-    public async Task<IActionResult> OnPostRestoreAsync(int id)
-    {
-        var book = await _db.Books.IgnoreQueryFilters().FirstOrDefaultAsync(b => b.Id == id);
-        if (book == null)
-        {
-            ErrorMessage = "Không tìm thấy cuốn sách yêu cầu.";
-            return RedirectToPage();
-        }
-
-        book.IsDeleted = false;
-        await _db.SaveChangesAsync();
-        SuccessMessage = $"Đã khôi phục sách \"{book.Title}\" thành công!";
-        return RedirectToPage(new { Q, CategoryId, Status, PageNumber });
-    }
-
-    // Legacy handler remains safe for old forms; books are always soft-deleted.
-    public async Task<IActionResult> OnPostDeletePermanentAsync(int id)
-    {
-        var book = await _db.Books.IgnoreQueryFilters().FirstOrDefaultAsync(b => b.Id == id);
-        if (book == null)
-        {
-            ErrorMessage = "Không tìm thấy cuốn sách.";
-            return RedirectToPage();
-        }
-
-        book.IsDeleted = true;
-        book.IsForSale = false;
-        await _db.SaveChangesAsync();
-        SuccessMessage = $"Đã ẩn cuốn sách \"{book.Title}\"; giữ lịch sử và liên kết dữ liệu.";
-        return RedirectToPage(new { Q, CategoryId, Status, PageNumber });
-    }
+        var book=await _catalog.SetVisibilityAsync(id,deleted,forSale);
+        SuccessMessage=$"Đã cập nhật trạng thái sách {book.Title}.";
+        return RedirectToPage(new {Q,CategoryId,Status,PageNumber});
+    },new {Q,CategoryId,Status,PageNumber});
 }

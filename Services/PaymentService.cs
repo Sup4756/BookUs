@@ -15,7 +15,7 @@ public class PaymentService(ApplicationDbContext db, CurrentActor actor, IConfig
         var order = await db.Orders.SingleOrDefaultAsync(x => x.Id == orderId && x.UserId == user.Id)
             ?? throw new UnauthorizedAccessException();
         if (order.OrderStatus != "Pending" || order.PaymentMethod != "VNPAYDEMO" || order.PaymentStatus == "Paid")
-            throw new InvalidOperationException("Đơn không còn cho phép thanh toán Demo.");
+            throw new BusinessException("Đơn không còn cho phép thanh toán Demo.");
         var payment = await db.PaymentTransactions.SingleOrDefaultAsync(x => x.OrderId == orderId && x.Method == "VNPAYDEMO" && x.Status == "Pending");
         if (payment is null)
         {
@@ -40,12 +40,12 @@ public class PaymentService(ApplicationDbContext db, CurrentActor actor, IConfig
         var order = await db.Orders.SingleOrDefaultAsync(x => x.Id == orderId && x.UserId == user.Id)
             ?? throw new UnauthorizedAccessException();
         if (order.PaymentMethod != "VNPAYDEMO" || order.OrderStatus != "Pending")
-            throw new InvalidOperationException("Đơn không còn cho phép thanh toán Demo.");
+            throw new BusinessException("Đơn không còn cho phép thanh toán Demo.");
         if (order.PaymentStatus == "Paid") return;
         var payment = await db.PaymentTransactions.SingleOrDefaultAsync(x => x.OrderId == orderId && x.Method == "VNPAYDEMO" && x.Status == "Pending")
-            ?? throw new InvalidOperationException("Chưa có phiên thanh toán Demo.");
+            ?? throw new BusinessException("Chưa có phiên thanh toán Demo.");
         if (payment.CreatedAt > DateTime.UtcNow.AddSeconds(-5))
-            throw new InvalidOperationException("Vui lòng đợi đủ 5 giây để hoàn tất mô phỏng thanh toán.");
+            throw new BusinessException("Vui lòng đợi đủ 5 giây để hoàn tất mô phỏng thanh toán.");
         payment.Status = "Succeeded";
         payment.ResponseCode = "DEMO";
         payment.VerifiedAt = DateTime.UtcNow;
@@ -64,7 +64,7 @@ public class PaymentService(ApplicationDbContext db, CurrentActor actor, IConfig
         var returnUrl = config["Vnpay:ReturnUrl"];
         if (string.IsNullOrWhiteSpace(merchant) || string.IsNullOrWhiteSpace(secret) ||
             !Uri.TryCreate(returnUrl, UriKind.Absolute, out var uri) || uri.Scheme != "https")
-            throw new InvalidOperationException("VNPAY Sandbox chưa được cấu hình. Không có giao dịch nào được giả lập thành công.");
+            throw new BusinessException("VNPAY Sandbox chưa được cấu hình. Không có giao dịch nào được giả lập thành công.");
         return (merchant, secret, returnUrl);
     }
 
@@ -76,13 +76,13 @@ public class PaymentService(ApplicationDbContext db, CurrentActor actor, IConfig
         var order = await db.Orders.SingleOrDefaultAsync(x => x.Id == orderId && x.UserId == user.Id)
             ?? throw new UnauthorizedAccessException();
         if (order.OrderStatus != "Pending" || order.PaymentMethod != "VNPAY" || order.PaymentStatus is "Paid" or "RefundRequired" or "Refunded")
-            throw new InvalidOperationException("Đơn không còn cho phép thanh toán.");
+            throw new ConflictException("Đơn không còn cho phép thanh toán.","payment_not_available");
         if (order.TotalAmount < 5000 || order.TotalAmount != decimal.Truncate(order.TotalAmount) || order.TotalAmount > 9999999999m)
-            throw new InvalidOperationException("Số tiền đơn không phù hợp giới hạn giao dịch VNPAY Sandbox; không tự ghi nhận đã trả tiền.");
+            throw new BusinessException("Số tiền đơn không phù hợp giới hạn giao dịch VNPAY Sandbox; không tự ghi nhận đã trả tiền.");
         var nowUtc = DateTime.UtcNow;
         if (await db.PaymentTransactions.AnyAsync(x => x.OrderId == order.Id && x.Method == "VNPAY" &&
             x.Status == "Pending" && x.CreatedAt > nowUtc.AddMinutes(-15)))
-            throw new InvalidOperationException("Giao dịch VNPAY trước vẫn đang chờ xác nhận. Vui lòng đợi kết quả hoặc thử lại sau 15 phút.");
+            throw new ConflictException("Giao dịch VNPAY trước vẫn đang chờ xác nhận. Vui lòng đợi kết quả hoặc thử lại sau 15 phút.","payment_attempt_pending");
         var payment = new PaymentTransaction
         {
             OrderId = order.Id, MerchantReference = Guid.NewGuid().ToString("N"), Method = "VNPAY", Amount = order.TotalAmount,
@@ -168,18 +168,18 @@ public class PaymentService(ApplicationDbContext db, CurrentActor actor, IConfig
 
     public async Task ResolveRefundAsync(long refundId, string reference, string note)
     {
-        var staff = await actor.RequireOrdersAsync();
+        var staff = await actor.RequirePermissionAsync(Permissions.Refunds);
         if (string.IsNullOrWhiteSpace(reference) || reference.Length > 200 || string.IsNullOrWhiteSpace(note) || note.Length > 1000)
-            throw new InvalidOperationException("Nhập căn cứ xử lý Sandbox và ghi chú; không tự xác nhận hoàn tiền production.");
+            throw new BusinessException("Nhập căn cứ xử lý Sandbox và ghi chú; không tự xác nhận hoàn tiền production.");
         await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
-        var refund = await db.RefundCases.SingleAsync(x => x.Id == refundId);
+        var refund = await db.RefundCases.SingleOrDefaultAsync(x => x.Id == refundId)??throw new KeyNotFoundException();
         if (refund.Status == "Resolved") return;
         var payment = await db.PaymentTransactions.SingleAsync(x => x.Id == refund.PaymentTransactionId);
         var order = await db.Orders.SingleAsync(x => x.Id == refund.OrderId);
         if (payment.Status != "Succeeded" || refund.Amount > payment.Amount || refund.Amount <= 0)
-            throw new InvalidOperationException("Không có khoản thu hợp lệ tương ứng.");
+            throw new BusinessException("Không có khoản thu hợp lệ tương ứng.");
         if (order.OrderStatus != "Cancelled" && !await db.PaymentTransactions.AnyAsync(x => x.OrderId == order.Id && x.Id != payment.Id && x.Status == "Succeeded"))
-            throw new InvalidOperationException("Chỉ xử lý khoản thu thừa hoặc tiền của đơn đã hủy.");
+            throw new BusinessException("Chỉ xử lý khoản thu thừa hoặc tiền của đơn đã hủy.");
         refund.Status = "Resolved";
         refund.HandledByUserId = staff.Id;
         refund.HandledAt = DateTime.UtcNow;

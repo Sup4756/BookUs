@@ -24,6 +24,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="Core/BookUs.Core.csproj" />
+    <Compile Remove="Models/**/*.cs;Data/**/*.cs;Services/**/*.cs;Security/**/*.cs;Core/**;Backend/**" />
+    <Content Remove="Core/**;Backend/**" />
+    <None Remove="Core/**;Backend/**" />
     <Compile Remove="Tests/**/*.cs" />
     <Compile Remove="artifacts/**/*.cs" />
     <Content Update="appsettings.Local.json" CopyToPublishDirectory="Never" />

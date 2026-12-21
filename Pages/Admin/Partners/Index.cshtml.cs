@@ -1,12 +1,13 @@
 using System.ComponentModel.DataAnnotations;
 using BookUs.Data;
+using BookUs.Services;
 using BookUs.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 namespace BookUs.Pages.Admin.Partners;
 
-public class IndexModel(ApplicationDbContext db) : UiPage
+public class IndexModel(ApplicationDbContext db,CatalogManagementService catalog) : UiPage
 {
     public List<Author> Authors { get; private set; } = [];
     public List<Publisher> Publishers { get; private set; } = [];
@@ -33,53 +34,18 @@ public class IndexModel(ApplicationDbContext db) : UiPage
                 Input = new() { Id = author.Id, Name = author.FullName, Bio = author.Bio };
         }
     }
-    public Task<IActionResult> OnPostAuthorAsync() => RunFormAsync(async () =>
+    public Task<IActionResult> OnPostAuthorAsync()=>SavePartnerAsync(false);
+    public Task<IActionResult> OnPostPublisherAsync()=>SavePartnerAsync(true);
+    private Task<IActionResult> SavePartnerAsync(bool publisher)=>RunFormAsync(async()=>
     {
-        var name = Input.Name?.Trim() ?? "";
-        if (!ModelState.IsValid || name.Length == 0 || await db.Authors.AnyAsync(x => x.FullName == name && x.Id != Input.Id))
-            throw new InvalidOperationException("Tên tác giả không hợp lệ hoặc đã tồn tại.");
-        var item = Input.Id.HasValue ? await db.Authors.FindAsync(Input.Id.Value) : new Author();
-        if (item is null) return NotFound();
-        item.FullName = name;
-        item.Bio = Input.Bio?.Trim();
-        if (!Input.Id.HasValue) db.Authors.Add(item);
-        await db.SaveChangesAsync();
-        TempData["Notice"] = "Đã lưu tác giả.";
-        return RedirectToPage(new { tab = "authors" });
+        if(!ModelState.IsValid)throw new InvalidOperationException("Thông tin đối tác không hợp lệ.");
+        await catalog.SavePartnerAsync(publisher,Input.Id,Input.Name,Input.Bio);
+        TempData["Notice"]="Đã lưu đối tác.";return RedirectToPage(new {tab=publisher?"publishers":"authors"});
     });
-    public Task<IActionResult> OnPostPublisherAsync() => RunFormAsync(async () =>
-    {
-        var name = Input.Name?.Trim() ?? "";
-        if (!ModelState.IsValid || name.Length == 0 || await db.Publishers.AnyAsync(x => x.Name == name && x.Id != Input.Id))
-            throw new InvalidOperationException("Tên nhà xuất bản không hợp lệ hoặc đã tồn tại.");
-        var item = Input.Id.HasValue ? await db.Publishers.FindAsync(Input.Id.Value) : new Publisher();
-        if (item is null) return NotFound();
-        item.Name = name;
-        if (!Input.Id.HasValue) db.Publishers.Add(item);
-        await db.SaveChangesAsync();
-        TempData["Notice"] = "Đã lưu nhà xuất bản.";
-        return RedirectToPage(new { tab = "publishers" });
-    });
-    public Task<IActionResult> OnPostDeleteAuthorAsync(int id) => RunAsync(async () =>
-    {
-        if (await db.BookAuthors.AnyAsync(x => x.AuthorId == id)) throw new InvalidOperationException("Tác giả đang gắn với sách.");
-        var item = await db.Authors.FindAsync(id);
-        if (item is null) return NotFound();
-        db.Authors.Remove(item);
-        await db.SaveChangesAsync();
-        TempData["Notice"] = "Đã xóa tác giả.";
-        return RedirectToPage(new { tab = "authors" });
-    });
-    public Task<IActionResult> OnPostDeletePublisherAsync(int id) => RunAsync(async () =>
-    {
-        if (await db.Books.IgnoreQueryFilters().AnyAsync(x => x.PublisherId == id)) throw new InvalidOperationException("Nhà xuất bản đang gắn với sách.");
-        var item = await db.Publishers.FindAsync(id);
-        if (item is null) return NotFound();
-        db.Publishers.Remove(item);
-        await db.SaveChangesAsync();
-        TempData["Notice"] = "Đã xóa nhà xuất bản.";
-        return RedirectToPage(new { tab = "publishers" });
-    });
+    public Task<IActionResult> OnPostDeleteAuthorAsync(int id)=>RunAsync(async()=>
+    {await catalog.DeletePartnerAsync(false,id);return RedirectToPage(new {tab="authors"});});
+    public Task<IActionResult> OnPostDeletePublisherAsync(int id)=>RunAsync(async()=>
+    {await catalog.DeletePartnerAsync(true,id);return RedirectToPage(new {tab="publishers"});});
 
     private async Task<IActionResult> RunFormAsync(Func<Task<IActionResult>> action)
     {

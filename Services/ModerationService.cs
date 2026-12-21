@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BookUs.Services;
 
-public sealed class ModerationService(ApplicationDbContext db, CurrentActor actor, UserManager<ApplicationUser> users, IBookService books)
+public sealed class ModerationService(ApplicationDbContext db, CurrentActor actor, IBookService books, PermissionAccess access)
 {
     private static readonly string[] Reasons = ["Spam", "Abuse", "Hate", "Spoiler", "Other"];
 
@@ -15,7 +15,7 @@ public sealed class ModerationService(ApplicationDbContext db, CurrentActor acto
     {
         var user = await actor.RequireUserAsync();
         if (!Reasons.Contains(reasonCode) || description?.Trim().Length > 1000)
-            throw new InvalidOperationException("Chọn lý do hợp lệ; mô tả tối đa 1000 ký tự.");
+            throw new BusinessException("Chọn lý do hợp lệ; mô tả tối đa 1000 ký tự.");
         long? reviewId = null;
         long? commentId = null;
         if (kind == "review" && await db.BookReviews.AnyAsync(x => x.Id == targetId && x.BookId == bookId && !x.IsHidden && !x.IsDeleted))
@@ -24,8 +24,8 @@ public sealed class ModerationService(ApplicationDbContext db, CurrentActor acto
             db.BookReviews.Any(r => r.Id == x.ReviewId && r.BookId == bookId && !r.IsHidden && !r.IsDeleted) &&
             (x.ParentCommentId == null || db.Comments.Any(p => p.Id == x.ParentCommentId && !p.IsHidden && !p.IsDeleted))))
             commentId = targetId;
-        else throw new InvalidOperationException("Nội dung báo cáo không còn hiển thị.");
-        if (!await db.Books.AnyAsync(x => x.Id == bookId)) throw new InvalidOperationException("Sách không còn hiển thị.");
+        else throw new BusinessException("Nội dung báo cáo không còn hiển thị.");
+        if (!await db.Books.AnyAsync(x => x.Id == bookId)) throw new BusinessException("Sách không còn hiển thị.");
         db.ModerationReports.Add(new ModerationReport { ReporterUserId = user.Id, ReviewId = reviewId,
             CommentId = commentId, ReasonCode = reasonCode, Description = description?.Trim() });
         await db.SaveChangesAsync();
@@ -41,7 +41,7 @@ public sealed class ModerationService(ApplicationDbContext db, CurrentActor acto
     public async Task<List<ModerationReport>> QueueAsync(string? status, string? kind)
     {
         var user = await actor.RequireUserAsync();
-        if (!await users.IsInRoleAsync(user, AppRoles.Moderator) && !await users.IsInRoleAsync(user, AppRoles.Admin))
+        if (!await access.HasAsync(user.Id, Permissions.Queue))
             throw new UnauthorizedAccessException();
         var query = db.ModerationReports.AsNoTracking().AsQueryable();
         if (!string.IsNullOrEmpty(status)) query = query.Where(x => x.Status == status);
@@ -52,18 +52,18 @@ public sealed class ModerationService(ApplicationDbContext db, CurrentActor acto
 
     public async Task DecideAsync(long reportId, int version, string decision, string reason)
     {
-        var user = await actor.RequireUserAsync();
-        var moderator = await users.IsInRoleAsync(user, AppRoles.Moderator);
-        var admin = await users.IsInRoleAsync(user, AppRoles.Admin);
+        var user = await actor.RequirePermissionAsync(Permissions.Queue);
+        var moderator = await access.HasAsync(user.Id, Permissions.Reports);
+        var admin = await access.HasAsync(user.Id, Permissions.Escalated);
         if (!moderator && !admin) throw new UnauthorizedAccessException();
         if (string.IsNullOrWhiteSpace(reason) || reason.Trim().Length > 1000)
-            throw new InvalidOperationException("Nhập lý do xử lý, tối đa 1000 ký tự.");
+            throw new BusinessException("Nhập lý do xử lý, tối đa 1000 ký tự.");
         if (decision is not ("close" or "hide" or "delete" or "escalate"))
-            throw new InvalidOperationException("Kết quả xử lý không hợp lệ.");
+            throw new BusinessException("Kết quả xử lý không hợp lệ.");
         await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
         var report = await db.ModerationReports.SingleOrDefaultAsync(x => x.Id == reportId)
-            ?? throw new InvalidOperationException("Không tìm thấy báo cáo.");
-        if (report.Version != version) throw new InvalidOperationException("Báo cáo đã thay đổi; tải lại hàng đợi.");
+            ?? throw new KeyNotFoundException();
+        if (report.Version != version) throw new ConflictException("Báo cáo đã thay đổi; tải lại hàng đợi.","stale_version");
         if (report.Status == "Escalated")
         {
             if (!admin || decision == "escalate") throw new UnauthorizedAccessException();
@@ -72,7 +72,7 @@ public sealed class ModerationService(ApplicationDbContext db, CurrentActor acto
         {
             if (!moderator) throw new UnauthorizedAccessException();
         }
-        else throw new InvalidOperationException("Báo cáo đã được xử lý.");
+        else throw new ConflictException("Báo cáo đã được xử lý.","report_already_resolved");
         var from = report.Status;
         if (decision is "hide" or "delete")
         {

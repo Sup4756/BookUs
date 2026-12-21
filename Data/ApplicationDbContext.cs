@@ -89,6 +89,7 @@ public partial class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             .HasQueryFilter(b => !b.IsDeleted && b.IsForSale);
 
         ConfigureCommerce(modelBuilder);
+        ConfigureApi(modelBuilder);
         modelBuilder.Entity<UserProfile>().HasOne(x => x.User).WithOne().HasForeignKey<UserProfile>(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
         modelBuilder.Entity<ShippingAddress>().HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
         modelBuilder.Entity<ShippingAddress>().HasIndex(x => x.UserId);

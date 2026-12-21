@@ -13,7 +13,7 @@ else
 <section class="ui-panel">
 @foreach (var report in Model.Reports)
 {
-    var canDecide = (report.Status == "Pending" && User.IsInRole("Moderator")) || (report.Status == "Escalated" && User.IsInRole("Admin"));
+    var canDecide = (report.Status == "Pending" && Model.CanHandlePending) || (report.Status == "Escalated" && Model.CanHandleEscalated);
     <article class="ui-record">
         <div class="ui-record-head"><div><h2>Báo cáo #@report.Id</h2><p class="ui-hint">@(report.ReviewId is null ? "Bình luận" : "Đánh giá") · @report.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</p></div><span class="ui-status" data-state="@report.Status">@BookUs.Services.OrderLabels.Text(report.Status)</span></div>
         <p><strong>Lý do:</strong> @BookUs.Services.OrderLabels.Text(report.ReasonCode)</p>
@@ -29,8 +29,8 @@ else
                 <p class="ui-hint">Quyết định và lý do được lưu vào lịch sử xử lý.</p><button type="submit">Lưu quyết định</button>
             </form>
         }
-        else if (report.Status == "Pending") { <p class="ui-hint">Báo cáo thông thường do tài khoản có vai trò Kiểm duyệt viên xử lý.</p> }
-        else if (report.Status == "Escalated") { <p class="ui-hint">Báo cáo đã chuyển cho Admin xem xét.</p> }
+        else if (report.Status == "Pending") { <p class="ui-hint">Báo cáo thông thường do tài khoản có quyền xử lý báo cáo thông thường xử lý.</p> }
+        else if (report.Status == "Escalated") { <p class="ui-hint">Báo cáo cần quyền xử lý chuyển cấp.</p> }
     </article>
 }
 </section>

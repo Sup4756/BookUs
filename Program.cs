@@ -13,12 +13,13 @@ builder.Configuration.AddJsonFile("appsettings.Local.json", optional: true, relo
 builder.Services.AddRazorPages(options =>
 {
     options.Conventions.AuthorizeFolder("/Admin");
-    options.Conventions.AuthorizeFolder("/Admin/Books", AppPolicies.Catalog);
+    options.Conventions.AuthorizeFolder("/Admin/Books", BackofficePolicies.Catalog);
+    options.Conventions.AuthorizePage("/Admin/Books/Create", Permissions.Catalog);
     options.Conventions.AuthorizeFolder("/Admin/Categories", AppPolicies.Catalog);
     options.Conventions.AuthorizeFolder("/Admin/Partners", AppPolicies.Catalog);
     options.Conventions.AuthorizeFolder("/Admin/DiscountCodes", AppPolicies.Catalog);
     options.Conventions.AuthorizeFolder("/Admin/Accounts", AppPolicies.Accounts);
-    options.Conventions.AuthorizeFolder("/Admin/Orders", AppPolicies.Orders);
+    options.Conventions.AuthorizeFolder("/Admin/Orders", BackofficePolicies.Orders);
     options.Conventions.AuthorizeFolder("/Orders");
     options.Conventions.AuthorizePage("/Checkout");
     options.Conventions.AuthorizePage("/Account/Profile");
@@ -74,12 +75,18 @@ builder.Services.ConfigureApplicationCookie(options =>
 });
 builder.Services.AddAuthorization(options =>
 {
-    options.AddPolicy(AppPolicies.Catalog, policy => policy.RequireRole(AppRoles.Admin));
-    options.AddPolicy(AppPolicies.Accounts, policy => policy.RequireRole(AppRoles.Admin));
-    options.AddPolicy(AppPolicies.Orders, policy => policy.RequireRole(AppRoles.Admin, AppRoles.Staff, AppRoles.LegacyStaff));
-    options.AddPolicy(AppPolicies.Moderation, policy => policy.RequireRole(AppRoles.Admin, AppRoles.Moderator));
+    foreach(var permission in Permissions.All)
+        options.AddPolicy(permission,p=>p.RequireAuthenticatedUser().AddRequirements(new PermissionRequirement(permission)));
+    options.AddPolicy(AppPolicies.Accounts,p=>p.RequireAuthenticatedUser().AddRequirements(new PermissionRequirement(Permissions.Accounts)));
+    options.AddPolicy(BackofficePolicies.Catalog,p=>p.RequireAuthenticatedUser().AddRequirements(new AnyPermissionRequirement(Permissions.Catalog,Permissions.Inventory)));
+    options.AddPolicy(BackofficePolicies.Orders,p=>p.RequireAuthenticatedUser().AddRequirements(new AnyPermissionRequirement(Permissions.OrdersRead,Permissions.Orders,Permissions.Cancel,Permissions.Payments,Permissions.Refunds)));
 });
+builder.Services.AddScoped<Microsoft.AspNetCore.Authorization.IAuthorizationHandler,PermissionHandler>();
+builder.Services.AddScoped<Microsoft.AspNetCore.Authorization.IAuthorizationHandler,AnyPermissionHandler>();
 builder.Services.AddScoped<CurrentActor>();
+builder.Services.AddScoped<PermissionAccess>();
+builder.Services.AddScoped<RoleManagementService>();
+builder.Services.AddScoped<CatalogManagementService>();
 builder.Services.AddScoped<IBookService, BookService>();
 builder.Services.AddScoped<CartService>();
 builder.Services.AddScoped<OrderService>();
