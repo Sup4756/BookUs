@@ -1,6 +1,60 @@
 @page
 @model BookUs.Frontend.Pages.Orders.PaymentReturnModel
-@{ViewData["Title"]="Kết quả thanh toán";}
-<section class="ui-panel"><h1>Kết quả thanh toán</h1><p>@Model.Message</p>
-@if(Model.Order is not null){<dl class="ui-definition"><dt>Mã đơn</dt><dd>@Model.Order.Code</dd><dt>Phương thức</dt><dd>@Model.Order.PaymentMethod</dd><dt>Trạng thái thanh toán được BookUs ghi nhận</dt><dd>@BookUs.Frontend.Presentation.OrderLabels.Payment(Model.Order.PaymentStatus)</dd></dl><a asp-page="Details" asp-route-id="@Model.Order.Id">Chi tiết và thử lại khi đủ điều kiện</a>}
-<p>Xác minh dữ liệu trả về không thay thế xác nhận thanh toán của đơn. Hãy xem trạng thái đơn được BookUs ghi nhận.</p><a asp-page="Index">Đơn hàng của tôi</a></section>
+@{ ViewData["Title"] = "Kết quả thanh toán"; }
+<link rel="stylesheet" href="~/css/payment-return.css" asp-append-version="true" />
+<nav class="breadcrumb" aria-label="Đường dẫn"><a asp-page="/Orders/Index">Đơn hàng của tôi</a><span aria-hidden="true">/</span><span>Kết quả thanh toán</span></nav>
+<section class="payment-return ui-panel" data-state="@Model.State" aria-labelledby="payment-title">
+    <div class="payment-return__heading">
+        <div class="payment-return__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                <circle cx="12" cy="12" r="9" />
+                @if (Model.State == "success") { <path d="m7.5 12 3 3 6-6" /> }
+                else if (Model.State == "pending") { <path d="M12 7v5l3 2" /> }
+                else if (Model.State == "failed") { <path d="m9 9 6 6m0-6-6 6" /> }
+                else if (Model.State == "cancelled") { <path d="M8 12h8" /> }
+                else { <path d="M12 7v6m0 3h.01" /> }
+            </svg>
+        </div>
+        <div><h1 id="payment-title">@Model.Title</h1><p class="payment-return__description">@Model.Description</p></div>
+    </div>
+    @if (Model.Notice is string notice) { <p class="ui-notice" role="status">@notice</p> }
+    @if (Model.Order is not null)
+    {
+        <dl class="payment-return__details">
+            <div class="payment-return__order"><dt>Mã đơn hàng</dt><dd class="payment-return__code">@Model.Order.Code</dd></div>
+            <div><dt>Phương thức</dt><dd>@Model.Order.PaymentMethod</dd></div>
+            <div><dt>Trạng thái thanh toán</dt><dd><span class="payment-return__status">@Model.StatusLabel</span></dd></div>
+            <div><dt>Tổng thanh toán</dt><dd class="payment-return__amount">@Model.Order.TotalAmount.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN")) ₫</dd></div>
+            @if (Model.DisplayTime is DateTime time)
+            {
+                var localTime = new DateTimeOffset(DateTime.SpecifyKind(time, DateTimeKind.Utc)).ToOffset(TimeSpan.FromHours(7));
+                <div><dt>@Model.TimeLabel <span class="payment-return__timezone">(giờ Việt Nam)</span></dt><dd><time datetime="@localTime.ToString("o")">@localTime.ToString("dd/MM/yyyy · HH:mm")</time></dd></div>
+            }
+        </dl>
+    }
+    @if (Model.State == "pending" && Model.Order is not null)
+    {
+        <div class="payment-return__checking" data-payment-poll data-url="@Url.Page(null, "Status", new { orderId = Model.Order.Id, reference = Model.Payment?.MerchantReference })" data-state="@Model.State" data-can-retry="@Model.CanRetry.ToString().ToLowerInvariant()">
+            <p role="status" aria-live="polite" data-poll-message>Đang chờ kết quả mới. Bạn có thể giữ trang này mở hoặc xem lại đơn hàng sau.</p>
+            <button class="btn btn-secondary" type="button" data-check-payment>Kiểm tra lại</button>
+            <noscript><p><a asp-page="./PaymentReturn" asp-route-orderId="@Model.Order.Id">Tải lại kết quả thanh toán</a></p></noscript>
+        </div>
+    }
+    <div class="payment-return__actions">
+        @if (Model.Order is not null)
+        {
+            <a class="btn btn-primary" asp-page="./Details" asp-route-id="@Model.Order.Id">Xem chi tiết đơn hàng <partial name="_UiIcon" model=' "arrow" ' /></a>
+            @if (Model.CanRetry)
+            {
+                <form method="post" asp-page-handler="Retry" data-ui-submit>
+                    <input type="hidden" name="orderId" value="@Model.Order.Id" />
+                    <button type="submit" class="btn btn-secondary">Thử lại thanh toán</button>
+                </form>
+            }
+        }
+        else { <a class="btn btn-primary" asp-page="./Index">Xem đơn hàng của tôi</a> }
+        <a class="btn btn-secondary" asp-page="/Books/Index">Tiếp tục mua sắm</a>
+    </div>
+    <p class="payment-return__help">Cần hỗ trợ? Hãy giữ lại mã đơn hàng để BookUs kiểm tra cùng bạn.</p>
+</section>
+<script src="~/js/payment-return.js" asp-append-version="true" defer></script>

@@ -1,5 +1,7 @@
 # BookUs — Báo cáo tích hợp Frontend Razor
 
+**Cập nhật sau mốc báo cáo này:** [VNPAY Sandbox và PaymentReturn](VNPAY_SANDBOX_ACCEPTANCE.md) có ma trận hiện tại **53 PASS, 2 PARTIAL** và giới hạn bằng chứng chữ ký lịch sử. Số liệu 52/1/2 bên dưới giữ nguyên theo mốc bàn giao integration ban đầu.
+
 Ngày hoàn tất: **22/12/2026**. Nguồn UI cố định: `bf34968c5e1ebb9d162735e657344ed2b74403f7`. Không dùng main mới tự động; đã kiểm tra remote cuối lượt vẫn ở SHA này.
 
 ## Kết quả bàn giao

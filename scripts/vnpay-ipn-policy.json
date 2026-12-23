@@ -1,0 +1,13 @@
+{
+  "on_http_request": [
+    {
+      "expressions": [
+        "req.method != 'GET' || req.url.path != '/api/payments/vnpay/ipn' || req.url.raw_path != '/api/payments/vnpay/ipn' || req.url.scheme != 'https'"
+      ],
+      "actions": [ { "type": "deny", "config": { "status_code": 404 } } ]
+    },
+    {
+      "actions": [ { "type": "add-headers", "config": { "headers": { "host": "localhost:7296" } } } ]
+    }
+  ]
+}

@@ -940,6 +940,24 @@ await Do(remedialUser,async sp=>
     await carts.AcknowledgeAsync(carts.CreateReviewToken(cart));Check(CartRules.Issues(cart).Length==0,"N02 explicit review initializes a legacy cart safely");
 });
 
+// Configuration-only merchant change; preserve all existing payment/state assertions above.
+var sandboxConfiguration=app.GetRequiredService<IConfiguration>();
+sandboxConfiguration["Vnpay:PaymentUrl"]="https://sandbox.vnpaytest.vn/paymentv2/vpcpay.html";
+var (newSandboxOrder,_)=await Place("VNPAY");
+var newSandboxUrl=await As(customerId,s=>s.GetRequiredService<PaymentService>().StartAsync(newSandboxOrder.Id,"127.0.0.1"));
+Check(new Uri(newSandboxUrl).GetLeftPart(UriPartial.Path)=="https://sandbox.vnpaytest.vn/paymentv2/vpcpay.html",
+    "configured new Sandbox payment origin is used without a network transaction");
+var (invalidSandboxOrder,_)=await Place("VNPAY");
+foreach(var invalidUrl in new[]{"http://sandbox.vnpaytest.vn/paymentv2/vpcpay.html","https://example.test/paymentv2/vpcpay.html","https://sandbox.vnpaytest.vn/paymentv2/vpcpay.html?unexpected=value"})
+{
+    sandboxConfiguration["Vnpay:PaymentUrl"]=invalidUrl;
+    await Reject(()=>As(customerId,s=>s.GetRequiredService<PaymentService>().StartAsync(invalidSandboxOrder.Id,"127.0.0.1")),
+        "invalid Sandbox endpoint is rejected before creating a payment attempt: "+invalidUrl);
+}
+Check(await As(customerId,s=>s.GetRequiredService<ApplicationDbContext>().PaymentTransactions.CountAsync(x=>x.OrderId==invalidSandboxOrder.Id))==0,
+    "invalid Sandbox configuration leaves payment rows unchanged");
+sandboxConfiguration["Vnpay:PaymentUrl"]=null;
+
 Console.WriteLine("CHECKS PASSED: " + passed + ". SQLite memory and in-process HTTP only; no LocalDB/VNPAY network transaction.");
 
 }

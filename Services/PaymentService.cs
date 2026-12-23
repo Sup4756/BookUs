@@ -71,6 +71,11 @@ public class PaymentService(ApplicationDbContext db, CurrentActor actor, IConfig
     public async Task<string> StartAsync(long orderId, string ip)
     {
         var settings = Settings();
+        var configuredUrl = config["Vnpay:PaymentUrl"] ?? "https://sandbox.vnpayment.vn/paymentv2/vpcpay.html";
+        if (!Uri.TryCreate(configuredUrl, UriKind.Absolute, out var paymentUrl) || paymentUrl.Scheme != "https" ||
+            !paymentUrl.IsDefaultPort || paymentUrl.UserInfo.Length != 0 || paymentUrl.Query.Length != 0 || paymentUrl.Fragment.Length != 0 ||
+            paymentUrl.Host is not ("sandbox.vnpayment.vn" or "sandbox.vnpaytest.vn") || paymentUrl.AbsolutePath != "/paymentv2/vpcpay.html")
+            throw new BusinessException("Vnpay:PaymentUrl phải là URL HTTPS của cổng VNPAY Sandbox được hỗ trợ.");
         var user = await actor.RequireUserAsync();
         await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
         var order = await db.Orders.SingleOrDefaultAsync(x => x.Id == orderId && x.UserId == user.Id)
@@ -103,7 +108,7 @@ public class PaymentService(ApplicationDbContext db, CurrentActor actor, IConfig
             ["vnp_Locale"] = "vn", ["vnp_ReturnUrl"] = settings.ReturnUrl, ["vnp_IpAddr"] = ip,
             ["vnp_CreateDate"] = now.ToString("yyyyMMddHHmmss"), ["vnp_ExpireDate"] = now.AddMinutes(15).ToString("yyyyMMddHHmmss")
         };
-        var url = "https://sandbox.vnpayment.vn/paymentv2/vpcpay.html?" + VnpayProtocol.Canonical(values) +
+        var url = paymentUrl.AbsoluteUri + "?" + VnpayProtocol.Canonical(values) +
             "&vnp_SecureHash=" + VnpayProtocol.Sign(values, settings.Secret);
         await tx.CommitAsync();
         return url;

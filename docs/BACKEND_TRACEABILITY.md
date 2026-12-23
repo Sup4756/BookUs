@@ -1,5 +1,7 @@
 # Truy vết 15 nhóm chức năng đăng ký → Backend API
 
+Cập nhật hiện tại sau integration và nghiệm thu Sandbox 22/12/2026: **53 PASS, 2 PARTIAL, 0 BLOCKED**. Xem [ma trận đủ 55 dòng và bằng chứng](VNPAY_SANDBOX_ACCEPTANCE.md#f-ma-trận-55-tiêu-chí-hiện-tại). Các bảng remediation bên dưới giữ mốc lịch sử 21/12; không phải trạng thái mới nhất. Chữ ký callback lịch sử chưa thể kiểm lại vì raw URL/log không còn.
+
 Nguồn chính thức: `ProjectContext/Nhóm 7 Danh Sách Đăng Ký Chức Năng.docx`, đã đọc trực tiếp nội dung DOCX và không sửa file gốc. Yêu cầu bổ sung về API/JWT/role động ưu tiên hơn mô tả role cố định trước đây. Reassessment cũ chỉ làm baseline, không dùng để suy đoán source UI/AI chưa nhận.
 
 Mốc sau remediation 21/12/2026: **224 regression (212 gốc+12),49 API smoke và 32 kiểm tra bổ sung đạt**. Đây là kết quả Backend/current fallback, chưa nghiệm thu UI/AI mới hoặc VNPAY Sandbox thật. Xem [báo cáo remediation](BACKEND_REMEDIATION_REPORT.md) cho chi tiết 55 gạch và bằng chứng.
