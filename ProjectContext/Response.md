@@ -3944,3 +3944,123 @@ Chi tiết: DATABASE_ROUTING_VERIFICATION.md (/D:/Homework/DotNet/BookUs/docs/DA
 Đã kiểm tra runtime theo cấu hình tương đương Visual Studio và launcher Sandbox thật, đạt 13/13 boundary checks. Không thay đổi database; không chạy lại toàn bộ regression suite trong lượt này.
 
 =>
+Trong quá trình nghiệm thu BookUs, tôi phát hiện hai vấn đề:
+
+1. Nhiều sách không có nút mua hoặc thêm vào giỏ hàng.
+
+- Kiểm tra nguyên nhân thực tế là do tồn kho bằng 0,
+  trạng thái bán hay lỗi giao diện.
+- Nếu do tồn kho của 8 sách mới thay thế bằng 0,
+  bổ sung tồn kho demo phù hợp để có thể mua thử.
+- Giữ lại một vài sách hết hàng để phục vụ nghiệm thu
+  chức năng kiểm tra tồn kho.
+- Nếu sách đang bán và còn tồn nhưng không có nút mua,
+  sửa lỗi hiển thị.
+- Không bỏ qua quy tắc kiểm tra tồn kho phía Backend.
+- Không mở bán lại các bản ghi lịch sử đang ẩn.
+
+2. Cải thiện số lượng sách hiển thị trên trang danh mục.
+
+Hiện tại mỗi trang chỉ hiển thị một hàng gồm 4 cuốn sách.
+
+Tôi muốn:
+- Hiển thị 12 sách mỗi trang.
+- Bố cục desktop gồm 4 sách mỗi hàng, 3 hàng mỗi trang.
+- Responsive phù hợp trên tablet và mobile.
+- Giữ nguyên thiết kế card sách hiện tại.
+- Giữ chức năng phân trang, tìm kiếm, sắp xếp và lọc.
+
+Thực hiện trực tiếp trên project hiện tại.
+Giữ nguyên kiến trúc, không sửa AI hoặc nghiệp vụ
+không liên quan.
+
+Chỉ kiểm tra những phần vừa sửa.
+Không audit toàn repository hoặc chạy lại toàn bộ
+regression suite.
+Chưa commit/push.
+
+=============================================================
+
+1. Đã làm: Bổ sung 20 cuốn/sách cho 8 sách mới qua API có audit. Nút mua đã hiện lại. Catalog hiển thị 12 sách/trang, desktop 4×3, tablet/mobile 2 cột; giữ nguyên card và bộ lọc.
+2. Kiểm tra: Build thành công; 39 kiểm tra liên quan đạt, gồm phân trang, tìm/lọc/sắp xếp, nút mua và Backend từ chối vượt tồn.
+3. Còn lại: Giữ 7 sách hết hàng để nghiệm thu. Các bản ghi lịch sử vẫn ẩn. Chưa commit/push.
+4. Tiếp theo: Chạy lại bằng Visual Studio (F5), mở https://localhost:7486/Books rồi Ctrl+F5 để kiểm tra.
+
+=>
+Tôi sắp ra ngoài và sẽ không có mặt để tương tác
+cho đến tối. Hãy chủ động thực hiện việc checkpoint
+và bàn giao project BookUs lên GitHub.
+
+GIAI ĐOẠN 1: MASTER
+
+- Kiểm tra git status, branch hiện tại và origin.
+- Tạo commit checkpoint cho toàn bộ thay đổi project
+  hợp lệ đến thời điểm hiện tại.
+- Bao gồm source code, Frontend, Backend, ảnh bìa,
+  script, cấu hình mẫu và tài liệu kỹ thuật cần thiết.
+- Đảm bảo không bỏ sót các thay đổi từ lần checkpoint
+  trước đến hiện tại.
+- Push lên origin/master.
+
+GIAI ĐOẠN 2: THINH
+
+- Đồng bộ phiên bản project vừa push lên nhánh Thinh.
+- Bổ sung toàn bộ file và thư mục có giá trị bàn giao
+  cho thành viên phụ trách viết báo cáo, bao gồm:
+
+  + Source code đầy đủ.
+  + Danh sách đăng ký chức năng.
+  + Báo cáo và slides hiện có.
+  + Tài liệu API và kiến trúc hệ thống.
+  + Schema database và sơ đồ ERD.
+  + Tài liệu JWT, phân quyền động và VNPAY.
+  + Mapping catalog, ảnh bìa và tài liệu liên quan.
+  + Hướng dẫn chạy, nghiệm thu và trình diễn.
+  + ProjectContext và các tài liệu context hữu ích.
+  + Các file khác cần thiết để hiểu đầy đủ project.
+
+- Tận dụng các tài liệu hiện có, không viết lại báo cáo.
+- Tạo một file HANDOVER.md ngắn liệt kê các tài liệu
+  quan trọng, kiến trúc hiện tại, phần đã hoàn thành
+  và những phần chưa được nghiệm thu.
+- Commit và push lên origin/Thinh.
+
+DATABASE
+
+Git không tự lưu dữ liệu SQL Server hiện tại.
+
+Đảm bảo bản bàn giao có schema, mapping và script
+tái tạo catalog cần thiết nếu đã có trong project.
+Ghi rõ cách tiếp nhận database nhóm trong HANDOVER.md.
+Không đẩy database backup chứa dữ liệu cá nhân
+hoặc thông tin nhạy cảm lên GitHub.
+
+RÀNG BUỘC CHUNG
+
+- Không commit VNPAY HashSecret, JWT signing key,
+  ngrok authtoken, mật khẩu, connection string chứa
+  credential hoặc appsettings.Local.json.
+- Không commit .vs, bin, obj, cache, log, file tạm
+  và các dependency có thể khôi phục.
+- Kiểm tra các file đang bị gitignore; chỉ bổ sung
+  tài liệu hữu ích và an toàn cho việc bàn giao.
+- Không sửa hoặc chạy AI/NodeTrail.
+- Không sửa nghiệp vụ, UI hoặc database.
+- Không force push, không ghi đè commit của thành viên kia.
+- Nếu remote có thay đổi xung đột không thể tích hợp
+  an toàn, dừng phần bị xung đột và báo lại.
+- Không chạy lại regression suite hoặc audit toàn repo.
+  Chỉ kiểm tra những gì cần thiết cho commit/push.
+
+Sau khi hoàn tất, quay về nhánh master.
+
+Báo cáo ngắn gọn:
+- Commit hash trên master và Thinh.
+- Kết quả push từng nhánh.
+- Các tài liệu đã bàn giao bổ sung.
+- Những file bị loại trừ và lý do.
+- Các vấn đề còn tồn tại, nếu có.
+
+==================================
+
+
