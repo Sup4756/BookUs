@@ -40,6 +40,22 @@ check(subprocess.run(['git','check-ignore','--quiet','--','ProjectContext/VNPAY/
 launcher=(root/'scripts/Start-VnpaySandbox.ps1').read_text(encoding='utf-8')
 check('--upstream-tls-verify' in launcher and '--inspect=false' in launcher,'ngrok launch requires upstream certificate verification and disables local request inspection')
 check('^BookUs_VnpaySandbox_[0-9]{8}_[0-9]{6}$' in launcher,'database guard requires the dedicated Sandbox database name')
+result=subprocess.run(['powershell','-NoProfile','-ExecutionPolicy','Bypass','-File','scripts/Start-VnpaySandbox.ps1','-TargetEnvironment','Main','-Mode','Prepare'],capture_output=True,text=True,cwd=root)
+check(result.returncode!=0 and 'Prepare is forbidden for BookUs_Demo' in result.stderr,'Main cannot migrate or seed through Prepare')
+main_path=root/'Backend/appsettings.Local.json'
+main_settings=json.loads(main_path.read_text(encoding='utf-8-sig')) if main_path.exists() else {}
+if main_settings.get('Vnpay',{}).get('HashSecret'):
+    result=subprocess.run(['powershell','-NoProfile','-ExecutionPolicy','Bypass','-File','scripts/Start-VnpaySandbox.ps1','-TargetEnvironment','Main','-Mode','Check'],capture_output=True,text=True,cwd=root)
+    check(result.returncode==0 and 'BookUs_Demo' in result.stdout and 'https://localhost:7286/' in result.stdout and 'BookUs_VnpaySandbox_' not in result.stdout,'Main selects the group database and port7286 independently of Sandbox')
+    check(main_settings['Vnpay']['HashSecret'] not in result.stdout+result.stderr,'Main configuration check does not reveal the merchant secret')
+    for mode in ['Backend','Ngrok','All']:
+        result=subprocess.run(['powershell','-NoProfile','-ExecutionPolicy','Bypass','-File','scripts/Start-VnpaySandbox.ps1','-TargetEnvironment','Main','-Mode',mode],capture_output=True,text=True,cwd=root)
+        check(result.returncode!=0 and 'explicitly pass -ConfigurationConfirmed' in result.stderr,f'Main {mode} refuses startup without explicit configuration confirmation')
+main_policy=root/'artifacts/vnpay-main/ipn-policy.json'
+if main_policy.exists():
+    expected=json.loads(json.dumps(policy))
+    expected['on_http_request'][1]['actions'][0]['config']['headers']['host']='localhost:7286'
+    check(json.loads(main_policy.read_text(encoding='utf-8-sig'))==expected,'Main policy changes only the upstream Host and preserves every Internet deny rule')
 result={'checksPassed':checks,'gatewayCalled':False,'tunnelStarted':False,'cloudPolicyEnforcementVerified':False}
 (out/'preparation-checks.json').write_text(json.dumps(result,indent=2),encoding='utf-8')
 print('PREPARATION CHECKS PASSED:',checks)

@@ -40,6 +40,8 @@ public sealed class SessionMiddleware(RequestDelegate next)
     public async Task InvokeAsync(HttpContext context,VisitorStore store,ApiClient api)
     {
         if(context.Request.Path=="/health"){await next(context);return;}
+        // Every rendered page includes session-dependent navigation or account data.
+        context.Response.Headers.CacheControl="no-store";
         var(id,state)=store.Resolve(context);await state.Gate.WaitAsync(context.RequestAborted);
         try
         {

@@ -16,7 +16,7 @@ public class OrderService(ApplicationDbContext db, CurrentActor actor, IDataProt
 
     public async Task<string> MakeTicketAsync(Cart cart)
     {
-        var user = await actor.RequireUserAsync();
+        var user = await actor.RequirePermissionAsync(Permissions.Purchase);
         if (cart.UserId != user.Id || cart.Items.Count == 0) throw new BusinessException("Giỏ hàng trống hoặc không thuộc tài khoản.");
         CartRules.RequireReady(cart);
         var ticket = new CheckoutTicket(user.Id, Guid.NewGuid().ToString("N"), DateTime.UtcNow,
@@ -30,7 +30,7 @@ public class OrderService(ApplicationDbContext db, CurrentActor actor, IDataProt
         if (string.IsNullOrWhiteSpace(input.ReceiverName) || string.IsNullOrWhiteSpace(input.ReceiverPhone) ||
             string.IsNullOrWhiteSpace(input.Address) || input.Method is not ("COD" or "VNPAY" or "VNPAYDEMO"))
             throw new BusinessException("Thông tin giao hàng hoặc phương thức thanh toán không hợp lệ.");
-        var user = await actor.RequireUserAsync();
+        var user = await actor.RequirePermissionAsync(Permissions.Purchase);
         CheckoutTicket ticket;
         try { ticket = JsonSerializer.Deserialize<CheckoutTicket>(tickets.Unprotect(input.Ticket))!; }
         catch (Exception ex) when (ex is CryptographicException or JsonException or ArgumentException)

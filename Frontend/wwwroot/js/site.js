@@ -98,7 +98,11 @@
             }), 0);
         });
     });
-    window.addEventListener('pageshow', () => {
+    window.addEventListener('pageshow', event => {
+        if (event.persisted) {
+            window.location.reload();
+            return;
+        }
         document.querySelectorAll('[data-ui-label]').forEach(button => {
             button.textContent = button.dataset.uiLabel;
             button.disabled = false;

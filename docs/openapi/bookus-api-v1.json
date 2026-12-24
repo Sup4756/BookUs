@@ -101827,7 +101827,9 @@
           "replyToUserId",
           "content",
           "createdAt",
-          "likes"
+          "likes",
+          "displayName",
+          "liked"
         ],
         "type": "object",
         "properties": {
@@ -101879,6 +101881,12 @@
               "string"
             ],
             "format": "int32"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "liked": {
+            "type": "boolean"
           }
         }
       },
@@ -103486,7 +103494,8 @@
           "createdAt",
           "verifiedPurchase",
           "displayName",
-          "likes"
+          "likes",
+          "liked"
         ],
         "type": "object",
         "properties": {
@@ -103529,6 +103538,9 @@
               "string"
             ],
             "format": "int32"
+          },
+          "liked": {
+            "type": "boolean"
           }
         }
       },
@@ -103536,7 +103548,9 @@
         "required": [
           "total",
           "items",
-          "comments"
+          "comments",
+          "bookLikes",
+          "bookLiked"
         ],
         "type": "object",
         "properties": {
@@ -103559,6 +103573,17 @@
             "items": {
               "$ref": "#/components/schemas/CommentResponse"
             }
+          },
+          "bookLikes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "bookLiked": {
+            "type": "boolean"
           }
         }
       },

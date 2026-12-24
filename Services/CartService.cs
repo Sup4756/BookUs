@@ -56,7 +56,7 @@ public class CartService(ApplicationDbContext db, IHttpContextAccessor http, Cur
             db.Carts.Add(guest);
             return guest;
         }
-        var user = await actor.RequireUserAsync();
+        var user = await actor.RequirePermissionAsync(Permissions.Purchase);
         var cart = await db.Carts.IgnoreQueryFilters().Include(x => x.Items).ThenInclude(x => x.Book)
             .SingleOrDefaultAsync(x => x.UserId == user.Id && x.State == "Active");
         if (cart is null)

@@ -170,6 +170,9 @@ html:not(.has-ui-js) button[onclick*="resetForm"], html:not(.has-ui-js) button[o
 .ui-reader p { margin: 0; color: var(--ui-muted); }
 .ui-comment { padding: 18px; background: var(--ui-ground); border: 1px solid var(--ui-line); border-radius: 6px; margin-top: 16px; }
 .ui-comment-reply { margin-left: 28px; }
+.ui-comment-replies { margin-left: clamp(12px, 3vw, 28px); padding-left: 16px; border-left: 2px solid var(--ui-line); }
+.ui-comment-replies .ui-comment-reply { margin-left: 0; }
+.ui-community :where([id]) { scroll-margin-top: 100px; }
 .ui-comment p { margin: 0 0 10px; white-space: pre-wrap; }
 .ui-community { margin-top: 32px; }
 .ui-community > article { padding-block: 24px; border-bottom: 1px solid var(--ui-line); }
@@ -571,6 +574,9 @@ body.area-admin:not(.book-form-frame) .admin-shell { grid-template-columns: clam
 .admin-sidebar .site-header__brand small { display: block; margin-top: .35rem; color: var(--ui-tint); font: 500 .75rem/1.3 'Segoe UI', sans-serif; }
 .admin-sidebar .admin-nav { position: static; max-height: none; margin: 0; padding: 0; border: 0; background: none; overflow: visible; }
 .admin-sidebar .admin-nav a { color: var(--ui-paper); gap: .65rem; padding: .55rem .65rem; }
+.admin-sidebar__nav { display: flex; flex-direction: column; gap: .35rem; }
+.admin-sidebar .admin-sidebar__nav a { line-height: 1.45; border-radius: 6px; text-wrap: pretty; overflow-wrap: anywhere; }
+.admin-toolbar .header-actions { margin-left: auto; }
 .admin-sidebar .admin-nav a:hover, .admin-sidebar .admin-nav a[aria-current=page] { background: #386244; color: var(--ui-paper); }
 .admin-sidebar__art { flex: none; align-self: center; width: min(90%,10.5rem); height: auto; margin-top: auto; }
 .admin-toolbar { display: flex; flex-wrap: wrap; gap: .5rem .85rem; justify-content: space-between; align-items: center; padding-block: .75rem; margin-bottom: .65rem; border-bottom: 1px solid var(--ui-line); }
@@ -631,6 +637,7 @@ body.area-admin:not(.book-form-frame) .admin-shell { grid-template-columns: clam
   .admin-sidebar .site-header__brand { padding-inline: 0; }
   .admin-sidebar__art { display: none; }
   .admin-sidebar .admin-nav { display: flex; flex-direction: row; overflow-x: auto; padding-bottom: .2rem; scrollbar-color: #76927a var(--ui-forest); }
+  .admin-sidebar .admin-nav a { flex: 0 0 auto; white-space: nowrap; text-wrap: nowrap; overflow-wrap: normal; }
   .admin-order-grid { grid-template-columns: repeat(3,minmax(0,1fr)) auto; gap: .4rem .6rem; }
   .moderation-row { grid-template-columns: repeat(2,minmax(0,1fr)) auto; }
   .admin-order-grid--head { display: none; }

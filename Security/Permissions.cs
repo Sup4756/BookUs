@@ -11,11 +11,13 @@ public static class Permissions
     public const string Catalog="Catalog.Manage", Inventory="Inventory.Adjust", Accounts="Account.Manage", Roles="Role.Manage";
     public const string OrdersRead="Order.Read", Orders="Order.Process", Cancel="Order.Cancel", Payments="Payment.Read", Refunds="Refund.Resolve";
     public const string Queue="Report.ReadQueue", Reports="Report.Handle", Escalated="Report.HandleEscalated";
+    public const string Purchase="Purchase.Create";
     public const string Marker="bookus:permissions-initialized";
-    public static readonly string[] All=[Catalog,Inventory,Accounts,Roles,OrdersRead,Orders,Cancel,Payments,Refunds,Queue,Reports,Escalated];
+    public static readonly string[] All=[Catalog,Inventory,Accounts,Roles,OrdersRead,Orders,Cancel,Payments,Refunds,Queue,Reports,Escalated,Purchase];
     public static string[] Defaults(string role)=>role switch
     {
-        AppRoles.Admin=>All.Where(x=>x!=Reports).ToArray(),
+        AppRoles.Admin=>All.Where(x=>x!=Reports&&x!=Purchase).ToArray(),
+        AppRoles.Customer=>[Purchase],
         AppRoles.Staff or AppRoles.LegacyStaff=>[OrdersRead,Orders,Cancel,Payments,Refunds],
         AppRoles.Moderator=>[Queue,Reports], _=>[]
     };
@@ -53,7 +55,12 @@ public sealed class PermissionAccess(ApplicationDbContext db)
         }
     }
     public static void Check(IdentityResult result)
-    { if(!result.Succeeded)throw new BusinessException("Không lưu được dữ liệu Identity: "+string.Join(", ",result.Errors.Select(x=>x.Code))); }
+    {
+        if(result.Succeeded)return;
+        if(result.Errors.Any(x=>x.Code is "DuplicateUserName" or "DuplicateEmail"))
+            throw new BusinessException("Đã tồn tại tài khoản gắn với email này","email_exists");
+        throw new BusinessException("Không lưu được dữ liệu Identity: "+string.Join(", ",result.Errors.Select(x=>x.Code)));
+    }
 }
 public sealed record PermissionRequirement(string Permission):IAuthorizationRequirement;
 public static class BackofficePolicies

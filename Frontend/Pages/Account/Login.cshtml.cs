@@ -7,7 +7,7 @@ public class LoginModel(ApiClient api,VisitorStore store):ApiPage(api)
     public void OnGet(){}
     public async Task<IActionResult> OnPostAsync()
     {
-        try{await Api.Login(Input.Email,Input.Password);store.Rotate(HttpContext);return LocalRedirect(Url.IsLocalUrl(ReturnUrl)?ReturnUrl!:"/Cart");}
+        try{await Api.Login(Input.Email,Input.Password);store.Rotate(HttpContext);return LocalRedirect(Url.IsLocalUrl(ReturnUrl)?ReturnUrl!:(Api.CanShop?"/Cart":"/"));}
         catch(ApiFault e)when(e.Status is 400 or 401){ModelState.AddModelError("",e.UserMessage);return Page();}
     }
 }

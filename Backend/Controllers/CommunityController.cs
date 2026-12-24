@@ -1,6 +1,7 @@
 using BookUs.Backend.Contracts;
 using BookUs.Models;
 using System.ComponentModel.DataAnnotations;
+using System.Security.Claims;
 using BookUs.Data;
 using BookUs.Security;
 using BookUs.Services;
@@ -22,16 +23,19 @@ public sealed class CommunityController(ApplicationDbContext db,ReviewService re
     public async Task<object> Get(int id,int page=1)
     {
         if(!await db.Books.AnyAsync(x=>x.Id==id))throw new KeyNotFoundException();
+        var viewer=User.FindFirstValue("sub");
         var query=db.BookReviews.AsNoTracking().Where(x=>x.BookId==id&&!x.IsHidden&&!x.IsDeleted);var total=await query.CountAsync();
         var items=await query.OrderByDescending(x=>x.Id).Skip(Pagination.Offset(page)).Take(20).Select(x=>new
             {x.Id,x.UserId,x.Rating,x.Content,x.CreatedAt,verifiedPurchase=x.VerifiedOrderItemId>0,
              displayName=db.UserProfiles.Where(p=>p.UserId==x.UserId).Select(p=>p.DisplayName).FirstOrDefault()??"Độc giả",
-             likes=db.ReviewLikes.Count(l=>l.ReviewId==x.Id)}).ToListAsync();
+             likes=db.ReviewLikes.Count(l=>l.ReviewId==x.Id),liked=viewer!=null&&db.ReviewLikes.Any(l=>l.ReviewId==x.Id&&l.UserId==viewer)}).ToListAsync();
         var ids=items.Select(x=>x.Id).ToArray();
         var comments=await db.Comments.AsNoTracking().Where(x=>ids.Contains(x.ReviewId)&&!x.IsHidden&&!x.IsDeleted&&
             (x.ParentCommentId==null||db.Comments.Any(p=>p.Id==x.ParentCommentId&&!p.IsHidden&&!p.IsDeleted)))
-            .OrderBy(x=>x.Id).Select(x=>new {x.Id,x.ReviewId,x.UserId,x.ParentCommentId,x.ReplyToUserId,x.Content,x.CreatedAt,likes=db.CommentLikes.Count(l=>l.CommentId==x.Id)}).ToListAsync();
-        return new {total,items,comments};
+            .OrderBy(x=>x.Id).Select(x=>new {x.Id,x.ReviewId,x.UserId,x.ParentCommentId,x.ReplyToUserId,x.Content,x.CreatedAt,
+                displayName=db.UserProfiles.Where(p=>p.UserId==x.UserId).Select(p=>p.DisplayName).FirstOrDefault()??"Độc giả",
+                likes=db.CommentLikes.Count(l=>l.CommentId==x.Id),liked=viewer!=null&&db.CommentLikes.Any(l=>l.CommentId==x.Id&&l.UserId==viewer)}).ToListAsync();
+        return new {total,items,comments,bookLikes=await db.BookLikes.CountAsync(x=>x.BookId==id),bookLiked=viewer!=null&&await db.BookLikes.AnyAsync(x=>x.BookId==id&&x.UserId==viewer)};
     }
     [Authorize,HttpPut("books/{id:int}/review")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]

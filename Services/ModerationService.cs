@@ -25,6 +25,8 @@ public sealed class ModerationService(ApplicationDbContext db, CurrentActor acto
             (x.ParentCommentId == null || db.Comments.Any(p => p.Id == x.ParentCommentId && !p.IsHidden && !p.IsDeleted))))
             commentId = targetId;
         else throw new BusinessException("Nội dung báo cáo không còn hiển thị.");
+        if(commentId is not null&&await db.Comments.AnyAsync(x=>x.Id==commentId&&x.UserId==user.Id))
+            throw new BusinessException("Bạn không thể báo cáo bình luận của chính mình.","self_report_not_allowed");
         if (!await db.Books.AnyAsync(x => x.Id == bookId)) throw new BusinessException("Sách không còn hiển thị.");
         db.ModerationReports.Add(new ModerationReport { ReporterUserId = user.Id, ReviewId = reviewId,
             CommentId = commentId, ReasonCode = reasonCode, Description = description?.Trim() });

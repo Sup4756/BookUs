@@ -38,7 +38,7 @@
                 }
                 <div class="header-actions">
                     
-                    <a asp-page="/Cart" aria-label="Giỏ hàng" title="Giỏ hàng"><partial name="_UiIcon" model=' "cart" ' /></a>
+                    @if(Api.CanShop){<a asp-page="/Cart" aria-label="Giỏ hàng" title="Giỏ hàng"><partial name="_UiIcon" model=' "cart" ' /></a>}
                     <partial name="_SiteAccountMenu" />
                 </div>
             </div>
@@ -83,7 +83,7 @@
                     <partial name="_UiIcon" model=' "book" ' />
                     <span>BookUs<small>Quản trị hệ thống</small></span>
                 </a>
-<nav class="admin-sidebar__nav" aria-label="Quản trị">
+<nav class="admin-nav admin-sidebar__nav" aria-label="Quản trị">
 @if(Api.Has("Catalog.Manage")||Api.Has("Inventory.Adjust")){<a asp-page="/Admin/Books/Index">Sách và tồn kho</a>}
 @if(Api.Has("Catalog.Manage")){<a asp-page="/Admin/Categories/Index">Danh mục</a><a asp-page="/Admin/Partners/Index" asp-route-tab="authors">Tác giả</a><a asp-page="/Admin/Partners/Index" asp-route-tab="publishers">Nhà xuất bản</a>}
 @if(Api.Has("Account.Manage")){<a asp-page="/Admin/Accounts/Index">Tài khoản</a>}
@@ -95,15 +95,15 @@
             </aside>
         }
         <div class="admin-shell__content">
-        @if (isAdminArea && managesOrders)
+        @if (isAdminArea)
         {
             <header class="admin-toolbar">
-                <form method="get" asp-page="/Admin/Index" role="search">
+                @if(isAdmin || managesOrders){<form method="get" asp-page="@(isAdmin ? "/Admin/Books/Index" : "/Admin/Orders/Index")" role="search">
                     <button type="submit" aria-label="Tìm trong quản trị"><partial name="_UiIcon" model=' "search" ' /></button>
                     <input type="search" name="q" aria-label="@(isAdmin ? "Tìm sách quản trị" : "Tìm mã đơn hàng")" placeholder="@(isAdmin ? "Tìm sách trong quản trị…" : "Tìm mã đơn hàng…")" />
-                </form>
+                </form>}
                 <div class="header-actions">
-                    <a asp-page="/Index">Cửa hàng</a>
+                    <a asp-page="/Index">Về trang chủ BookUs</a>
                     <partial name="_SiteAccountMenu" />
                 </div>
             </header>

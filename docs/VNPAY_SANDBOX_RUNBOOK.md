@@ -2,6 +2,30 @@
 
 **Cập nhật sau giao dịch:** người dùng đã thanh toán Sandbox; xem [nghiệm thu và PaymentReturn mới](VNPAY_SANDBOX_ACCEPTANCE.md). Nội dung bên dưới là mốc chuẩn bị trước giao dịch, không phải kết luận nghiệm thu hiện tại.
 
+## Chạy catalog thật BookUs_Demo với VNPAY Sandbox — 24/12/2026
+
+**Đây vẫn là merchant VNPAY Sandbox, không phải thanh toán Production.** Không chuyển đơn, tài khoản hoặc giao dịch từ database Sandbox sang database chính. Source PaymentReturn, JWT, giỏ hàng và nghiệp vụ đang dùng chung, không có bản triển khai riêng cần chép lại.
+
+- Cấu hình merchant riêng được đặt tại `Backend/appsettings.Local.json` (Git ignore), giữ nguyên connection string `BookUs_Demo` và JWT hiện có. Chỉ nhận TmnCode, HashSecret, PaymentUrl, ReturnUrl từ cấu hình Sandbox đã xác nhận; thêm `Vnpay:IpnUrl` cho launcher. Không commit file này.
+- **Cách đơn giản:** dừng Debug trong Visual Studio, nhấp đúp `Start-BookUs.bat`. Launcher cũ chạy với `-TargetEnvironment Main`: Backend **7286** → Frontend **7486** → ngrok IPN **7286** → 13 boundary checks. Chỉ mở trình duyệt khi đạt đủ. Dừng bằng `Stop-BookUs.bat`.
+- **Dùng Visual Studio:** chạy hai startup projects `BookUs.Api` và `BookUs.Frontend` bằng profile HTTPS; sau đó nhấp đúp `Start-Vnpay-IPN.bat`. Script chỉ tạo tunnel tới Backend **7286**, tự chạy 13 boundary checks; không nhận quyền sở hữu hoặc dừng process Visual Studio. `Stop-BookUs.bat` chỉ dừng tunnel do script tạo.
+- Chỉ có một tunnel merchant hoạt động cùng lúc. Dừng phiên Sandbox cũ bằng `Stop-Sandbox.bat` trước khi chạy Main, hoặc ngược lại. Không chạy hai launcher cùng lúc: cả hai dùng Frontend7486/ngrok4040 và cùng domain IPN.
+- `Start-Sandbox.bat` vẫn dùng database `BookUs_VnpaySandbox_*`, Backend **7296**, ảnh/tài khoản/JWT riêng. Các file cấu hình Sandbox cũ được giữ nguyên.
+- Sau bản sửa quyền mua ngày24/12: `BookUs_Demo` đã áp dụng migration dữ liệu `20261224230000_CustomerPurchasePermission`. **Database Sandbox cũ giữ nguyên theo lựa chọn của người dùng, chưa áp dụng migration này.** Launcher Sandbox sẽ từ chối khi thiếu migration; không tự chạy Prepare/migrate để vượt qua. Lượt này nghiệm thu bằng `Start-BookUs.bat`; nâng cấp quyền Customer cho Sandbox cần được cho phép riêng.
+- Allowlist Internet giữ nguyên: chỉ HTTPS **GET `/api/payments/vnpay/ipn`**; Main sinh policy từ bản đã ghim hash, chỉ đổi Host `localhost:7296` thành `localhost:7286`. Không public catalog, auth, OpenAPI hoặc API quản trị. TLS verification bật, inspector tắt; ngrok/Frontend không nhận secret Backend.
+- Main không cho phép `-Mode Prepare`, không migrate/seed. Khởi chạy và boundary checks không tạo đơn hay giao dịch. Khi người dùng tự checkout trên Main, đơn/giao dịch thử sẽ được ghi vào **BookUs_Demo**, không phải database Sandbox.
+- Log và receipt Main: `artifacts/vnpay-main/runs/<timestamp>/`, `artifacts/vnpay-main/launcher-state.json`; tách hoàn toàn receipt Sandbox. Không upload artifacts vì có thể chứa cấu hình riêng trong build output.
+
+Kiểm tra cấu hình không in secret:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/Start-VnpaySandbox.ps1 -TargetEnvironment Main -Mode Check
+```
+
+Nếu Visual Studio dừng ở `BusinessException`, đọc nội dung lỗi trước: đây có thể là lỗi nghiệp vụ trả 400/409 đã được API xử lý, không phải ứng dụng crash. Không tắt validation để tránh debugger dừng. Sau khi sửa cấu hình private, Stop Debug rồi chạy lại Backend để chắc chắn đã nạp cấu hình mới.
+
+Kiểm chứng ngày 24/12 sau khi nối Main: build Backend/Frontend 0 warning/error; chạy All với catalog nhóm và ảnh bìa thành công; **13/13 public boundary checks** đạt trên upstream7286. Chạy độc lập bằng cấu hình JSON như Visual Studio rồi mở riêng tunnel cũng **13/13**, **7/7 kiểm tra tích hợp cấu hình/ownership** đạt: Stop và Stop lặp lại không tắt hai host độc lập. **33/33 preparation checks** và **11/11 lifecycle checks** đạt. Không thực hiện giao dịch; số sách/đơn/giao dịch Main trước và sau vẫn **65/14/8**. Việc thanh toán mới trên Main vẫn cần người dùng tự nghiệm thu; giao dịch Sandbox cũ không được chuyển sang Main. Một lượt probe đã thất bại và launcher dừng tunnel đúng cơ chế; lượt chạy lại đạt. Lỗi probe hiện lưu riêng `boundary-error.log`, không bỏ qua assertion hoặc mở browser khi probe thất bại.
+
 ## Cách dùng hiện tại: nhấp đúp Start / Stop — 23/12/2026
 
 Sau khi đã điền HashSecret và rà cấu hình local:
@@ -32,6 +56,7 @@ Profile vẫn ở `artifacts/vnpay-sandbox-20261222/appsettings.Local.json`; kh�
 - `Backend-build.log`, `Frontend-build.log` và output build riêng.
 - `Backend.log`/`Backend-error.log`, `Frontend.log`/`Frontend-error.log`, `Ngrok.log`/`Ngrok-error.log`.
 - `ngrok-config.log`, `boundary.log`, `boundary-results.json` (phải có checksPassed13/unsignedIpnCode97).
+- `boundary-error.log` chứa stderr của probe nếu có lỗi; launcher dừng tunnel và giữ log khi bất kỳ kiểm tra nào thất bại.
 - `launcher-state.json` ở thư mục profile ghi workspace, run directory, service PID/start-time/executable, không JWT/HashSecret. `launcher.lock` chặn Start/Stop chạy đồng thời.
 
 Secrets không đi qua command arguments/receipt. Frontend và ngrok không kế thừa DB/JWT/merchant secrets từ môi trường Backend. Logging request/SQL/HttpClient giữ mức warning, không bật sensitive logging; startup scan phát hiện private values trước khi mở browser, failure đóng service rồi redact log. Ngrok credentials được lấy vào bộ che trong memory, không in file config của ngrok. Mọi file profile/log/output/test data đều ở artifacts được Git ignore; **không upload cả thư mục run** vì build output có thể chứa local configuration. Không tự sửa `.gitignore` rộng hoặc public toàn Backend.

@@ -38,9 +38,9 @@ public sealed record OrderDetailsResponse(OrderResponse Order,IReadOnlyList<Orde
 public sealed record PaymentSummary(long Id,long OrderId,string Method,string Status,decimal Amount,string Currency,string MerchantReference,string? ProviderTransactionNo,DateTime CreatedAt,DateTime? VerifiedAt);
 public sealed record PaymentUrlResponse(string PaymentUrl);
 public sealed record PaymentReturnResponse(bool Verified,string Message);
-public sealed record ReviewResponse(long Id,string UserId,int Rating,string Content,DateTime CreatedAt,bool VerifiedPurchase,string DisplayName,int Likes);
-public sealed record CommentResponse(long Id,long ReviewId,string UserId,long? ParentCommentId,string? ReplyToUserId,string Content,DateTime CreatedAt,int Likes);
-public sealed record ReviewsResponse(int Total,IReadOnlyList<ReviewResponse> Items,IReadOnlyList<CommentResponse> Comments);
+public sealed record ReviewResponse(long Id,string UserId,int Rating,string Content,DateTime CreatedAt,bool VerifiedPurchase,string DisplayName,int Likes,bool Liked);
+public sealed record CommentResponse(long Id,long ReviewId,string UserId,long? ParentCommentId,string? ReplyToUserId,string Content,DateTime CreatedAt,int Likes,string DisplayName,bool Liked);
+public sealed record ReviewsResponse(int Total,IReadOnlyList<ReviewResponse> Items,IReadOnlyList<CommentResponse> Comments,int BookLikes,bool BookLiked);
 public sealed record OwnReviewResponse(long Id,int Rating,string Content,bool IsHidden,bool IsDeleted,DateTime CreatedAt,DateTime UpdatedAt);
 public sealed record ReportResponse(long Id,string ReporterUserId,long? ReviewId,long? CommentId,string ReasonCode,string? Description,string Status,string? AssignedToUserId,DateTime CreatedAt,DateTime? ResolvedAt,int Version);
 public sealed record ModeratedContent(long Id,string Content,bool IsHidden,bool IsDeleted);

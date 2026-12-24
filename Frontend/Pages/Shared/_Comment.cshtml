@@ -1,5 +1,6 @@
 @model BookUs.Frontend.Models.CommentViewModel
-<article class="ui-comment @(Model.Comment.ParentCommentId is null ? "" : "ui-comment-reply")">
+@{ var reviewPage = int.TryParse(Context.Request.Query["reviewPage"], out var page) && page > 0 ? page : 1; }
+<article id="comment-@Model.Comment.Id" class="ui-comment @(Model.Comment.ParentCommentId is null ? "" : "ui-comment-reply")">
     <p><strong><span>@Model.AuthorName</span></strong>
     @if (Model.ReplyToName is not null) { <span>trả lời @Model.ReplyToName</span> }
     </p>
@@ -7,11 +8,11 @@
     <p>@Model.LikeCount lượt thích</p>
     @if (Model.ViewerId is not null)
     {
-        <form method="post" asp-page-handler="Like" asp-route-id="@Model.BookId">
+        <form method="post" asp-page-handler="Like" asp-route-id="@Model.BookId" asp-route-reviewPage="@reviewPage">
             <input type="hidden" name="kind" value="comment" />
             <input type="hidden" name="targetId" value="@Model.Comment.Id" />
             
-            <button name="liked" value="true">Thích bình luận</button><button name="liked" value="false">Bỏ thích bình luận</button>
+            <button name="liked" value="@((!Model.Liked).ToString().ToLowerInvariant())" aria-pressed="@Model.Liked.ToString().ToLowerInvariant()">@(Model.Liked ? "Bỏ thích bình luận" : "Thích bình luận")</button>
         </form>
         <details><summary>Trả lời</summary>
             <form method="post" asp-page-handler="Comment" asp-route-id="@Model.BookId">
@@ -21,7 +22,7 @@
                 <button type="submit">Gửi trả lời</button>
             </form>
         </details>
-        <details><summary>Báo cáo bình luận</summary>
+        @if(Model.ViewerId != Model.Comment.UserId){<details><summary>Báo cáo bình luận</summary>
             <form method="post" asp-page-handler="Report" asp-route-id="@Model.BookId">
                 <input type="hidden" name="kind" value="comment" />
                 <input type="hidden" name="targetId" value="@Model.Comment.Id" />
@@ -29,7 +30,7 @@
                 <label>Mô tả thêm <textarea name="description" maxlength="1000"></textarea></label>
                 <button type="submit">Gửi báo cáo</button>
             </form>
-        </details>
+        </details>}
         @if (Model.ViewerId == Model.Comment.UserId)
         {
             <details><summary>Sửa bình luận</summary>

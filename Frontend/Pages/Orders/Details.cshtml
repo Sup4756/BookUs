@@ -37,7 +37,7 @@
         <section class="ui-panel">
             <h2>Thanh toán</h2><p><span class="ui-status" data-state="@Model.Order.PaymentStatus">@BookUs.Frontend.Presentation.OrderLabels.Payment(Model.Order.PaymentStatus)</span> · @Model.Order.PaymentMethod</p>
             <dl class="ui-definition"><div><dt>Tiền sách</dt><dd>@Model.Order.Subtotal.ToString("N0")đ</dd></div><div><dt>Phí giao hàng</dt><dd>@Model.Order.ShippingFee.ToString("N0")đ</dd></div><div><dt>Giảm từ điểm</dt><dd>−@Model.Order.PointDiscountAmount.ToString("N0")đ</dd></div>@if (Model.Order.DiscountCode is not null) { <div><dt>Mã @Model.Order.DiscountCode</dt><dd>−@Model.Order.CouponDiscountAmount.ToString("N0")đ</dd></div> }<div class="ui-total"><dt>Tổng tiền</dt><dd>@Model.Order.TotalAmount.ToString("N0")đ</dd></div></dl>
-            @if (Model.Order.OrderStatus == "Pending" && Model.Order.PaymentMethod == "VNPAY" && Model.Order.PaymentStatus is "Unpaid" or "Pending")
+            @if (Api.Has("Purchase.Create") && !Model.Requests.Any(x=>x.Status=="Pending") && Model.Order.OrderStatus == "Pending" && Model.Order.PaymentMethod == "VNPAY" && Model.Order.PaymentStatus is "Unpaid" or "Pending")
             {
                 @if (Model.VnpayAttemptActive) { <p class="ui-notice">Giao dịch VNPAY đang chờ xác nhận. Vui lòng tải lại trang sau ít phút; có thể thử lại khi yêu cầu thanh toán hết hạn sau 15 phút.</p> }
                 else { <form method="post" asp-page-handler="Pay" class="ui-actions" data-ui-submit><button type="submit">@((Model.Payments.Count == 0) ? "Thanh toán VNPAY" : "Thử lại thanh toán VNPAY")</button></form> }

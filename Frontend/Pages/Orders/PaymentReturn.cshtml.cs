@@ -103,7 +103,8 @@ public class PaymentReturnModel(ApiClient api) : ApiPage(api)
             _ when payment?.Status == "Pending" || order.PaymentStatus == "Pending" => "pending",
             _ => "unavailable"
         };
-        CanRetry = order.OrderStatus == "Pending" && order.PaymentStatus is not ("Paid" or "RefundRequired" or "Refunded")
+        CanRetry = Api.Has("Purchase.Create") && !data["cancellationRequests"].As<List<CancellationRequest>>().Any(x=>x.Status=="Pending")
+            && order.OrderStatus == "Pending" && order.PaymentStatus is not ("Paid" or "RefundRequired" or "Refunded")
             && !payments.Any(x => x.Status == "Pending" && x.CreatedAt > DateTime.UtcNow.AddMinutes(-15));
     }
 

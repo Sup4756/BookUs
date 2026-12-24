@@ -4078,5 +4078,79 @@ Thinh đã có toàn bộ phiên bản trên master và tài liệu hiện có: 
 
 Không có xung đột, không force push, không sửa DB/AI hoặc chạy lại test toàn hệ thống. Database mới nhất vẫn cần chuyển riêng qua kênh bảo mật, theo hướng dẫn bàn giao.
 
+=> Một số vấn đề mình thấy khi test:
+- Gửi yêu cầu hủy đơn rồi mà vẫn còn nút thanh toán, đáng lý ra là nút thanh toán sẽ được ẩn đi khi gửi yêu cầu hủy đơn
+- Phần giao diện quản trị của staff, tại sidebar bên trái, dòng "Đơn, giao dịch và hoàn tiền" chưa được định dạng css đẹp mắt, chỉ có 1 dòng chữ trùng màu nền, fix cái này nha
+- Staff, moderator, admin thì không có quyền mua hàng chứ đúng không? Họ chỉ cùng lắm là được xem trang chủ thôi chứ không mua hàng gì hết?
+- Khi mình tạo tài khoản với thông tin email và pass trùng tài khoản đã đăng ký trước đó, thông báo hiện ra là: Không lưu được dữ liệu Identity: DuplicateUserName, DuplicateEmail, mình muốn đổi lại thành "Đã tồn tại tài khoản gắn với email này"
+- Tại trang chi tiết 1 cuốn sách, khi mình ấn mua ngay, số lượng sách cũng +1 như nút thêm vào giỏ hàng; đáng lẽ ra là chỉ đưa người mua đến trang giỏ hàng & thanh toán thôi, fix lại cái này nha
+- Hai nút thích sách và bỏ thích sách tại trang chi tiết sách ví dụ https://localhost:7486/Books/Details/65 gần như không tạo ra khác biệt gì, có lẽ giao diện chưa hiện số lượt thích
+- Người dùng đã bình luận không có khả năng tự báo cáo bình luận của mình, fix lại nha
+- Nút thích và bỏ thích bình luận không nên giật trang về đầu khi bấm
+- Phần chỉnh sửa đánh giá chỉ hiện ra form cho user sửa khi họ bấm vào nút sửa đánh giá; báo cáo đánh giá cũng vậy
+- Bình luận dưới mỗi cuốn sách vẫn chưa phân cấp
+- Trong tài khoản moderator, admin tại trang quản trị, nút tài khoản và nút về trang chủ bookus bị mất
+- Thanh sidebar bên trái trong giao diện quản trị admin cũng chưa được định dạng Css cho đẹp
+
+Lưu ý về nghiệp vụ:
+
+- Admin, Staff và Moderator cần bỏ quyền mua hàng ở mặc định,
+  vẫn được xem các trang công khai. Kiểm soát ở cả
+  Frontend và Backend, không phá vỡ phân quyền linh động.
+
+- Khi yêu cầu hủy đơn đang chờ xử lý, ẩn nút thanh toán
+  và chặn khởi tạo thanh toán mới ở Backend.
+  Nếu yêu cầu hủy bị từ chối, cho phép thanh toán lại
+  nếu đơn đủ điều kiện. Bảo toàn xử lý IPN.
+
+- Nút Mua ngay: nếu sách chưa có trong giỏ thì thêm sách;
+  nếu đã có thì giữ nguyên số lượng và chuyển đến giỏ hàng.
+
+- Bình luận chỉ phân cấp một cấp theo danh sách
+  đăng ký chức năng.
+
+Yêu cầu thực hiện:
+
+- Ưu tiên sửa trực tiếp 12 vấn đề đã nêu.
+- Tận dụng source code và CSS hiện có.
+- Không sửa AI/NodeTrail.
+- Không thay đổi nghiệp vụ ngoài phạm vi yêu cầu.
+- Không tái cấu trúc lớn.
+- Không tạo thêm database clone.
+- Chỉ build và kiểm tra các chức năng bị ảnh hưởng.
+- Không chạy lại toàn bộ regression suite.
+- Không audit toàn repository.
+- Không tạo báo cáo dài dòng.
+- Chưa commit/push.
+
+Sau khi hoàn thành, báo cáo ngắn gọn kết quả từng mục
+và hướng dẫn tôi nghiệm thu lại.
+
+======================================
+
+Đã xử lý 12 mục trên Main:
+
+| Mục | Kết quả |
+|---|---|
+| 1 | Chờ xử lý hủy: ẩn thanh toán và Backend chặn tạo giao dịch mới. Từ chối hủy: cho thanh toán lại nếu đủ điều kiện. IPN được giữ nguyên. |
+| 2 | Sửa CSS mục đơn/giao dịch/hoàn tiền của staff. |
+| 3 | Customer có Purchase.Create mặc định; Admin/Staff/Moderator không có. Kiểm soát cả UI/Backend, vẫn cấp được qua role tùy chỉnh. |
+| 4 | Email trùng hiện: “Đã tồn tại tài khoản gắn với email này”. |
+| 5 | Mua ngay giữ nguyên số lượng nếu sách đã trong giỏ. |
+| 6 | Hiện số lượt thích sách và nút theo trạng thái hiện tại. |
+| 7 | Chặn tự báo cáo bình luận ở UI và Backend. |
+| 8 | Thích/bỏ thích trở về đúng bình luận, không về đầu trang. |
+| 9 | Form sửa/báo cáo đánh giá chỉ mở khi bấm. |
+| 10 | Bình luận hiển thị đúng một cấp trả lời. |
+| 11 | Khôi phục menu tài khoản và đường về trang chủ trong quản trị. |
+| 12 | Sửa sidebar admin trên desktop/mobile; mobile cuộn ngang, không co chữ dọc. |
+
+Kiểm tra: Backend/Frontend build thành công; 41/41 kiểm tra liên quan đạt, đã xem giao diện desktop/mobile. Không chạy full regression, không sửa AI, chưa commit/push.
+
+Nghiệm thu lại: dừng Debug, chạy lại cả Backend và Frontend, nhấn Ctrl+F5. Khách hàng dùng cửa sổ thường, staff/moderator/admin dùng profile trình duyệt riêng hoặc ẩn danh. Kiểm tra lần lượt các mục trong bảng.
+
+
 =>
 
+- Gán hoặc thu hồi vai trò của tài khoản là sao nhỉ? Mình không rõ phần này
+- 

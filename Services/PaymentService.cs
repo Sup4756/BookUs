@@ -10,12 +10,13 @@ public class PaymentService(ApplicationDbContext db, CurrentActor actor, IConfig
 {
     public async Task<PaymentTransaction> StartDemoAsync(long orderId)
     {
-        var user = await actor.RequireUserAsync();
+        var user = await actor.RequirePermissionAsync(Permissions.Purchase);
         await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
         var order = await db.Orders.SingleOrDefaultAsync(x => x.Id == orderId && x.UserId == user.Id)
             ?? throw new UnauthorizedAccessException();
         if (order.OrderStatus != "Pending" || order.PaymentMethod != "VNPAYDEMO" || order.PaymentStatus == "Paid")
             throw new BusinessException("Đơn không còn cho phép thanh toán Demo.");
+        await RequireNoPendingCancellationAsync(orderId);
         var payment = await db.PaymentTransactions.SingleOrDefaultAsync(x => x.OrderId == orderId && x.Method == "VNPAYDEMO" && x.Status == "Pending");
         if (payment is null)
         {
@@ -35,7 +36,7 @@ public class PaymentService(ApplicationDbContext db, CurrentActor actor, IConfig
 
     public async Task CompleteDemoAsync(long orderId)
     {
-        var user = await actor.RequireUserAsync();
+        var user = await actor.RequirePermissionAsync(Permissions.Purchase);
         await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
         var order = await db.Orders.SingleOrDefaultAsync(x => x.Id == orderId && x.UserId == user.Id)
             ?? throw new UnauthorizedAccessException();
@@ -70,18 +71,19 @@ public class PaymentService(ApplicationDbContext db, CurrentActor actor, IConfig
 
     public async Task<string> StartAsync(long orderId, string ip)
     {
+        var user = await actor.RequirePermissionAsync(Permissions.Purchase);
         var settings = Settings();
         var configuredUrl = config["Vnpay:PaymentUrl"] ?? "https://sandbox.vnpayment.vn/paymentv2/vpcpay.html";
         if (!Uri.TryCreate(configuredUrl, UriKind.Absolute, out var paymentUrl) || paymentUrl.Scheme != "https" ||
             !paymentUrl.IsDefaultPort || paymentUrl.UserInfo.Length != 0 || paymentUrl.Query.Length != 0 || paymentUrl.Fragment.Length != 0 ||
             paymentUrl.Host is not ("sandbox.vnpayment.vn" or "sandbox.vnpaytest.vn") || paymentUrl.AbsolutePath != "/paymentv2/vpcpay.html")
             throw new BusinessException("Vnpay:PaymentUrl phải là URL HTTPS của cổng VNPAY Sandbox được hỗ trợ.");
-        var user = await actor.RequireUserAsync();
         await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
         var order = await db.Orders.SingleOrDefaultAsync(x => x.Id == orderId && x.UserId == user.Id)
             ?? throw new UnauthorizedAccessException();
         if (order.OrderStatus != "Pending" || order.PaymentMethod != "VNPAY" || order.PaymentStatus is "Paid" or "RefundRequired" or "Refunded")
             throw new ConflictException("Đơn không còn cho phép thanh toán.","payment_not_available");
+        await RequireNoPendingCancellationAsync(orderId);
         if (order.TotalAmount < 5000 || order.TotalAmount != decimal.Truncate(order.TotalAmount) || order.TotalAmount > 9999999999m)
             throw new BusinessException("Số tiền đơn không phù hợp giới hạn giao dịch VNPAY Sandbox; không tự ghi nhận đã trả tiền.");
         var nowUtc = DateTime.UtcNow;
@@ -169,6 +171,12 @@ public class PaymentService(ApplicationDbContext db, CurrentActor actor, IConfig
         await db.SaveChangesAsync();
         await tx.CommitAsync();
         return "00";
+    }
+
+    private async Task RequireNoPendingCancellationAsync(long orderId)
+    {
+        if(await db.CancellationRequests.AnyAsync(x=>x.OrderId==orderId&&x.Status=="Pending"))
+            throw new ConflictException("Yêu cầu hủy đang chờ xử lý; chưa thể tạo thanh toán mới.","cancellation_pending");
     }
 
     public async Task ResolveRefundAsync(long refundId, string reference, string note)

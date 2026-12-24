@@ -17,7 +17,7 @@ if(builder.Configuration["DataProtection:KeyPath"] is string keyPath)protection.
 builder.Services.AddAuthentication("Frontend").AddScheme<AuthenticationSchemeOptions,FrontendAuthentication>("Frontend",_=>{});
 builder.Services.AddAuthorization(o=>
 {
-    foreach(var p in new[]{"Account.Manage","Role.Manage","Catalog.Manage","Inventory.Adjust","Order.Read","Order.Process","Order.Cancel","Payment.Read","Refund.Resolve","Report.ReadQueue","Report.Handle","Report.HandleEscalated"})o.AddPolicy(p,policy=>policy.RequireClaim("permission",p));
+    foreach(var p in new[]{"Account.Manage","Role.Manage","Catalog.Manage","Inventory.Adjust","Order.Read","Order.Process","Order.Cancel","Payment.Read","Refund.Resolve","Report.ReadQueue","Report.Handle","Report.HandleEscalated","Purchase.Create"})o.AddPolicy(p,policy=>policy.RequireClaim("permission",p));
     o.AddPolicy("CatalogArea",p=>p.RequireAssertion(c=>c.User.HasClaim("permission","Catalog.Manage")||c.User.HasClaim("permission","Inventory.Adjust")));
     o.AddPolicy("OrdersArea",p=>p.RequireAssertion(c=>new[]{"Order.Read","Order.Process","Order.Cancel","Payment.Read","Refund.Resolve"}.Any(x=>c.User.HasClaim("permission",x))));
 });
@@ -26,6 +26,7 @@ builder.Services.AddRazorPages(o=>
     o.Conventions.ConfigureFilter(new BindingValidationFilter());
     foreach(var p in new[]{"/Orders","/Reports"})o.Conventions.AuthorizeFolder(p);
     foreach(var p in new[]{"/Checkout","/Account/Profile","/Learn"})o.Conventions.AuthorizePage(p);
+    o.Conventions.AuthorizePage("/Checkout","Purchase.Create");
     o.Conventions.AuthorizeFolder("/Admin");o.Conventions.AuthorizeFolder("/Admin/Books","CatalogArea");o.Conventions.AuthorizePage("/Admin/Books/Create","Catalog.Manage");
     o.Conventions.AuthorizeFolder("/Admin/Categories","Catalog.Manage");o.Conventions.AuthorizeFolder("/Admin/Partners","Catalog.Manage");
     o.Conventions.AuthorizeFolder("/Admin/Accounts","Account.Manage");o.Conventions.AuthorizeFolder("/Admin/Roles","Role.Manage");

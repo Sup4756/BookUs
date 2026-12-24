@@ -38,15 +38,15 @@ function Test-SandboxIdentity($Entry) {
         [string]::Equals($actual.ExecutablePath,[string]$Entry.ExecutablePath,[StringComparison]::OrdinalIgnoreCase)
 }
 function Stop-SandboxProcesses([string]$StatePath,[string]$Workspace) {
-    if(-not (Test-Path -LiteralPath $StatePath)){Write-Host 'No managed Sandbox session. No process was stopped.';return}
+    if(-not (Test-Path -LiteralPath $StatePath)){Write-Host 'No managed BookUs session for this environment. No process was stopped.';return}
     $state=Get-Content -LiteralPath $StatePath -Raw|ConvertFrom-Json
     if($state.Version -ne 1 -or -not [string]::Equals([IO.Path]::GetFullPath($state.Workspace),[IO.Path]::GetFullPath($Workspace),[StringComparison]::OrdinalIgnoreCase)){
-        throw 'Sandbox receipt belongs to another workspace or has an unsupported format. No process was stopped.'
+        throw 'Launcher receipt belongs to another workspace or has an unsupported format. No process was stopped.'
     }
     $remaining=@();$entries=@($state.Processes);[array]::Reverse($entries)
-    if($entries.Count -eq 0){Write-Host 'Managed Sandbox is already stopped. No process was stopped.'}
+    if($entries.Count -eq 0){Write-Host 'Managed BookUs session is already stopped. No process was stopped.'}
     foreach($entry in $entries){
-        if($entry.Service -notin @('Backend','Frontend','Ngrok')){throw 'Unknown service in Sandbox receipt. Refusing to stop it.'}
+        if($entry.Service -notin @('Backend','Frontend','Ngrok')){throw 'Unknown service in launcher receipt. Refusing to stop it.'}
         try {$matches=Test-SandboxIdentity $entry}
         catch{$remaining+=@($entry);Write-Warning "Cannot verify $($entry.Service) PID $($entry.Pid); not stopped, receipt retained.";continue}
         if(-not $matches){
@@ -79,14 +79,14 @@ function Wait-SandboxHealth($Entry,[int]$Port,[int]$TimeoutSeconds=60) {
     }
     throw "$($Entry.Service) HTTPS health did not become ready on loopback port $Port. Check service logs, port ownership and trusted development certificate."
 }
-function Wait-SandboxTunnel($Entry,[string]$PublicUrl,[int]$TimeoutSeconds=60) {
+function Wait-SandboxTunnel($Entry,[string]$PublicUrl,[int]$TimeoutSeconds=60,[string]$Upstream='https://localhost:7296') {
     $deadline=[DateTime]::UtcNow.AddSeconds($TimeoutSeconds)
     while([DateTime]::UtcNow -lt $deadline){
         if(-not (Test-SandboxIdentity $Entry)){throw 'Ngrok exited during startup. See ngrok logs; check account/domain/policy/TLS, never remove the policy to retry.'}
         try {
             if(Test-SandboxListener $Entry 4040){
                 $response=Invoke-RestMethod http://127.0.0.1:4040/api/tunnels -TimeoutSec 2
-                $matches=@($response.tunnels|Where-Object {$_.public_url.TrimEnd('/') -eq $PublicUrl.TrimEnd('/') -and $_.config.addr.TrimEnd('/') -eq 'https://localhost:7296' -and $_.config.inspect -eq $false})
+                $matches=@($response.tunnels|Where-Object {$_.public_url.TrimEnd('/') -eq $PublicUrl.TrimEnd('/') -and $_.config.addr.TrimEnd('/') -eq $Upstream.TrimEnd('/') -and $_.config.inspect -eq $false})
                 if($matches.Count -eq 1){return}
             }
         }catch{ }

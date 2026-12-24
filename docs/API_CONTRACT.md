@@ -38,7 +38,7 @@ Refresh qua body là phần backend độc lập; chưa chốt cách browser lư
 | GET categories | array `{id,name,parentCategoryId}` |
 | GET authors | array `{id,fullName,bio}` |
 | GET publishers | array `{id,name}` |
-| GET books/{id}/reviews?page=1 | `{total,items:[{id,userId,rating,content,createdAt,verifiedPurchase,displayName,likes}],comments:[{id,reviewId,userId,parentCommentId,replyToUserId,content,createdAt,likes}]}` |
+| GET books/{id}/reviews?page=1 | `{total,bookLikes,bookLiked,items:[{id,userId,rating,content,createdAt,verifiedPurchase,displayName,likes,liked}],comments:[{id,reviewId,userId,parentCommentId,replyToUserId,content,createdAt,displayName,likes,liked}]}`; `liked` là trạng thái của người đang đăng nhập, false với guest |
 
 Global query filter loại sách ẩn/ngừng bán. Chi tiết không khả dụng trả 404. Review/comment ẩn/xóa không nằm trong public result; reply của parent bị ẩn cũng không hiển thị. `stockQuantity=0` còn có thể hiển thị để báo hết hàng, server từ chối mua. URL ảnh resolve theo API origin. Không có field HTML tin cậy: phía UI render nội dung như text.
 
@@ -73,6 +73,7 @@ Không dùng mã/điểm: `total = Σ(salePrice × quantity) + shippingFee`. H�
 |---|---|
 | Account.Manage | Tìm/xem tài khoản, khóa/mở và account audit |
 | Role.Manage | Role/permission/membership và security audit |
+| Purchase.Create | Giỏ hàng của tài khoản, checkout/đặt đơn và khởi tạo thanh toán; guest vẫn có giỏ trước đăng nhập |
 | Catalog.Manage | Nội dung sách, bìa, danh mục, tác giả, NXB |
 | Inventory.Adjust | Điều chỉnh tồn và xem lịch sử điều chỉnh |
 | Order.Read | Hàng đợi và chi tiết đơn của nhân viên |
@@ -84,7 +85,11 @@ Không dùng mã/điểm: `total = Σ(salePrice × quantity) + shippingFee`. H�
 | Report.Handle | Xử lý báo cáo Pending |
 | Report.HandleEscalated | Xử lý báo cáo đã chuyển cấp |
 
-Role mặc định: Staff có nhóm order/payment/refund; Moderator có ReadQueue/Handle; Admin có các quyền còn lại, xử lý báo cáo chuyển cấp. Đây là mặc định giữ workflow cũ, không giới hạn role mới. Permission hợp theo union các role. Không có API tạo permission code tùy ý: danh sách nghiệp vụ cố định, role và tập quyền của role thay đổi được không cần code.
+Role mặc định: Customer có Purchase.Create; Staff có nhóm order/payment/refund; Moderator có ReadQueue/Handle; Admin có các quyền quản trị còn lại và xử lý báo cáo chuyển cấp, **không có Purchase.Create mặc định**. Role tùy chỉnh vẫn có thể được cấp/thu hồi quyền mua. Permission hợp theo union các role; không có deny cứng theo tên role. Không có API tạo permission code tùy ý: danh sách nghiệp vụ cố định, role và tập quyền của role thay đổi được không cần code.
+
+Database hiện có cần áp dụng migration `20261224230000_CustomerPurchasePermission`: chỉ thêm claim mặc định cho Customer, không đổi schema hay dữ liệu tài khoản/đơn; database mới được seed mặc định theo permission mới. Startup thường vẫn không tự migrate/seed. Claim đã thu hồi sau khi migration chạy không bị startup cấp lại.
+
+Đăng ký trùng email trả HTTP400 `code=email_exists`, `title=Đã tồn tại tài khoản gắn với email này`.
 
 | Method /api/admin/... | Permission | Input / output |
 |---|---|---|
@@ -150,6 +155,10 @@ OrderStatus: `Pending -> Preparing -> Shipping -> Completed`; `Cancelled` chỉ 
 | GET moderation/reports?status=&kind= | Report.ReadQueue; array queue của service |
 | GET moderation/reports/{id} | Report.ReadQueue; `{report,review,comment,actions}` |
 | POST moderation/reports/{id}/decision | Report.ReadQueue **và** Handle/HandleEscalated theo trạng thái; `{version,action,reason}`, action `close/hide/delete/escalate`, reason 1–1000 |
+
+Tự báo cáo bình luận của chính mình bị từ chối HTTP400 `self_report_not_allowed`; người khác vẫn báo cáo nội dung hiển thị được. Reply luôn quy về comment gốc, tối đa một cấp.
+
+Khởi tạo thanh toán mới khi có yêu cầu hủy Pending trả HTTP409 `cancellation_pending`, không tạo transaction mới. Sau khi yêu cầu hủy bị từ chối, có thể thanh toán nếu các điều kiện khác còn đạt. IPN của giao dịch đã khởi tạo vẫn được xử lý theo chữ ký/số tiền/trạng thái hiện có, không bị chặn bởi quyền mua hay yêu cầu hủy.
 
 Các mutation cộng đồng trả 204. Submit report không tự ẩn nội dung. Author sửa review hidden không làm nội dung hiện lại. ReviewCount/AverageRating loại review hidden/deleted.
 

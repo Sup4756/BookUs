@@ -44,7 +44,7 @@
     </a>
     
 
-    @if (!Model.IsOutOfStock) {
+    @if (!Model.IsOutOfStock && Api.CanShop) {
     <form method="post" asp-page="/Books/Details" asp-route-id="@Model.Id" asp-page-handler="AddToCart">
         <button type="submit"
                 class="book-card__btn @(!Model.IsOutOfStock ? "book-card__btn--primary" : "")"

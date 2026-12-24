@@ -99,7 +99,7 @@
             </div>
 
             <!-- Số lượng + stock -->
-            @if (!book.IsOutOfStock) {
+            @if (!book.IsOutOfStock && Api.CanShop) {
             <div class="book-detail__qty">
                 <span class="book-detail__qty-label">Số lượng</span>
                 <div class="book-detail__qty-ctrl" data-max="@book.StockQuantity">
@@ -186,28 +186,31 @@
 <section id="reader-reviews" class="ui-community">
 <h2>Đánh giá và trao đổi</h2>
 
+<div id="book-likes" class="ui-actions" aria-label="Lượt thích sách">
+<span>@Model.BookLikes lượt thích sách</span>
 @if (Model.ViewerId is not null)
 {
-    <form method="post" asp-page-handler="Like" asp-route-id="@book.Id">
+    <form method="post" asp-page-handler="Like" asp-route-id="@book.Id" asp-route-reviewPage="@Model.ReviewPage">
         <input type="hidden" name="kind" value="book" />
         <input type="hidden" name="targetId" value="@book.Id" />
         
-        <button name="liked" value="true">Thích sách</button><button name="liked" value="false">Bỏ thích sách</button>
+        <button name="liked" value="@((!Model.BookLiked).ToString().ToLowerInvariant())" aria-pressed="@Model.BookLiked.ToString().ToLowerInvariant()">@(Model.BookLiked ? "Bỏ thích sách" : "Thích sách")</button>
     </form>
 }
+</div>
 @foreach (var review in Model.Reviews)
 {
-    <article>
+    <article id="review-@review.Id">
         <p><strong><span>@Model.Names.GetValueOrDefault(review.UserId, "Độc giả")</span></strong> — @review.Rating/5 — Đã mua sách này</p>
         <p style="white-space:pre-wrap">@review.Content</p>
         <p>@Model.ReviewLikeCounts.GetValueOrDefault(review.Id) lượt thích</p>
         @if (Model.ViewerId is not null)
         {
-            <form method="post" asp-page-handler="Like" asp-route-id="@book.Id">
+            <form method="post" asp-page-handler="Like" asp-route-id="@book.Id" asp-route-reviewPage="@Model.ReviewPage">
                 <input type="hidden" name="kind" value="review" />
                 <input type="hidden" name="targetId" value="@review.Id" />
                 
-                <button name="liked" value="true">Thích đánh giá</button><button name="liked" value="false">Bỏ thích đánh giá</button>
+                <button name="liked" value="@((!Model.LikedReviews.Contains(review.Id)).ToString().ToLowerInvariant())" aria-pressed="@Model.LikedReviews.Contains(review.Id).ToString().ToLowerInvariant()">@(Model.LikedReviews.Contains(review.Id) ? "Bỏ thích đánh giá" : "Thích đánh giá")</button>
             </form>
             <details><summary>Báo cáo đánh giá</summary>
                 <form method="post" asp-page-handler="Report" asp-route-id="@book.Id">
@@ -232,23 +235,27 @@
         {
             var rootView = new BookUs.Frontend.Models.CommentViewModel(root, book.Id, Model.CommentLikeCounts.GetValueOrDefault(root.Id), Model.LikedComments.Contains(root.Id), Model.ViewerId, Model.Names.GetValueOrDefault(root.UserId, "Độc giả"), null);
             <partial name="_Comment" model="rootView" />
+            <div class="ui-comment-replies" aria-label="Trả lời bình luận">
             @foreach (var reply in Model.Comments.Where(x => x.ParentCommentId == root.Id))
             {
                 var replyView = new BookUs.Frontend.Models.CommentViewModel(reply, book.Id, Model.CommentLikeCounts.GetValueOrDefault(reply.Id), Model.LikedComments.Contains(reply.Id), Model.ViewerId, Model.Names.GetValueOrDefault(reply.UserId, "Độc giả"), Model.Names.GetValueOrDefault(reply.ReplyToUserId ?? "", "Độc giả"));
                 <partial name="_Comment" model="replyView" />
             }
+            </div>
         }
     </article>
 }
 @if (Model.CanReview)
 {
     @if (Model.OwnReview?.IsHidden == true) { <p class="ui-notice">Đánh giá của bạn đang bị ẩn. Việc chỉnh sửa không tự khôi phục hiển thị công khai.</p> }
-    <hr class="ui-divider" /><h3>@(Model.OwnReview is null ? "Đánh giá của bạn" : "Chỉnh sửa đánh giá của bạn")</h3>
+    <hr class="ui-divider" />
+    <details class="review-editor"><summary>@(Model.OwnReview is null ? "Viết đánh giá" : "Sửa đánh giá của tôi")</summary>
     <form method="post" asp-page-handler="Review" asp-route-id="@book.Id">
         <label>Số sao <input type="number" name="rating" min="1" max="5" value="@(Model.OwnReview?.Rating ?? 5)" required /></label>
         <label>Nội dung <textarea name="content" maxlength="5000" required>@Model.OwnReview?.Content</textarea></label>
         <button type="submit">@(Model.OwnReview is null ? "Viết đánh giá" : "Lưu đánh giá của tôi")</button>
     </form>
+    </details>
     @if (Model.OwnReview is not null)
     { <form method="post" asp-page-handler="DeleteReview" asp-route-id="@book.Id" onsubmit="return confirm('Xóa đánh giá của bạn?')"><button type="submit">Xóa đánh giá của tôi</button></form> }
 }
@@ -280,10 +287,11 @@ else { <p class="ui-notice"><a asp-page="/Account/Login" asp-route-returnUrl="@(
 @section Scripts {
     <script>
         function openReviews() {
-            if (location.hash !== '#tab-reviews' && location.hash !== '#reader-reviews') return;
+            const target = document.getElementById(location.hash.slice(1));
+            if (!target || !target.closest('#tab-reviews')) return;
             const button = document.getElementById('tab-button-reviews');
             button.click();
-            button.scrollIntoView({block: 'start'});
+            target.scrollIntoView({block: 'start'});
         }
         document.addEventListener('DOMContentLoaded', openReviews);
         window.addEventListener('hashchange', openReviews);

@@ -18,6 +18,7 @@ public sealed class ApiClient(HttpClient http,IHttpContextAccessor accessor,ICon
     public VisitorSession State=>(VisitorSession)accessor.HttpContext!.Items["Visitor"]!;
     public bool Has(string permission)=>State.User?.Permissions.Contains(permission)==true;
     public string? UserId=>State.User?.Id;
+    public bool CanShop=>UserId is null||Has("Purchase.Create");
     public static string Query(params (string Key,object? Value)[] pairs)=>string.Join("&",pairs.Where(x=>x.Value is not null).Select(x=>Uri.EscapeDataString(x.Key)+"="+Uri.EscapeDataString(x.Value is IFormattable f?f.ToString(null,System.Globalization.CultureInfo.InvariantCulture):x.Value!.ToString()!)));
     public async Task<T> Get<T>(string path)=>(await Send(HttpMethod.Get,path))!.Deserialize<T>(Json)!;
     public Task<JsonNode?> Post(string path,object? body=null)=>Send(HttpMethod.Post,path,body);
@@ -26,7 +27,7 @@ public sealed class ApiClient(HttpClient http,IHttpContextAccessor accessor,ICon
     public async Task Login(string email,string password)
     {
         var pair=(await Send(HttpMethod.Post,"api/auth/login",new{email,password},false))!.Deserialize<TokenPair>(Json)!;Set(pair);
-        State.User=await Get<CurrentUser>("api/auth/me");await Get<JsonObject>("api/cart");
+        State.User=await Get<CurrentUser>("api/auth/me");if(CanShop)await Get<JsonObject>("api/cart");
     }
     private void Set(TokenPair pair){State.AccessToken=pair.AccessToken;State.RefreshToken=pair.RefreshToken;State.ExpiresAt=pair.ExpiresAt;}
     private async Task<bool> Refresh()
