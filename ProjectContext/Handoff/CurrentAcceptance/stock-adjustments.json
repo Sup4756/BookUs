@@ -1,0 +1,50 @@
+[
+  {
+    "BookId": 58,
+    "Before": 0,
+    "After": 20,
+    "Skipped": false
+  },
+  {
+    "BookId": 59,
+    "Before": 0,
+    "After": 20,
+    "Skipped": false
+  },
+  {
+    "BookId": 60,
+    "Before": 0,
+    "After": 20,
+    "Skipped": false
+  },
+  {
+    "BookId": 61,
+    "Before": 0,
+    "After": 20,
+    "Skipped": false
+  },
+  {
+    "BookId": 62,
+    "Before": 0,
+    "After": 20,
+    "Skipped": false
+  },
+  {
+    "BookId": 63,
+    "Before": 0,
+    "After": 20,
+    "Skipped": false
+  },
+  {
+    "BookId": 64,
+    "Before": 0,
+    "After": 20,
+    "Skipped": false
+  },
+  {
+    "BookId": 65,
+    "Before": 0,
+    "After": 20,
+    "Skipped": false
+  }
+]
