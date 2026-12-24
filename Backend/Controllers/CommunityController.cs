@@ -38,11 +38,14 @@ public sealed class CommunityController(ApplicationDbContext db,ReviewService re
     public async Task<IActionResult> Save(int id,ReviewInput input){await reviews.SaveAsync(id,input.Rating,input.Content);return NoContent();}
     [Authorize,HttpGet("books/{id:int}/review")]
     [ProducesResponseType(typeof(OwnReviewResponse),200)]
-    public async Task<object> OwnReview(int id,[FromServices]CurrentActor actor)
+    public async Task<IActionResult> OwnReview(int id,[FromServices]CurrentActor actor)
     {
         var user=await actor.RequireUserAsync();
-        return await db.BookReviews.AsNoTracking().Where(x=>x.BookId==id&&x.UserId==user.Id)
-            .Select(x=>new {x.Id,x.Rating,x.Content,x.IsHidden,x.IsDeleted,x.CreatedAt,x.UpdatedAt}).SingleOrDefaultAsync()??throw new KeyNotFoundException();
+        var review=await db.BookReviews.AsNoTracking().Where(x=>x.BookId==id&&x.UserId==user.Id)
+            .Select(x=>new {x.Id,x.Rating,x.Content,x.IsHidden,x.IsDeleted,x.CreatedAt,x.UpdatedAt}).SingleOrDefaultAsync();
+        if(review is null)
+            return new ObjectResult(ApiProblem.Create(HttpContext,404)){StatusCode=404,ContentTypes={"application/problem+json"}};
+        return Ok(review);
     }
     [Authorize,HttpDelete("books/{id:int}/review")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
