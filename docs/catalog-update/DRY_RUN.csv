@@ -1,0 +1,58 @@
+﻿OldBookId,NewBookId,ProposedTitle,Action,Status,Dependencies,Blockers,MissingMetadata,ImageDownloaded
+1,,Cho tôi xin một vé đi tuổi thơ,UPDATE,READY,"{""CartItems"": 1, ""OrderItems"": 3}",,ISBN; Pages; PublishYear,True
+2,,Nhà giả kim,UPDATE,READY,{},,ISBN,True
+3,,Đắc nhân tâm,UPDATE,READY,{},,ISBN; Pages; PublishYear; PublisherName,True
+4,,Tâm lý học về tiền,UPDATE,READY,{},,ISBN,True
+5,,Rừng Na Uy,UPDATE,READY,{},,ISBN,True
+6,,Clean Code – Mã sạch và con đường trở thành lập trình viên giỏi,UPDATE,READY,{},,ISBN; Pages; PublishYear; PublisherName,True
+7,,Dế Mèn phiêu lưu ký,UPDATE,READY,"{""CartItems"": 1}",,ISBN,True
+8,,Mắt biếc,UPDATE,READY,{},,ISBN,True
+9,,Nhà quản trị hiệu quả,UPDATE,READY,{},,ISBN,True
+10,,Tôi thấy hoa vàng trên cỏ xanh,UPDATE,READY,{},,ISBN; Pages; PublishYear,True
+11,,Vừa nhắm mắt vừa mở cửa sổ (phiên bản màu đặc biệt có minh họa),INSERT_AND_ARCHIVE,BLOCKED,"{""OrderItems"": 1}",NEEDS_NEW_ID_AND_COMMERCIAL_DECISION: giữ nguyên tác phẩm cũ và FK; chưa cho phép tạo sách mới/giá/tồn,,True
+12,,Tuổi thơ dữ dội – Tập 1,INSERT_AND_ARCHIVE,BLOCKED,"{""BookReviews"": 1, ""OrderItems"": 1}",NEEDS_NEW_ID_AND_COMMERCIAL_DECISION: giữ nguyên tác phẩm cũ và FK; chưa cho phép tạo sách mới/giá/tồn,PublishYear,True
+13,,Chuyện con mèo dạy hải âu bay (ấn bản kỷ niệm 20 năm Nhã Nam),INSERT_AND_ARCHIVE,BLOCKED,"{""OrderItems"": 1}",NEEDS_NEW_ID_AND_COMMERCIAL_DECISION: giữ nguyên tác phẩm cũ và FK; chưa cho phép tạo sách mới/giá/tồn,ISBN; Pages; PublishYear,True
+14,,Hoàng tử bé (ấn bản kỷ niệm 20 năm Nhã Nam),INSERT_AND_ARCHIVE,BLOCKED,"{""BookReviews"": 2, ""CartItems"": 1, ""OrderItems"": 4, ""ReadingListItems"": 3}",NEEDS_NEW_ID_AND_COMMERCIAL_DECISION: giữ nguyên tác phẩm cũ và FK; chưa cho phép tạo sách mới/giá/tồn,ISBN; PublishYear; PublisherName,True
+15,,Không gia đình,UPDATE,READY,{},,PublishYear,True
+16,,7 thói quen hiệu quả,UPDATE,READY,{},,ISBN; PublishYear,True
+17,,"Atomic Habits – Thay đổi tí hon, hiệu quả bất ngờ",UPDATE,READY,{},,ISBN; Pages; PublishYear; PublisherName,True
+18,,"Làm ra làm, chơi ra chơi",UPDATE,READY,{},,ISBN; Pages; PublishYear; PublisherName,True
+19,,Tư duy nhanh và chậm (khổ nhỏ),UPDATE,READY,{},,ISBN,True
+20,,Khéo ăn nói sẽ có được thiên hạ,INSERT_AND_ARCHIVE,BLOCKED,"{""BookReviews"": 1, ""OrderItems"": 1}",NEEDS_NEW_ID_AND_COMMERCIAL_DECISION: giữ nguyên tác phẩm cũ và FK; chưa cho phép tạo sách mới/giá/tồn,ISBN; Pages; PublishYear,True
+21,,Đời ngắn đừng ngủ dài,UPDATE,READY,{},,ISBN,True
+22,,Dạy con làm giàu – Tập 1: Để không có tiền vẫn tạo ra tiền,UPDATE,READY,{},,,True
+23,,Từ tốt đến vĩ đại,UPDATE,READY,{},,,True
+24,,Chiến lược đại dương xanh,UPDATE,READY,{},,ISBN; Pages; PublishYear; PublisherName,True
+25,,Quốc gia khởi nghiệp,UPDATE,READY,{},,ISBN; PublishYear,True
+26,,Kinh tế học hài hước,UPDATE,BLOCKED,{},IMAGE_BLOCKED: HTTPError: HTTP Error 404: Not Found,ISBN; Pages; PublishYear; PublisherName,False
+27,,Khởi nghiệp tinh gọn,UPDATE,READY,{},,ISBN; Pages; PublishYear,True
+28,,"The Pragmatic Programmer: Your Journey to Mastery, 20th Anniversary Edition",UPDATE,READY,{},,,True
+29,,"Grokking Algorithms, Second Edition",INSERT_AND_ARCHIVE,BLOCKED,"{""BookReviews"": 1, ""OrderItems"": 1}",NEEDS_NEW_ID_AND_COMMERCIAL_DECISION: giữ nguyên tác phẩm cũ và FK; chưa cho phép tạo sách mới/giá/tồn,,True
+30,,Design Patterns: Elements of Reusable Object-Oriented Software,UPDATE,READY,{},,,True
+31,,Designing Data-Intensive Applications,UPDATE,READY,{},,,True
+32,,C# 14 and .NET 10 – Modern Cross-Platform Development Fundamentals,UPDATE,READY,{},,,True
+33,,"Python Crash Course, 3rd Edition",UPDATE,BLOCKED,{},IMAGE_BLOCKED: HTTPError: HTTP Error 403: Forbidden,,False
+34,,Harry Potter và Hòn đá phù thủy,INSERT_AND_ARCHIVE,BLOCKED,"{""BookReviews"": 1, ""OrderItems"": 1}",NEEDS_NEW_ID_AND_COMMERCIAL_DECISION: giữ nguyên tác phẩm cũ và FK; chưa cho phép tạo sách mới/giá/tồn,ISBN; Pages; PublishYear,True
+35,,Kính vạn hoa – Tập 1 (kỷ niệm 65 năm NXB Kim Đồng),UPDATE,READY,{},,PublishYear,True
+36,,Bạn có quen Pippi Tất Dài không?,UPDATE,READY,{},,,True
+37,,Charlie và nhà máy sôcôla,UPDATE,READY,{},,ISBN; Pages; PublishYear,True
+38,,Chú bé người gỗ Pinocchio (song ngữ Việt-Anh),UPDATE,READY,{},,PublishYear,True
+39,,Nhóc Nicolas,UPDATE,READY,{},,ISBN,True
+40,,Lược sử thời gian,INSERT_AND_ARCHIVE,BLOCKED,"{""BookReviews"": 1, ""OrderItems"": 1}",NEEDS_NEW_ID_AND_COMMERCIAL_DECISION: giữ nguyên tác phẩm cũ và FK; chưa cho phép tạo sách mới/giá/tồn,,True
+41,,Vũ trụ,UPDATE,READY,{},,ISBN; PublishYear; Pages,True
+42,,Sapiens – Lược sử loài người,UPDATE,READY,{},,ISBN; Pages; PublishYear; PublisherName,True
+43,,Gen – Lịch sử và tương lai của nhân loại,UPDATE,READY,{},,ISBN,True
+44,,Nguồn gốc các loài,UPDATE,BLOCKED,{},IMAGE_BLOCKED: URLError: <urlopen error [Errno 11001] getaddrinfo failed>,ISBN; Pages; PublishYear; PublisherName,False
+45,,Đời sống bí ẩn của cây,UPDATE,READY,{},,ISBN; Pages; PublishYear,True
+46,,English Grammar in Use Book with Answers (5th Edition),UPDATE,READY,{},,Pages; PublishYear,True
+47,,"English Vocabulary in Use Upper-Intermediate (4th Edition, with Answers and Enhanced eBook)",UPDATE,BLOCKED,{},IMAGE_BLOCKED: HTTPError: HTTP Error 404: Not Found,ISBN; Pages; PublishYear,False
+48,,The Official Cambridge Guide to IELTS,UPDATE,READY,{},,Pages,True
+49,,Minna no Nihongo Shokyu I (2nd Edition Main Text),UPDATE,READY,{},,,True
+50,,HSK Standard Course 1,UPDATE,READY,{},,,True
+51,,Tiếng Hàn tổng hợp dành cho người Việt Nam – Sơ cấp 1,UPDATE,READY,{},,ISBN; PublishYear,True
+52,,Nấu ăn gia đình,UPDATE,BLOCKED,{},IMAGE_BLOCKED: URLError: <urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1077)>,ISBN; Pages; PublishYear,False
+53,,Miếng ngon Hà Nội,UPDATE,READY,{},,ISBN,True
+54,,80 ngày ăn khắp thế giới,UPDATE,READY,{},,PublishYear,True
+55,,Vietnamese Food Any Day,UPDATE,READY,{},,,True
+56,,"Salt, Fat, Acid, Heat: Mastering the Elements of Good Cooking",UPDATE,BLOCKED,{},IMAGE_BLOCKED: URLError: <urlopen error [Errno 11001] getaddrinfo failed>,ISBN,False
+57,,The Wok: Recipes and Techniques,UPDATE,READY,{},,,True

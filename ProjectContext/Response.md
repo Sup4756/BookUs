@@ -3547,3 +3547,400 @@ Chi tiết thay đổi, ma trận 55 tiêu chí và hướng dẫn chạy nằm 
 VNPAY Sandbox thật và runtime AI chưa được nghiệm thu. Frontend hiện dùng session trong memory: restart yêu cầu đăng nhập lại; cần bổ sung phương án phiên khi triển khai nhiều instance.
 
 =>
+Hướng dẫn mình chạy giao diện lên test thử
+
+================================================================
+
+Bạn đang dùng Visual Studio thì chạy như sau:
+
+1. Mở solution D:\Homework\DotNet\BookUs\BookUs.slnx.
+2. Trong Solution Explorer, chuột phải vào Solution → Configure Startup Projects… hoặc Properties → Startup Project.
+3. Chọn Multiple startup projects, đặt:
+
+   | Project | Action |
+   |---|---|
+   | BookUs.Api | Start |
+   | BookUs.Frontend | Start |
+   | BookUs | None |
+   | BookUs.Core | None |
+
+4. Chọn profile https cho hai project nếu Visual Studio hiển thị lựa chọn profile, rồi bấm Ctrl + F5.
+5. Tự mở trình duyệt tại https://localhost:7486. Cấu hình hiện tại không tự mở browser, nên không thấy cửa sổ web xuất hiện cũng bình thường.
+6. Kiểm tra Backend tại https://localhost:7286/health. Nếu chạy đúng, trang trả về:
+
+   {"status":"ok"}
+
+Nếu gặp lỗi chứng chỉ HTTPS, mở Terminal và chạy một lần:
+
+dotnet dev-certs https --trust
+
+Chấp nhận hộp thoại xác nhận rồi chạy lại.
+
+Bạn có thể thử theo thứ tự: catalog → đăng ký/đăng nhập → giỏ hàng → xác nhận thay đổi nếu có → checkout COD → xem đơn và ETA. Tài khoản cũ tiếp tục dùng được vì Backend giữ database hiện tại.
+
+Nếu giao diện báo dịch vụ chưa sẵn sàng, xem cửa sổ chạy BookUs.Api trước; cấu hình riêng Backend/appsettings.Local.json hiện đã có trên máy bạn.
+
+Các thao tác tạo/hủy đơn sẽ lưu vào database đang cấu hình. VNPAY thật và AI vẫn chưa được nghiệm thu trong lượt tích hợp này.
+
+=> Mình đã đăng ký thành công VNPAY Sandbox và nhận được đầy đủ thông tin kết nối.
+
+Thông tin mới:
+
+- TmnCode: E1I886RM
+- Payment URL: https://sandbox.vnpaytest.vn/paymentv2/vpcpay.html
+- IPN URL đã đăng ký: https://footprint-shorty-drove.ngrok-free.dev/api/payments/vnpay/ipn
+- Return URL dự kiến: https://localhost:7486/Orders/PaymentReturn
+- HashSecret: mình sẽ tự nhập.
+
+Hãy:
+
+1. Kiểm tra implementation VNPAY hiện tại và xác định chính xác các biến cấu hình cần thiết.
+2. Chuẩn bị file cấu hình local đã được Git ignore để mình tự nhập HashSecret.
+3. Kiểm tra sự tương thích với Payment URL và tài liệu Sandbox mới.
+4. Chuẩn bị database kiểm thử riêng, không sử dụng database chính để thử nghiệm giao dịch.
+5. Chuẩn bị cấu hình ngrok chỉ cho phép GET /api/payments/vnpay/ipn, chặn tất cả endpoint khác từ Internet.
+6. Hướng dẫn mình khởi chạy Backend, Frontend và ngrok.
+7. Chuẩn bị checklist nghiệm thu giao dịch Sandbox thật.
+
+Không viết lại integration VNPAY khi chưa xác định lỗi thực tế.
+
+Không sửa AI, không làm lại giao diện, không commit/push thông tin bí mật và không công khai toàn bộ Backend.
+
+Tài liệu VNPAY được cung cấp trong email:
+https://sandbox.vnpaytest.vn/apis/docs/gioi-thieu/
+
+Chưa thực hiện giao dịch cho đến khi mình nhập HashSecret và xác nhận cấu hình.
+
+
+=======================================================================================================
+Đã chuẩn bị xong, **chưa mở ngrok hoặc thực hiện giao dịch**.
+
+- Sửa nhỏ URL đang hardcode thành `Vnpay:PaymentUrl`; giữ nguyên nghiệp vụ IPN, chữ ký, retry và thanh toán.
+- Tạo DB riêng **`BookUs_VnpaySandbox_20261222_222428`**, có hai sách và tài khoản thử nghiệm, **0 đơn/0 giao dịch**.
+- Database chính giữ nguyên, đã đối chiếu **42 bảng**.
+- Đạt **229/229 regression** và **25/25 kiểm tra chuẩn bị**.
+- Không sửa AI/UI, không commit/push.
+
+Bạn thực hiện tiếp như sau:
+
+1. Mở file cấu hình local (/D:/Homework/DotNet/BookUs/artifacts/vnpay-sandbox-20261222/appsettings.Local.json), điền **`Vnpay.HashSecret`**. File đã được Git ignore. Tài khoản test nằm trong `SandboxCustomer`.
+2. Kiểm tra cấu hình:
+   ```
+   powershell -File scripts/Start-VnpaySandbox.ps1 -Mode Check
+
+   ```
+3. **Sau khi bạn xác nhận cấu hình đúng**, chạy mỗi lệnh trong một terminal riêng tại root repo:
+   ```
+   powershell -File scripts/Start-VnpaySandbox.ps1 -Mode Backend -ConfigurationConfirmed
+
+   ```
+   ```
+   powershell -File scripts/Start-VnpaySandbox.ps1 -Mode Frontend
+
+   ```
+   ```
+   powershell -File scripts/Start-VnpaySandbox.ps1 -Mode Ngrok -ConfigurationConfirmed
+
+   ```
+   Backend Sandbox dùng **7296**, giao diện tại [**https://localhost:7486**](https://localhost:7486). Lần thử này dùng launcher trên để chọn đúng DB riêng.
+4. Trước khi thanh toán, kiểm tra tunnel:
+   ```
+   python Tests/vnpay_public_boundary.py --confirm-tunnel
+
+   ```
+
+Policy được cấu hình chỉ cho **GET đúng đường IPN qua HTTPS**, chặn endpoint khác. **Enforcement trên Internet chưa được kiểm chứng** vì tunnel chưa mở; probe thất bại thì dừng ngrok, chưa thanh toán.
+
+
+
+Chi tiết cấu hình, đối chiếu tài liệu và checklist nghiệm thu nằm trong VNPAY_SANDBOX_RUNBOOK.md (/D:/Homework/DotNet/BookUs/docs/VNPAY_SANDBOX_RUNBOOK.md).
+```
+• Blocked by hook
+  └ [impeccable@1] Findings marked attribution unknown may predate this session; do not treat them as regressions or broaden the task to chase them.
+
+    [impeccable@1] Design hook findings requiring review across 2 files (5 issue(s)):
+    artifacts/vnpay-sandbox-20261222/pay.html (2 issue(s)):
+    - L1428 [low-contrast] [attribution unknown] Low contrast text. Text does not meet WCAG AA contrast requirements (4.5:1 for body, 3:1 for large text). Increase the contrast between text and background.
+    - [flat-type-hierarchy] [attribution unknown] Flat type hierarchy. Dominant heading and body roles are separated by less than 1.25× at every step, leaving the size hierarchy flat. Add at least one stronger size step.
+    artifacts/vnpay-sandbox-20261222/intro.html (3 issue(s)):
+    - L348 [low-contrast] [attribution unknown] Low contrast text.
+    - [flat-type-hierarchy] [attribution unknown] Flat type hierarchy.
+    - [skipped-heading] [attribution unknown] Skipped heading level. Heading levels should not skip (e.g. h1 then h3 with no h2). Screen readers use heading hierarchy for navigation. Skipping levels breaks the document outline.
+
+    Triage per the session policy: fix real problems; persist confident false-positive or sanctioned-exception ignores via `impeccable hooks ignore-value` and disclose them in your reply; unsure, leave it with a reason.
+Request denied for codex to run $rulesByFile = @{ ...
+
+```
+
+Đã rà đủ 5 cảnh báo: chúng thuộc **tài liệu VNPAY gốc**, ngoài giao diện BookUs. Không sửa HTML; chưa suppress nên các cảnh báo vẫn giữ nguyên.
+
+
+
+Bạn có cho phép thêm **5 ngoại lệ theo đúng rule/file**, chỉ áp dụng cho `pay.html` và `intro.html` không?
+
+
+
+Bộ duyệt tự động đã từ chối ghi ngoại lệ vì yêu cầu bạn cho phép riêng việc thay đổi cấu hình Impeccable. Hiện chưa có thay đổi cấu hình nào.
+
+
+=>
+Mình đã thực hiện giao dịch VNPAY Sandbox thực tế bằng môi trường Sandbox riêng.
+
+Kết quả:
+- Public boundary checks: 13/13 PASS.
+- Unsigned IPN bị từ chối với mã 97.
+- Sau thanh toán, VNPAY redirect về BookUs thành công.
+- Trang PaymentReturn hiện hiển thị trạng thái "Đã thanh toán".
+- Ngrok đang hoạt động và trỏ đúng Backend Sandbox port 7296.
+
+Hãy thực hiện hai nhóm công việc sau:
+
+## A. Nghiệm thu giao dịch VNPAY Sandbox
+
+- Kiểm tra database Sandbox, log Backend, thông tin giao dịch và bằng chứng IPN thực tế vừa nhận.
+- Xác minh chữ ký, mã giao dịch, số tiền, mã đơn hàng, trạng thái thanh toán và tính nhất quán dữ liệu.
+- Xác minh trạng thái thanh toán được cập nhật bởi IPN hợp lệ từ VNPAY, không phải chỉ dựa vào ReturnUrl.
+- Đối chiếu các tiêu chí VNPAY còn PARTIAL/BLOCKED trong ma trận danh sách đăng ký chức năng.
+- Chỉ nâng trạng thái tiêu chí khi có đủ bằng chứng.
+- Lưu kết quả nghiệm thu vào tài liệu hiện có hoặc báo cáo riêng.
+
+## B. Thiết kế lại giao diện PaymentReturn
+
+Giao diện hiện tại quá sơ sài, mang tính debug, mã đơn hàng bị xuống dòng bất hợp lý và có nhiều thông báo kỹ thuật không phù hợp với khách hàng.
+
+Hãy trực tiếp cải thiện giao diện tại route `/Orders/PaymentReturn` trong project Frontend độc lập.
+
+Yêu cầu:
+
+- Giữ nguyên design language, màu sắc, typography, header/footer và các thành phần giao diện hiện tại của BookUs.
+- Thiết kế thẻ kết quả thanh toán hiện đại, rõ ràng, responsive.
+- Có icon, tiêu đề và thông báo phù hợp với từng trạng thái:
+  - Thanh toán thành công.
+  - Thanh toán thất bại.
+  - Thanh toán bị hủy.
+  - Đang chờ xác nhận thanh toán.
+  - Không thể truy xuất thông tin giao dịch.
+- Hiển thị mã đơn hàng, phương thức thanh toán, tổng số tiền, thời gian và trạng thái nếu API hiện tại cung cấp.
+- Khắc phục tình trạng mã đơn hàng bị ngắt dòng thiếu thẩm mỹ.
+- Có nút xem chi tiết đơn hàng, tiếp tục mua sắm và thử lại thanh toán khi nghiệp vụ cho phép.
+- Đối với trạng thái đang chờ IPN, có cơ chế kiểm tra lại trạng thái thông qua API đã xác thực, với giới hạn số lần/thời gian hợp lý.
+- Không hiển thị các thông báo debug hoặc thuật ngữ kỹ thuật không cần thiết cho khách hàng.
+- Không hardcode dữ liệu giao dịch hoặc trạng thái thành công.
+
+## Ràng buộc
+
+- Không thay đổi giao diện toàn bộ website, chỉ cải thiện trang kết quả thanh toán và các thành phần trực tiếp liên quan.
+- Tuyệt đối không sửa phần AI/NodeTrail của thành viên còn lại.
+- Giữ nguyên kiến trúc Frontend → API → Backend → Database.
+- Không thay đổi nghiệp vụ thanh toán đang hoạt động chỉ để phục vụ giao diện.
+- Không làm suy yếu JWT, phân quyền, xác minh chữ ký VNPAY, IPN hoặc ngrok traffic policy.
+- ReturnUrl không được tự quyết định trạng thái đã thanh toán.
+- Không làm lộ HashSecret, token hoặc thông tin cấu hình riêng.
+- Không thay đổi database chính.
+- Không sửa các file HTML tài liệu VNPAY gốc chỉ để xử lý cảnh báo design hook.
+- Không tự commit/push.
+
+## Nghiệm thu
+
+- Build và chạy kiểm thử liên quan.
+- Kiểm tra trực quan giao diện trên desktop và mobile.
+- Kiểm tra việc hiển thị các trạng thái thanh toán.
+- Chạy lại regression tests liên quan đến VNPAY.
+- Giữ lại bằng chứng giao dịch Sandbox đã thực hiện.
+- Báo cáo các file đã thay đổi, kết quả kiểm thử, ma trận tiêu chí cập nhật và những vấn đề còn tồn đọng.
+
+Hãy trực tiếp thực hiện, không chỉ dừng lại ở việc lập kế hoạch hoặc đề xuất giao diện.
+
+===================================
+Đã hoàn thành audit và cải thiện riêng PaymentReturn.
+
+- Giao dịch 65.000đ, mã 15777972, được lưu Succeeded/Paid; tổng tiền, snapshot và tồn kho khớp.
+- UI có đủ năm trạng thái, mã đơn không bị ngắt dòng, nút chi tiết/mua tiếp/thử lại đúng điều kiện.
+- Polling qua API đã xác thực: tối đa 6 GET trong 35 giây, không tự retry thanh toán.
+- Ma trận hiện tại: 53 PASS, 2 PARTIAL. Hai mục VNPAY còn PARTIAL vì không còn raw callback để kiểm lại chữ ký lịch sử và chưa có bằng chứng fail/cancel qua merchant thật.
+
+Kiểm tra đạt: 229 regression, 49 API smoke, 32 remediation, 24 kiểm tra PaymentReturn và 13 public-boundary checks. Đã kiểm tra trực quan năm trạng thái ở 1440/390/320px.
+
+Để xem UI mới, Ctrl+C terminal Frontend, rồi chạy lại:
+
+powershell -File scripts/Start-VnpaySandbox.ps1 -Mode Frontend
+
+Giữ Backend và ngrok đang chạy. Có thể cần đăng nhập lại bằng tài khoản đã đặt đơn.
+
+Danh sách file thay đổi, bằng chứng và ma trận đủ 55 tiêu chí nằm trong VNPAY_SANDBOX_ACCEPTANCE.md (/D:/Homework/DotNet/BookUs/docs/VNPAY_SANDBOX_ACCEPTANCE.md).
+
+Không sửa AI, nghiệp vụ thanh toán, policy ngrok hoặc dữ liệu chính; không tạo giao dịch thật mới và chưa commit/push.
+
+=>
+Hãy cải thiện quy trình khởi động môi trường VNPAY Sandbox
+để mình không phải mở 4 terminal và chạy từng lệnh thủ công.
+
+Tận dụng scripts/Start-VnpaySandbox.ps1 hiện có,
+không viết lại toàn bộ launcher nếu không cần thiết.
+
+Yêu cầu:
+- Bổ sung chế độ -Mode All để tự động khởi động Backend,
+  Frontend và ngrok đúng thứ tự.
+- Kiểm tra cấu hình, database Sandbox và port trước khi chạy.
+- Chờ từng service sẵn sàng thay vì sleep cố định.
+- Tự động chạy 13 public boundary checks hiện có.
+- Chỉ mở trình duyệt tại https://localhost:7486 nếu tất cả
+  kiểm tra đều PASS.
+- Nếu thất bại, báo rõ nguyên nhân và dừng các tiến trình
+  do launcher vừa khởi tạo.
+- Lưu log riêng cho từng service để tiện debug và nghiệm thu.
+- Bổ sung chế độ Stop để dừng đúng các tiến trình Sandbox,
+  không ảnh hưởng các tiến trình khác.
+- Tạo Start-Sandbox.bat và Stop-Sandbox.bat tại root repo
+  để mình có thể nhấp đúp sử dụng.
+- Giữ nguyên cấu hình bảo mật ngrok, JWT, HTTPS và IPN.
+- Không làm lộ secrets trong log hoặc source control.
+- Không thay đổi database chính, nghiệp vụ thanh toán,
+  UI hoặc AI/NodeTrail.
+- Cập nhật VNPAY_SANDBOX_RUNBOOK.md.
+- Kiểm thử launcher, không tự thực hiện giao dịch.
+- Không commit/push.
+
+Ngoài việc cải thiện launcher VNPAY Sandbox, hãy thực hiện
+audit toàn bộ cấu trúc thư mục và kiến trúc hiện tại của BookUs.
+
+Mục tiêu là đánh giá khả năng bảo trì, tính độc lập giữa
+Frontend/Backend và mức độ sẵn sàng cho Docker, CI/CD, AWS.
+
+1. Rà soát cấu trúc hiện tại
+- Đọc toàn bộ cấu trúc repository, solution và các project.
+- Vẽ directory tree hiện tại, bỏ qua thư mục build/cache.
+- Giải thích vai trò và trách nhiệm của từng project/thư mục.
+- Kiểm tra project references và hướng phụ thuộc.
+- Xác minh Frontend chỉ giao tiếp với Backend qua API,
+  không truy cập trực tiếp database hoặc service nghiệp vụ.
+- Kiểm tra BookUs.Core và project Razor cũ: thành phần nào
+  còn được sử dụng, thành phần nào là legacy.
+- Phát hiện code trùng lặp, dead code, file dư thừa,
+  cấu hình hardcode và đường dẫn tuyệt đối.
+- Kiểm tra mức độ nhất quán trong cách đặt tên và tổ chức file.
+
+2. Rà soát configuration và security
+- Phân biệt cấu hình Development, Sandbox và Production.
+- Kiểm tra cách quản lý environment variables, secrets,
+  connection strings, JWT và VNPAY.
+- Kiểm tra .gitignore, artifacts, logs, test data, backup,
+  build outputs và các file không nên đưa lên GitHub.
+- Xác minh khả năng chạy trên máy khác mà không phụ thuộc
+  đường dẫn D:/ hoặc cấu hình cá nhân.
+
+3. Deployment readiness
+- Đánh giá khả năng build/publish độc lập Frontend và Backend.
+- Đánh giá khả năng chạy trên Linux container.
+- Kiểm tra session, Data Protection, file storage,
+  database migrations và health checks.
+- Xác định các trở ngại khi triển khai Docker Compose,
+  GitHub Actions và AWS.
+- Đánh giá các dependency của AI/NodeTrail ở mức kiến trúc
+  và deployment, tuyệt đối không sửa implementation AI.
+
+4. Đề xuất cấu trúc mục tiêu
+- Vẽ directory tree đề xuất.
+- Giải thích sự khác biệt giữa hiện tại và đề xuất.
+- Phân loại từng thay đổi:
+  P0: Bắt buộc sửa trước khi tiếp tục.
+  P1: Cần sửa trước khi Docker/deploy.
+  P2: Cải thiện khả năng bảo trì.
+  P3: Không cần thiết trong phạm vi đồ án.
+- Nêu rõ lợi ích, rủi ro và các dependency bị ảnh hưởng.
+- Ưu tiên tái sử dụng kiến trúc hiện có, tránh overengineering.
+
+5. Ràng buộc
+- Đây là audit, chưa thực hiện tái cấu trúc repository.
+- Riêng launcher Sandbox được phép triển khai theo yêu cầu
+  trước đó, nếu không ảnh hưởng kiến trúc hiện tại.
+- Không tự ý di chuyển, đổi tên hoặc xóa file/project.
+- Không sửa UI, AI/NodeTrail hoặc nghiệp vụ đang hoạt động.
+- Không thay đổi database chính.
+- Không triển khai Docker, CI/CD hoặc AWS ngay trong lượt này.
+- Không commit/push.
+- Mọi kết luận phải dựa trên source code và cấu hình thực tế,
+  không chỉ dựa trên các báo cáo audit cũ.
+
+6. Kết quả bàn giao
+Tạo docs/REPOSITORY_STRUCTURE_AUDIT.md bao gồm:
+- Directory tree hiện tại.
+- Sơ đồ kiến trúc và dependency hiện tại.
+- Directory tree đề xuất.
+- Danh sách vấn đề kèm bằng chứng từ source code.
+- Đánh giá deployment readiness.
+- Kế hoạch tái cấu trúc theo từng bước.
+- Danh sách những phần nên giữ nguyên.
+- Kết luận có thực sự cần tái cấu trúc hay không.
+
+Chờ mình duyệt báo cáo trước khi thực hiện refactor.
+
+================================================
+
+Đã hoàn thành. Giờ bạn chỉ cần:
+
+- Nhấp đúp Start-Sandbox.bat (/D:/Homework/DotNet/BookUs/Start-Sandbox.bat): tự chạy Backend → Frontend → ngrok, kiểm tra 13/13, rồi mới mở trình duyệt.
+- Nhấp đúp Stop-Sandbox.bat (/D:/Homework/DotNet/BookUs/Stop-Sandbox.bat): chỉ dừng các process được launcher ghi nhận.
+
+Đã kiểm thử hai file bat, 26/26 preparation checks, 11/11 lifecycle checks, port conflict và cleanup khi startup lỗi. Database chính, giao dịch Sandbox cũ, UI và AI giữ nguyên. Môi trường hiện đã dừng sau kiểm thử; chưa commit/push.
+
+Tài liệu bàn giao:
+
+- Hướng dẫn Sandbox cập nhật (/D:/Homework/DotNet/BookUs/docs/VNPAY_SANDBOX_RUNBOOK.md)
+- Audit cấu trúc và deployment readiness (/D:/Homework/DotNet/BookUs/docs/REPOSITORY_STRUCTURE_AUDIT.md)
+
+Kết luận audit: không cần viết lại hoặc tái cấu trúc lớn; ưu tiên configuration, TLS, persistence và môi trường test trước Docker/deploy.
+
+Chưa refactor, chờ bạn duyệt báo cáo. Điểm đáng lưu ý: session và liên kết giỏ guest hiện nằm trong memory Frontend, nên không được bảo toàn qua restart.
+
+
+=> Hiện tại khi chạy BookUs, mình thấy catalog chỉ có hai quyển
+sách mẫu mang tiêu đề Sandbox thay vì dữ liệu sách của nhóm.
+
+Hãy xác minh:
+
+1. Database thực tế đang được sử dụng khi chạy bằng
+   Visual Studio và Start-Sandbox.bat.
+2. Database chính của nhóm còn nguyên dữ liệu hay không.
+3. Kiểm tra số lượng sách và các bảng nghiệp vụ bằng
+   truy vấn read-only để phân biệt database chính và Sandbox.
+4. Kiểm tra cấu hình Sandbox có vô tình ghi đè hoặc ảnh
+   hưởng đến cấu hình chạy thông thường hay không.
+
+Mục tiêu:
+- Chạy Visual Studio: sử dụng database chính của nhóm.
+- Chạy Start-Sandbox.bat: sử dụng database Sandbox riêng.
+- Không chuyển, reset, seed hoặc ghi đè bất kỳ database nào.
+- Nếu cấu hình sai, báo cáo và chờ mình duyệt trước khi sửa.
+
+Sau khi xác nhận mọi thứ đúng, rà soát Git và tạo local
+commit checkpoint cho toàn bộ phần tích hợp ổn định hiện tại.
+
+Kiểm tra kỹ branch và file stage; không commit secrets,
+artifacts, backup hoặc các thay đổi ngoài phạm vi.
+Không sửa AI, UI, nghiệp vụ. Không push.
+
+=============================================
+
+Database chính vẫn nguyên dữ liệu; cấu hình hai chế độ đang tách đúng.
+
+| Chế độ | Backend | Database | Sách | Đơn / giao dịch |
+|---|---|---|---:|---:|
+| Chạy thường theo profile Visual Studio | 7286 | BookUs_Demo | 57 | 13 / 8 |
+| Start-Sandbox.bat | 7296 | BookUs_VnpaySandbox_20261222_222428 | 2 | 1 / 1 |
+
+Catalog chính trả 56 sách công khai, một sách đang bị ẩn. Fingerprint dữ liệu và schema 42 bảng DB chính không thay đổi. Cấu hình local cũng giữ nguyên, không bị Sandbox ghi đè.
+
+Hai chế độ cùng mở Frontend tại https://localhost:7486, nên dễ xem nhầm phiên Sandbox. Để xem sách của nhóm:
+
+1. Chạy Stop-Sandbox.bat.
+2. Trong Visual Studio, chọn startup BookUs.Api + BookUs.Frontend, profile https.
+3. F5 và tải lại trang /Books.
+
+Đã tạo checkpoint local 05e98b4 trên master, gồm 25 file đã rà soát; chưa push. Secrets, artifacts, backup và AI không nằm trong commit. Hai thay đổi riêng ở BookUs.csproj và ProjectContext/Response.md vẫn được giữ ngoài commit.
+
+Chi tiết: DATABASE_ROUTING_VERIFICATION.md (/D:/Homework/DotNet/BookUs/docs/DATABASE_ROUTING_VERIFICATION.md).
+
+Đã kiểm tra runtime theo cấu hình tương đương Visual Studio và launcher Sandbox thật, đạt 13/13 boundary checks. Không thay đổi database; không chạy lại toàn bộ regression suite trong lượt này.
+
+=>

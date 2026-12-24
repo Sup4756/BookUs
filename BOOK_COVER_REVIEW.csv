@@ -1,0 +1,58 @@
+﻿BookId,Title,Author,ISBN,Publisher,CurrentCoverPath,CoverStatus
+1,Cho tôi xin một vé đi tuổi thơ,Nguyễn Nhật Ánh,,NXB Trẻ,/images/books/ve-di-tuoi-tho.jpg,SuspectedWrong
+2,Nhà giả kim,Paulo Coelho,,NXB Hội Nhà Văn,/images/books/nha-gia-kim.jpg,SuspectedWrong
+3,Đắc nhân tâm,Dale Carnegie,,NXB Tổng hợp TP.HCM,/images/books/dac-nhan-tam.jpg,SuspectedWrong
+4,Tâm lý học về tiền,Morgan Housel,,NXB Lao Động,/images/books/tam-ly-hoc-ve-tien.jpg,SuspectedWrong
+5,Rừng Na Uy,Haruki Murakami,,NXB Hội Nhà Văn,/images/books/rung-na-uy.jpg,SuspectedWrong
+6,Clean Code,Robert C. Martin,,NXB Lao Động,/images/books/clean-code.jpg,SuspectedWrong
+7,Dế Mèn phiêu lưu ký,Tô Hoài,9786041234567,NXB Kim Đồng,/images/books/de-men-phieu-luu-ky.jpg,SuspectedWrong
+8,Mắt biếc,Nguyễn Nhật Ánh,,NXB Trẻ,/images/books/mat-biec.jpg,SuspectedWrong
+9,Quản trị bằng mục tiêu (bản cũ),Morgan Housel,,NXB Lao Động,/images/books/default.jpg,Placeholder
+10,Bản đồ của những mùa mưa,An Nhiên,9786049900013,BookUs Demo A,/images/books/demo-0001.webp,Placeholder
+11,Ngày mai bên cửa sổ,Bảo Châu,9786049900020,BookUs Demo B,/images/books/demo-0002.webp,Placeholder
+12,Thư gửi một thành phố,Cao Minh,9786049900037,BookUs Demo C,/images/books/demo-0003.webp,Placeholder
+13,Con đường qua vườn cũ,Diệu Linh,9786049900044,BookUs Demo D,/images/books/demo-0004.webp,Placeholder
+14,Khoảng trời sau trang sách,Gia Huy,9786049900051,BookUs Demo E,/images/books/demo-0005.webp,Placeholder
+15,Những câu chuyện bên bờ sông,Hà My,9786049900068,BookUs Demo F,/images/books/demo-0006.webp,Placeholder
+16,Đi tìm điều đáng tin,Khánh Duy,9786049900075,BookUs Demo A,/images/books/demo-0007.webp,Placeholder
+17,Thói quen của người học,Lan Phương,9786049900082,BookUs Demo B,/images/books/demo-0008.webp,Placeholder
+18,Một giờ mỗi ngày,Minh Anh,9786049900099,BookUs Demo C,/images/books/demo-0009.webp,Placeholder
+19,Sống chậm giữa phố đông,Ngọc Quân,9786049900105,BookUs Demo D,/images/books/demo-0010.webp,Placeholder
+20,Kỹ năng đặt câu hỏi,Phương Thảo,9786049900112,BookUs Demo E,/images/books/demo-0011.webp,Placeholder
+21,Lắng nghe để hiểu nhau,Thanh Tùng,9786049900129,BookUs Demo F,/images/books/demo-0012.webp,Placeholder
+22,Ghi chép về dòng tiền,An Nhiên,9786049900136,BookUs Demo A,/images/books/demo-0013.webp,Placeholder
+23,Bắt đầu với ngân sách,Bảo Châu,9786049900143,BookUs Demo B,/images/books/demo-0014.webp,Placeholder
+24,Kinh tế trong đời sống,Cao Minh,9786049900150,BookUs Demo C,/images/books/demo-0015.webp,Placeholder
+25,Những lựa chọn nhỏ,Diệu Linh,9786049900167,BookUs Demo D,/images/books/demo-0016.webp,Placeholder
+26,Hiểu giá trị lao động,Gia Huy,9786049900174,BookUs Demo E,/images/books/demo-0017.webp,Placeholder
+27,Quản lý chi tiêu gia đình,Hà My,9786049900181,BookUs Demo F,/images/books/demo-0018.webp,Placeholder
+28,Cửa sổ vào lập trình,Khánh Duy,9786049900198,BookUs Demo A,/images/books/demo-0019.webp,Placeholder
+29,Mẫu hình trong mã nguồn,Lan Phương,9786049900204,BookUs Demo B,/images/books/demo-0020.webp,Placeholder
+30,Dữ liệu quanh ta,Minh Anh,9786049900211,BookUs Demo C,/images/books/demo-0021.webp,Placeholder
+31,Thiết kế cho người dùng,Ngọc Quân,9786049900228,BookUs Demo D,/images/books/demo-0022.webp,Placeholder
+32,Hành trình của một sản phẩm,Phương Thảo,9786049900235,BookUs Demo E,/images/books/demo-0023.webp,Placeholder
+33,Làm quen với an toàn số,Thanh Tùng,9786049900242,BookUs Demo F,/images/books/demo-0024.webp,Placeholder
+34,Khu vườn của bé,An Nhiên,9786049900259,BookUs Demo A,/images/books/demo-0025.webp,Placeholder
+35,Trái đất kể chuyện,Bảo Châu,9786049900266,BookUs Demo B,/images/books/demo-0026.webp,Placeholder
+36,Cuộc phiêu lưu của hạt mầm,Cao Minh,9786049900273,BookUs Demo C,/images/books/demo-0027.webp,Placeholder
+37,Những người bạn trên mây,Diệu Linh,9786049900280,BookUs Demo D,/images/books/demo-0028.webp,Placeholder
+38,Em hỏi vì sao,Gia Huy,9786049900297,BookUs Demo E,/images/books/demo-0029.webp,Placeholder
+39,Một ngày ở thư viện,Hà My,9786049900303,BookUs Demo F,/images/books/demo-0030.webp,Placeholder
+40,Khám phá bầu trời,Khánh Duy,9786049900310,BookUs Demo A,/images/books/demo-0031.webp,Placeholder
+41,Nhật ký của nhà quan sát,Lan Phương,9786049900327,BookUs Demo B,/images/books/demo-0032.webp,Placeholder
+42,Câu chuyện về đại dương,Minh Anh,9786049900334,BookUs Demo C,/images/books/demo-0033.webp,Placeholder
+43,Những phát minh gần gũi,Ngọc Quân,9786049900341,BookUs Demo D,/images/books/demo-0034.webp,Placeholder
+44,Khoa học trong căn bếp,Phương Thảo,9786049900358,BookUs Demo E,/images/books/demo-0035.webp,Placeholder
+45,Đi dọc hành tinh xanh,Thanh Tùng,9786049900365,BookUs Demo F,/images/books/demo-0036.webp,Placeholder
+46,Bước đầu học ngoại ngữ,An Nhiên,9786049900372,BookUs Demo A,/images/books/demo-0037.webp,Placeholder
+47,Từ vựng trong đời sống,Bảo Châu,9786049900389,BookUs Demo B,/images/books/demo-0038.webp,Placeholder
+48,Đọc hiểu mỗi ngày,Cao Minh,9786049900396,BookUs Demo C,/images/books/demo-0039.webp,Placeholder
+49,Viết câu chuyện của mình,Diệu Linh,9786049900402,BookUs Demo D,/images/books/demo-0040.webp,Placeholder
+50,Nói rõ và lắng nghe,Gia Huy,9786049900419,BookUs Demo E,/images/books/demo-0041.webp,Placeholder
+51,Ngôn ngữ và văn hóa,Hà My,9786049900426,BookUs Demo F,/images/books/demo-0042.webp,Placeholder
+52,Bếp nhà mùa nắng,Khánh Duy,9786049900433,BookUs Demo A,/images/books/demo-0043.webp,Placeholder
+53,Món ăn từ khu vườn,Lan Phương,9786049900440,BookUs Demo B,/images/books/demo-0044.webp,Placeholder
+54,Hành trình nấu ăn,Minh Anh,9786049900457,BookUs Demo C,/images/books/demo-0045.webp,Placeholder
+55,Bàn ăn cuối tuần,Ngọc Quân,9786049900464,BookUs Demo D,/images/books/demo-0046.webp,Placeholder
+56,Công thức từ quê nhà,Phương Thảo,9786049900471,BookUs Demo E,/images/books/demo-0047.webp,Placeholder
+57,Chuyện nhỏ trong căn bếp,Thanh Tùng,9786049900488,BookUs Demo F,/images/books/demo-0048.webp,Placeholder

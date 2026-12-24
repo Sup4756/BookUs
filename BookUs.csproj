@@ -37,4 +37,8 @@
     <None Remove="artifacts/**" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Folder Include="ProjectContext\VNPAY\" />
+  </ItemGroup>
+
 </Project>
