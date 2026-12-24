@@ -4,9 +4,13 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.Extensions.Options;
 using System.Security.Claims;
 using System.Text.Encodings.Web;
+using Microsoft.AspNetCore.HttpOverrides;
+using System.Net;
 
 var builder=WebApplication.CreateBuilder(args);
 builder.Configuration.AddJsonFile("appsettings.Local.json",true).AddEnvironmentVariables().AddCommandLine(args);
+if(builder.Configuration["ReverseProxy:KnownProxy"] is string proxy)
+    builder.Services.Configure<ForwardedHeadersOptions>(o=>{o.ForwardedHeaders=ForwardedHeaders.XForwardedFor|ForwardedHeaders.XForwardedProto;o.KnownProxies.Add(IPAddress.Parse(proxy));});
 builder.Services.AddHttpContextAccessor();builder.Services.AddMemoryCache();builder.Services.AddSingleton<VisitorStore>();
 builder.Services.AddAntiforgery(o=>{o.Cookie.Name="BookUs.Frontend.Antiforgery";o.Cookie.SecurePolicy=CookieSecurePolicy.Always;});
 builder.Services.Configure<Microsoft.AspNetCore.Mvc.MvcOptions>(o=>o.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes=true);
@@ -33,6 +37,7 @@ builder.Services.AddRazorPages(o=>
     o.Conventions.AuthorizeFolder("/Admin/Orders","OrdersArea");o.Conventions.AuthorizeFolder("/Moderation","Report.ReadQueue");
 }).AddCookieTempDataProvider(o=>{o.Cookie.Name="BookUs.Frontend.TempData";o.Cookie.SecurePolicy=CookieSecurePolicy.Always;});
 var app=builder.Build();
+app.UseForwardedHeaders();
 app.Use(async(context,next)=>
 {
     try{await next();}
@@ -43,7 +48,8 @@ app.Use(async(context,next)=>
     await context.Response.WriteAsync("<!doctype html><html lang='vi'><meta charset='utf-8'><link rel='stylesheet' href='/css/ui.css'><main class='ui-panel'><h1>"+System.Net.WebUtility.HtmlEncode(fault?.UserMessage??"Dịch vụ hiện chưa sẵn sàng.")+"</h1><p>"+System.Net.WebUtility.HtmlEncode(fault?.Code??"service_unavailable")+"</p><a href='/Cart'>Xem lại giỏ</a> · <a href='/Account/Login'>Đăng nhập</a> · <a href='/Books'>Danh mục</a></main></html>");
     }
 });
-app.UseHttpsRedirection();app.UseStaticFiles();app.UseRouting();app.UseMiddleware<SessionMiddleware>();app.UseAuthentication();app.UseAuthorization();app.MapRazorPages();app.MapGet("/health",()=>new{status="ok"});app.Run();
+app.UseWhen(ctx=>ctx.Request.Path!="/health"&&ctx.Request.Path!="/version",branch=>branch.UseHttpsRedirection());
+app.UseStaticFiles();app.UseRouting();app.UseMiddleware<SessionMiddleware>();app.UseAuthentication();app.UseAuthorization();app.MapRazorPages();app.MapGet("/health",()=>new{status="ok"});app.MapGet("/version",()=>new{revision=builder.Configuration["Build:Revision"]??"local"});app.Run();
 
 public sealed class FrontendAuthentication(IOptionsMonitor<AuthenticationSchemeOptions> options,ILoggerFactory logger,UrlEncoder encoder):AuthenticationHandler<AuthenticationSchemeOptions>(options,logger,encoder)
 {
@@ -51,3 +57,5 @@ public sealed class FrontendAuthentication(IOptionsMonitor<AuthenticationSchemeO
     protected override Task HandleChallengeAsync(AuthenticationProperties properties){Response.Redirect("/Account/Login?returnUrl="+Uri.EscapeDataString(Request.Path+Request.QueryString));return Task.CompletedTask;}
     protected override Task HandleForbiddenAsync(AuthenticationProperties properties){Response.StatusCode=403;return Response.WriteAsync("Không có quyền thực hiện chức năng này.");}
 }
+
+public partial class Program { }

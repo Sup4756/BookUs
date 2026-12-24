@@ -1,0 +1,32 @@
+{
+    email {$ACME_EMAIL}
+    admin off
+}
+{$WEB_DOMAIN} {
+    reverse_proxy frontend:8080
+}
+{$API_DOMAIN} {
+    # Only the server-side Frontend may reach the complete REST API.
+    @frontend remote_ip 172.30.0.20
+    handle @frontend {
+        reverse_proxy backend:8080
+    }
+    @ipn {
+        method GET
+        path /api/payments/vnpay/ipn
+        expression `{http.request.uri} == "/api/payments/vnpay/ipn" || {http.request.uri}.startsWith("/api/payments/vnpay/ipn?")`
+    }
+    handle @ipn {
+        reverse_proxy backend:8080
+    }
+    @public {
+        method GET HEAD
+        path /images/* /health /version
+    }
+    handle @public {
+        reverse_proxy backend:8080
+    }
+    handle {
+        respond "Not found" 404
+    }
+}

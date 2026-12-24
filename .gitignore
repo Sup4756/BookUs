@@ -14,6 +14,10 @@
 appsettings.Local.json
 # Local service secrets
 .env
+deploy/.env
+deploy/*.private.*
+__pycache__/
+*.py[cod]
 /Accounts.txt
 # Private merchant onboarding email; never publish credentials received by email.
 /ProjectContext/VNPAY/Mail.md

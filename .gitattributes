@@ -61,3 +61,9 @@
 #*.PDF   diff=astextplain
 #*.rtf   diff=astextplain
 #*.RTF   diff=astextplain
+
+# Linux container and deployment scripts
+*.sh text eol=lf
+Dockerfile* text eol=lf
+deploy/Caddyfile text eol=lf
+*.yml text eol=lf

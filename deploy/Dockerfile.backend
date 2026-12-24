@@ -1,0 +1,29 @@
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+WORKDIR /src
+COPY Core/BookUs.Core.csproj Core/
+COPY Backend/BookUs.Api.csproj Backend/
+RUN dotnet restore Backend/BookUs.Api.csproj
+COPY Core/ Core/
+COPY Data/ Data/
+COPY Models/ Models/
+COPY Services/ Services/
+COPY Security/ Security/
+COPY Backend/ Backend/
+RUN dotnet publish Backend/BookUs.Api.csproj -c Release --no-restore -o /out /p:UseAppHost=false
+
+FROM mcr.microsoft.com/dotnet/aspnet:10.0
+ARG BUILD_REVISION=local
+ENV ASPNETCORE_HTTP_PORTS=8080 ASPNETCORE_ENVIRONMENT=Production Build__Revision=$BUILD_REVISION Media__RootPath=/data/media DataProtection__KeyPath=/data/keys
+LABEL org.opencontainers.image.source="https://github.com/Sup4756/BookUs" org.opencontainers.image.revision=$BUILD_REVISION
+USER root
+RUN apt-get update && apt-get install -y --no-install-recommends curl && rm -rf /var/lib/apt/lists/* && mkdir -p /data/media/images /data/keys && chown -R app:app /data
+WORKDIR /app
+RUN chmod 700 /data/keys
+COPY --from=build /out/ ./
+COPY --chown=app:app wwwroot/images/ /app/seed-images/
+COPY deploy/backend-entrypoint.sh /app/entrypoint.sh
+RUN sed -i 's/\r$//' /app/entrypoint.sh && chmod 755 /app/entrypoint.sh
+USER app
+EXPOSE 8080
+HEALTHCHECK --interval=15s --timeout=5s --start-period=30s --retries=5 CMD curl -fsS http://localhost:8080/health/ready || exit 1
+ENTRYPOINT ["/app/entrypoint.sh"]

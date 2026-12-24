@@ -1,0 +1,119 @@
+name: bookus
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2025-latest
+    restart: unless-stopped
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Developer
+      MSSQL_SA_PASSWORD: ${SQL_SA_PASSWORD:?Set SQL_SA_PASSWORD privately}
+      BOOKUS_APP_PASSWORD: ${SQL_APP_PASSWORD:?Set SQL_APP_PASSWORD privately}
+      MSSQL_MEMORY_LIMIT_MB: "3072"
+    volumes:
+      - sql_data:/var/opt/mssql
+      - ${BACKUP_DIR:-/opt/bookus/backups}:/var/opt/mssql/backup
+    networks: [app]
+    healthcheck:
+      test: [CMD-SHELL, 'SQLCMDPASSWORD="$$MSSQL_SA_PASSWORD" /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -C -b -Q "SELECT 1" -o /dev/null']
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+    mem_limit: 4g
+    logging: &logs
+      driver: json-file
+      options: {max-size: 10m, max-file: "3"}
+  backend:
+    image: ${IMAGE_PREFIX:?Set IMAGE_PREFIX}-backend:${IMAGE_TAG:?Set IMAGE_TAG to a commit SHA}
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile.backend
+      args: {BUILD_REVISION: "${IMAGE_TAG}"}
+    restart: unless-stopped
+    environment: &backend_environment
+      ASPNETCORE_ENVIRONMENT: Production
+      TZ: Asia/Ho_Chi_Minh
+      UseSqlite: "false"
+      Database__Initialize: "false"
+      ConnectionStrings__DefaultConnection: Server=sqlserver;Database=BookUs_Demo;User ID=bookus_app;Password=${SQL_APP_PASSWORD};Encrypt=True;TrustServerCertificate=True;MultipleActiveResultSets=False
+      Jwt__SigningKey: ${JWT_SIGNING_KEY:?Set JWT_SIGNING_KEY privately}
+      Jwt__Issuer: BookUs.Api
+      Jwt__Audience: BookUs.Client
+      AllowedHosts: ${API_DOMAIN};localhost
+      ReverseProxy__KnownProxy: 172.30.0.10
+      DataProtection__KeyPath: /data/keys
+      Media__RootPath: /data/media
+      Vnpay__TmnCode: ${VNPAY_TMN_CODE:-}
+      Vnpay__HashSecret: ${VNPAY_HASH_SECRET:-}
+      Vnpay__PaymentUrl: https://sandbox.vnpaytest.vn/paymentv2/vpcpay.html
+      Vnpay__ReturnUrl: https://${WEB_DOMAIN}/Orders/PaymentReturn
+      Logging__LogLevel__Default: Warning
+    volumes: ["media:/data/media", "backend_keys:/data/keys"]
+    networks: [app]
+    depends_on:
+      sqlserver: {condition: service_healthy}
+    logging: *logs
+  frontend:
+    image: ${IMAGE_PREFIX}-frontend:${IMAGE_TAG}
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile.frontend
+      args: {BUILD_REVISION: "${IMAGE_TAG}"}
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      TZ: Asia/Ho_Chi_Minh
+      Backend__BaseUrl: https://${API_DOMAIN}/
+      Backend__PublicOrigin: https://${API_DOMAIN}/
+      AllowedHosts: ${WEB_DOMAIN};localhost
+      ReverseProxy__KnownProxy: 172.30.0.10
+      DataProtection__KeyPath: /data/keys
+      NodeTrail__WebUrl: ${NODETRAIL_WEB_URL:-}
+      Logging__LogLevel__Default: Warning
+    volumes: ["frontend_keys:/data/keys"]
+    networks:
+      app: {ipv4_address: 172.30.0.20}
+    depends_on:
+      backend: {condition: service_healthy}
+    logging: *logs
+  proxy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment:
+      WEB_DOMAIN: ${WEB_DOMAIN:?Set WEB_DOMAIN}
+      API_DOMAIN: ${API_DOMAIN:?Set API_DOMAIN}
+      ACME_EMAIL: ${ACME_EMAIL:?Set ACME_EMAIL}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      app:
+        ipv4_address: 172.30.0.10
+        aliases: ["${API_DOMAIN}"]
+    # Start the proxy before the Frontend so internal API TLS is available immediately.
+    logging: *logs
+  migrate:
+    image: ${IMAGE_PREFIX}-backend:${IMAGE_TAG}
+    profiles: [maintenance]
+    environment:
+      <<: *backend_environment
+      ConnectionStrings__DefaultConnection: Server=sqlserver;Database=BookUs_Demo;User ID=sa;Password=${SQL_SA_PASSWORD};Encrypt=True;TrustServerCertificate=True
+    command: ["--Database:Migrate=true"]
+    volumes: ["media:/data/media", "backend_keys:/data/keys"]
+    networks: [app]
+    depends_on:
+      sqlserver: {condition: service_healthy}
+    logging: *logs
+networks:
+  app:
+    ipam:
+      config: [{subnet: 172.30.0.0/24}]
+volumes:
+  sql_data: {name: bookus_sql_data}
+  media: {name: bookus_media}
+  backend_keys: {name: bookus_backend_keys}
+  frontend_keys: {name: bookus_frontend_keys}
+  caddy_data: {name: bookus_caddy_data}
+  caddy_config: {name: bookus_caddy_config}

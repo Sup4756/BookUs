@@ -1,0 +1,20 @@
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+WORKDIR /src
+COPY Frontend/BookUs.Frontend.csproj Frontend/
+RUN dotnet restore Frontend/BookUs.Frontend.csproj
+COPY Frontend/ Frontend/
+RUN dotnet publish Frontend/BookUs.Frontend.csproj -c Release --no-restore -o /out /p:UseAppHost=false
+
+FROM mcr.microsoft.com/dotnet/aspnet:10.0
+ARG BUILD_REVISION=local
+ENV ASPNETCORE_HTTP_PORTS=8080 ASPNETCORE_ENVIRONMENT=Production Build__Revision=$BUILD_REVISION DataProtection__KeyPath=/data/keys
+LABEL org.opencontainers.image.source="https://github.com/Sup4756/BookUs" org.opencontainers.image.revision=$BUILD_REVISION
+USER root
+RUN apt-get update && apt-get install -y --no-install-recommends curl && rm -rf /var/lib/apt/lists/* && mkdir -p /data/keys && chown -R app:app /data
+WORKDIR /app
+RUN chmod 700 /data/keys
+COPY --from=build /out/ ./
+USER app
+EXPOSE 8080
+HEALTHCHECK --interval=15s --timeout=5s --start-period=20s --retries=5 CMD curl -fsS http://localhost:8080/health || exit 1
+ENTRYPOINT ["dotnet", "BookUs.Frontend.dll"]

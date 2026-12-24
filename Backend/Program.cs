@@ -10,6 +10,8 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using Microsoft.AspNetCore.HttpOverrides;
+using System.Net;
 namespace BookUs.Backend;
 
 public class ApiProgram
@@ -19,6 +21,8 @@ public class ApiProgram
         var builder=WebApplication.CreateBuilder(args);
         builder.Configuration.AddJsonFile(Path.GetFullPath(Path.Combine(builder.Environment.ContentRootPath,"../appsettings.Local.json")),true)
             .AddJsonFile("appsettings.Local.json",true).AddEnvironmentVariables().AddCommandLine(args);
+        if(builder.Configuration["ReverseProxy:KnownProxy"] is string proxy)
+            builder.Services.Configure<ForwardedHeadersOptions>(o=>{o.ForwardedHeaders=ForwardedHeaders.XForwardedFor|ForwardedHeaders.XForwardedProto;o.KnownProxies.Add(IPAddress.Parse(proxy));});
         var sharedMedia=Path.GetFullPath(Path.Combine(builder.Environment.ContentRootPath,"../wwwroot"));
         builder.Environment.WebRootPath=builder.Configuration["Media:RootPath"]??
             (Directory.Exists(sharedMedia)?sharedMedia:Path.Combine(builder.Environment.ContentRootPath,"wwwroot"));
@@ -70,7 +74,9 @@ public class ApiProgram
         });
         builder.Services.AddScoped<IAuthorizationHandler,PermissionHandler>();
         builder.Services.AddScoped<IAuthorizationHandler,AnyPermissionHandler>();
-        builder.Services.AddHttpContextAccessor();builder.Services.AddDataProtection().SetApplicationName("BookUs.Api");
+        builder.Services.AddHttpContextAccessor();
+        var protection=builder.Services.AddDataProtection().SetApplicationName("BookUs.Api");
+        if(builder.Configuration["DataProtection:KeyPath"] is string keys)protection.PersistKeysToFileSystem(new DirectoryInfo(keys));
         builder.Services.AddScoped<CurrentActor>();builder.Services.AddScoped<PermissionAccess>();builder.Services.AddScoped<RoleManagementService>();
         builder.Services.AddScoped<TokenService>();builder.Services.AddScoped<CatalogManagementService>();
         builder.Services.AddScoped<IBookService,BookService>();builder.Services.AddScoped<CartService>();builder.Services.AddScoped<OrderService>();
@@ -87,6 +93,22 @@ public class ApiProgram
         builder.Services.AddOpenApi(ApiOpenApi.Configure);builder.Services.AddProblemDetails();
         builder.WebHost.ConfigureKestrel(o=>o.Limits.MaxRequestBodySize=6*1024*1024);
         var app=builder.Build();
+        if(builder.Configuration.GetValue<bool>("Database:Migrate")||builder.Configuration.GetValue<bool>("Database:CheckMigrations"))
+        {
+            try
+            {
+                await using var scope=app.Services.CreateAsyncScope();var db=scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+                if(!db.Database.IsSqlServer()||!await db.Database.CanConnectAsync()||!(await db.Database.GetAppliedMigrationsAsync()).Any())
+                    throw new InvalidOperationException("Restore the existing BookUs_Demo with migration history first.");
+                var pending=(await db.Database.GetPendingMigrationsAsync()).ToArray();
+                if(builder.Configuration.GetValue<bool>("Database:CheckMigrations")&&pending.Length>0)
+                {Console.Error.WriteLine("Pending migrations require a verified backup and manual upgrade: "+string.Join(", ",pending));Environment.ExitCode=1;return;}
+                if(builder.Configuration.GetValue<bool>("Database:Migrate"))await db.Database.MigrateAsync();
+                Console.WriteLine("Database migration check complete. No seed or reset performed.");
+            }
+            catch(Exception){Console.Error.WriteLine("Database command failed. Check the restored database, connection and migration history; no seed/reset was requested.");Environment.ExitCode=1;}
+            return;
+        }
         if(builder.Configuration.GetValue<bool>("Database:Initialize"))
         {
             await using var scope=app.Services.CreateAsyncScope();var db=scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
@@ -108,20 +130,28 @@ public class ApiProgram
             await db.SaveChangesAsync();
             await PermissionAccess.SeedDefaultsAsync(scope.ServiceProvider);return;
         }
+        app.UseForwardedHeaders();
         app.UseMiddleware<ApiErrors>();
         app.UseStatusCodePages(context=>ApiProblem.Create(context.HttpContext,context.HttpContext.Response.StatusCode).WriteAsync(context.HttpContext));
         app.Use(async(ctx,next)=>
         {
             ctx.Response.Headers["X-Content-Type-Options"]="nosniff";
             if(ctx.Request.Path.StartsWithSegments("/api/auth"))ctx.Response.Headers.CacheControl="no-store";
-            if(!ctx.Request.IsHttps){await ApiProblem.Create(ctx,400,"HTTPS required","https_required").WriteAsync(ctx);return;}
+            if(!ctx.Request.IsHttps&&ctx.Request.Path is not {Value:"/health" or "/health/ready" or "/version"}){await ApiProblem.Create(ctx,400,"HTTPS required","https_required").WriteAsync(ctx);return;}
             await next();
         });
         if(!app.Environment.IsDevelopment())app.UseHsts();
         app.UseAuthentication();app.UseAuthorization();
         app.UseStaticFiles(new StaticFileOptions {FileProvider=new Microsoft.Extensions.FileProviders.PhysicalFileProvider(Path.Combine(app.Environment.WebRootPath,"images")),RequestPath="/images"});
         if(app.Environment.IsDevelopment())app.MapOpenApi();
-        app.MapGet("/health",()=>TypedResults.Ok(new BookUs.Backend.Contracts.HealthResponse("ok")));app.MapControllers();
+        app.MapGet("/health",()=>TypedResults.Ok(new BookUs.Backend.Contracts.HealthResponse("ok")));
+        app.MapGet("/version",()=>Results.Ok(new {revision=builder.Configuration["Build:Revision"]??"local"}));
+        app.MapGet("/health/ready",async(ApplicationDbContext db)=>
+        {
+            try {await db.Books.AsNoTracking().AnyAsync();return Results.Ok(new {status="ok"});}
+            catch(Exception){return Results.StatusCode(503);}
+        });
+        app.MapControllers();
         app.Run();
     }
 }

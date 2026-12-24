@@ -1,0 +1,8 @@
+-- Copy privately on EC2, fill LogicalName from RESTORE FILELISTONLY, then execute against master.
+IF DB_ID(N'BookUs_Demo') IS NOT NULL
+    THROW 50000, 'Destination already exists. Stop: this script never overwrites a database.', 1;
+RESTORE VERIFYONLY FROM DISK=N'/var/opt/mssql/backup/BookUs_Demo.bak' WITH CHECKSUM;
+RESTORE DATABASE [BookUs_Demo] FROM DISK=N'/var/opt/mssql/backup/BookUs_Demo.bak'
+WITH MOVE N'REPLACE_DATA_LOGICAL_NAME' TO N'/var/opt/mssql/data/BookUs_Demo.mdf',
+     MOVE N'REPLACE_LOG_LOGICAL_NAME' TO N'/var/opt/mssql/data/BookUs_Demo_log.ldf',
+     CHECKSUM, RECOVERY;
